@@ -29,8 +29,8 @@ export default function PrintBrief({ data, found }: { data: ExportData; found: F
             {data.fields.map((f, i) => (
               <tr key={f.name} className="break-inside-avoid border-b border-gray-400 align-top">
                 <td className="py-1.5 pr-3 font-semibold">{f.name}</td>
-                <td className="py-1.5 pr-3 whitespace-nowrap">{WORD[found[i]?.label ?? 'missing']}</td>
-                <td className={`py-1.5 ${f.value === 'To be confirmed' ? 'italic' : ''}`}>{f.value}</td>
+                <td className="py-1.5 pr-3 whitespace-nowrap">{f.source === 'you' ? '✎ Added by you' : WORD[found[i]?.label ?? 'missing']}</td>
+                <td className={`py-1.5 ${f.value === 'To be confirmed' ? 'italic' : ''}`}>{f.value}{f.source === 'you' && <span className="block text-xs italic">Not stated by the client</span>}</td>
               </tr>
             ))}
           </tbody>

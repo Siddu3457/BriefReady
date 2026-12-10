@@ -8,6 +8,7 @@ import AccuracyPanel from './components/AccuracyPanel'
 import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
 import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
+import { clientWords, fieldSource } from './engine/briefFields'
 import { CountUp, Meter } from './components/Meter'
 import { IconArrowLeft, IconArrowRight, IconAsk, IconBrief, IconCheck, IconCopy, IconDownload, IconEye, IconMoon, IconPaste, IconPlus, IconPrint, IconShield, IconSpark, IconSun, IconUpdate, IconX, Logo } from './components/Icons'
 
@@ -105,6 +106,7 @@ export default function App() {
   const [burst, setBurst] = useState(0)
   const [qEdits, setQEdits] = useState<Record<string, string>>({})
   const [qOff, setQOff] = useState<Record<string, boolean>>({})
+  const [conflicts, setConflicts] = useState<{ key: string; name: string; yours: string; client: string }[]>([])
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -136,15 +138,20 @@ export default function App() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2800); return () => clearTimeout(t) }, [toast])
 
   // The brief box shows the client's words, or stays empty with a "To be confirmed" placeholder that vanishes as you type.
-  const shownField = (f: Finding) => edits[f.key] ?? (f.label === 'confirmed' ? f.quote : '')
-  const value = (f: Finding) => shownField(f).trim() || 'To be confirmed'
+  // Anything the user types is theirs, never the client's: it is marked "Added by you" on screen and in every export.
+  const shownField = (f: Finding) => edits[f.key] ?? clientWords(f)
+  const src = (f: Finding) => fieldSource(f, edits[f.key])
+  const byYou = (key: string) => { const f = found.find(x => x.key === key); return !!f && src(f).source === 'you' }
+  function resetField(key: string) { setEdits(e => { const n = { ...e }; delete n[key]; return n }) }
   const ranked = rankQuestions(found)
   // Live preview while typing on the first step. useDeferredValue keeps typing smooth on long pastes.
   const typed = useDeferredValue(input)
   const live = useMemo(() => (typed.trim() ? analyze(typed) : []), [typed])
   const liveShown = live.filter(f => !(f.key === 'style' && f.label === 'missing'))
   const qText = (q: { key: string; text: string }) => qEdits[q.key] ?? q.text
-  const asked = ranked.filter(q => !qOff[q.key])
+  // A question whose field you filled in yourself starts unticked; you can still tick it to ask anyway.
+  const isOff = (key: string) => qOff[key] ?? byYou(key)
+  const asked = ranked.filter(q => !isOff(q.key))
   const message = formatMessage(asked.map(qText).filter(t => t.trim()), chat ? 'chat' : 'email')
   // Style is not one of the 13 decisions, so an absent style is not a gap worth showing
   const shown = found.filter(f => !(f.key === 'style' && f.label === 'missing'))
@@ -168,14 +175,14 @@ export default function App() {
   function run() {
     if (!input.trim()) return setNote('Paste a message first, or choose an example.')
     lastCount.current = 0
-    setText(input); setFound(analyze(input)); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setChanges(null); setProgress(null); setReply(''); go(1)
+    setText(input); setFound(analyze(input)); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply(''); go(1)
   }
   async function copy(s: string, what: string) {
     try { await navigator.clipboard.writeText(s); notify(`${what} copied`) } catch { setNote('Copy failed. Select the text and copy it.') }
   }
   const exportData = (): ExportData => ({
     original: text,
-    fields: found.map(f => ({ name: f.name, value: value(f) })),
+    fields: found.map(f => ({ name: f.name, ...src(f) })),
     checklist: items.filter(i => i.text.trim()).map(i => ({ text: i.text, done: i.done })),
     questions: asked.map(q => ({ text: qText(q), priority: q.priority })),
   })
@@ -206,6 +213,8 @@ export default function App() {
     if (!reply.trim()) return setNote('Paste the client’s reply first.')
     const before = confirmedCount(found)
     const result = applyReply(found, reply)
+    // Where you had typed your own text and the reply now gives the client's words, let the user choose.
+    setConflicts(result.changes.filter(c => c.to === 'confirmed' && byYou(c.key)).map(c => ({ key: c.key, name: c.name, yours: (edits[c.key] ?? '').trim(), client: c.quote })))
     setFound(result.findings); setChanges(result.changes)
     setProgress({ before, after: confirmedCount(result.findings) })
     const n = result.changes.length
@@ -223,6 +232,7 @@ export default function App() {
   }
 
   const chip = (l: Label) => <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${KIND[l].chip}`}><span aria-hidden="true">{KIND[l].symbol}</span>{KIND[l].word}</span>
+  const yours = <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900 dark:bg-sky-400/15 dark:text-sky-200"><span aria-hidden="true">✎</span>Added by you</span>
   const kbd = <kbd className="rounded border border-slate-400 px-1.5 py-0.5 font-sans text-xs dark:border-slate-500">{SHORTCUT}</kbd>
   const exportButtons = (
     <>
@@ -369,11 +379,16 @@ export default function App() {
                   {openNames.length > 0 && <p className="mt-3 text-sm"><b>To be confirmed:</b> {openNames.join(', ')}</p>}
                 </div>
                 <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{found.map(f => {
-                  const open = !shownField(f).trim()
-                  return <label key={f.key} className="block font-bold">
-                    <span className="flex items-center justify-between gap-2">{f.name}{chip(f.label)}</span>
-                    <input className={`field mt-1 ${open ? 'border-dashed' : ''}`} placeholder="To be confirmed" value={shownField(f)} onChange={e => setEdits({ ...edits, [f.key]: e.target.value })} />
-                  </label>
+                  const s = src(f)
+                  const client = clientWords(f)
+                  return <div key={f.key}>
+                    <label htmlFor={`field-${f.key}`} className="flex flex-wrap items-center justify-between gap-2 font-bold">{f.name}<span className="flex gap-1">{s.source === 'you' && yours}{chip(f.label)}</span></label>
+                    <input id={`field-${f.key}`} className={`field mt-1 ${s.source === 'open' ? 'border-dashed' : ''} ${s.source === 'you' ? '!border-sky-700 dark:!border-sky-400/70' : ''}`} placeholder="To be confirmed" value={shownField(f)} onChange={e => setEdits({ ...edits, [f.key]: e.target.value })} />
+                    {s.source === 'you' && <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                      <span>Not from the client{client && <> · client said “{client}”</>}</span>
+                      <button type="button" className="cursor-pointer font-semibold text-sky-800 underline underline-offset-2 hover:no-underline dark:text-sky-300" onClick={() => resetField(f.key)}>{client ? 'Use the client’s words' : 'Clear'}</button>
+                    </p>}
+                  </div>
                 })}</div>
                 <div className="flex flex-wrap gap-2">
                   <button className="btn group" onClick={() => copy(toMarkdown(exportData()), 'Brief')}><IconCopy className="icon-pop size-4" />Copy brief</button>
@@ -384,14 +399,15 @@ export default function App() {
               {step === 3 && (ranked.length ? <div className="grid items-start gap-6 xl:grid-cols-2">
                 <div>
                   <p className="mb-2 text-sm">Ranked by how much each answer changes scope, cost and timeline. Edit the wording, or untick a question to leave it out.</p>
-                  <ol className="stagger space-y-2">{ranked.map((q, i) => <li key={q.key} className={`tile bg-slate-50 p-3 dark:bg-slate-800/60 dark:ring-1 dark:ring-slate-700/60 ${qOff[q.key] ? 'opacity-50' : ''}`}>
+                  <ol className="stagger space-y-2">{ranked.map((q, i) => <li key={q.key} className={`tile bg-slate-50 p-3 dark:bg-slate-800/60 ${isOff(q.key) ? 'bg-transparent outline-2 outline-dashed outline-slate-400 dark:bg-transparent dark:outline-slate-600' : 'dark:ring-1 dark:ring-slate-700/60'}`}>
                     <div className="mb-1 flex items-center gap-2">
-                      <input type="checkbox" id={`ask-${q.key}`} checked={!qOff[q.key]} onChange={e => setQOff({ ...qOff, [q.key]: !e.target.checked })} />
+                      <input type="checkbox" id={`ask-${q.key}`} checked={!isOff(q.key)} onChange={e => setQOff({ ...qOff, [q.key]: !e.target.checked })} />
                       <label htmlFor={`ask-${q.key}`} className="cursor-pointer font-bold">{i + 1}. {q.name}</label>
-                      <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${BADGE[q.priority]}`}>{q.priority}</span>
+                      {isOff(q.key) && <span className="ml-auto text-xs font-semibold">Not asked</span>}<span className={`${isOff(q.key) ? '' : 'ml-auto '}rounded-full px-2 py-0.5 text-xs font-bold ${BADGE[q.priority]}`}>{q.priority}</span>
                     </div>
                     <textarea className="field text-sm" rows={2} maxLength={300} aria-label={`Question about ${q.name}`} value={qText(q)} onChange={e => setQEdits({ ...qEdits, [q.key]: e.target.value })} />
                     <span className="block text-sm text-amber-800 dark:text-amber-200/80">Affects {q.impact}</span>
+                    {byYou(q.key) && <span className="mt-1 block text-sm text-sky-900 dark:text-sky-200"><span aria-hidden="true">✎ </span>You filled this in yourself (“{edits[q.key]?.trim()}”). {isOff(q.key) ? 'Tick it to ask the client anyway.' : 'You are asking the client anyway.'}</span>}
                   </li>)}</ol>
                 </div>
                 <div className="space-y-3 xl:sticky xl:top-6">
@@ -412,6 +428,16 @@ export default function App() {
                   <button className="btn" onClick={() => setReply(SAMPLE_REPLY)}>Use example reply</button>
                   <span className="text-sm opacity-80">or press {kbd}</span>
                 </div>
+                {conflicts.length > 0 && <div className="rise space-y-3 rounded-xl border-2 border-sky-700/50 p-4 dark:border-sky-400/40">
+                  <h3 className="font-bold">The reply answers something you had filled in</h3>
+                  <ul className="space-y-3">{conflicts.map(c => <li key={c.key} className="text-sm">
+                    <p><b>{c.name}:</b> you wrote “{c.yours}”, the client said “{c.client}”.</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button className="btn primary" onClick={() => { resetField(c.key); setConflicts(conflicts.filter(x => x.key !== c.key)); notify(`${c.name} now uses the client’s words`) }}>Use the client’s words</button>
+                      <button className="btn" onClick={() => setConflicts(conflicts.filter(x => x.key !== c.key))}>Keep mine</button>
+                    </div>
+                  </li>)}</ul>
+                </div>}
                 {changes && changes.length > 0 && progress && <div className="rise space-y-4">
                   <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700/70 dark:bg-slate-800/40">
                     <h3 className="font-bold">What changed</h3>

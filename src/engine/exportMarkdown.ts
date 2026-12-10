@@ -1,6 +1,6 @@
 export interface ExportData {
   original: string
-  fields: { name: string; value: string }[]
+  fields: { name: string; value: string; source?: 'client' | 'you' | 'open' }[]
   checklist: { text: string; done: boolean }[]
   questions: { text: string; priority: string }[]
 }
@@ -11,7 +11,7 @@ export function toMarkdown(d: ExportData): string {
   const lines = [
     '# Project brief', '',
     '## Original request', '', quoted, '',
-    '## Brief', '', ...d.fields.map(f => `- **${f.name}:** ${f.value}`), '',
+    '## Brief', '', ...d.fields.map(f => `- **${f.name}:** ${f.value}${f.source === 'you' ? ' _(added by you, not stated by the client)_' : ''}`), '',
     '## Deliverables checklist', '',
     ...(d.checklist.length ? d.checklist.map(c => `- [${c.done ? 'x' : ' '}] ${c.text}`) : ['- Nothing confirmed yet']), '',
     '## Questions for the client', '',
