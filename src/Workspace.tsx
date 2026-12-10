@@ -10,13 +10,14 @@ import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
 import { Arrow, ArrowButton, GuideArrow, useIdle } from './components/Arrow'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconUnclear, IconX } from './components/Icons'
+import { IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { rememberReturn } from './lib/router'
 import { registerWorkspace, takeStash, type Snapshot } from './lib/snapshot'
 import { saveBrief } from './lib/briefs'
 import { authMessage } from './lib/validate'
+import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 
 const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
 // Forward buttons name the outcome, not the technology.
@@ -397,6 +398,16 @@ export default function Workspace({ active }: { active: boolean }) {
                   {f.name}{s.source === 'you' && <span className="quiet-label"><span aria-hidden="true">✎</span>Added by you</span>}
                 </label>
                 <input id={`field-${f.key}`} className={`field mt-2 ${s.source === 'open' ? 'border-dashed' : ''} ${s.source === 'you' ? '!border-heading' : ''}`} placeholder="To be confirmed" value={shownField(f)} onChange={e => setEdits({ ...edits, [f.key]: e.target.value })} />
+                {FIELD_OPTIONS[f.key] && <div role="group" aria-label={`Options for ${f.name}`} className="mt-2 flex flex-wrap gap-2">
+                  {FIELD_OPTIONS[f.key].options.map(o => {
+                    const multi = FIELD_OPTIONS[f.key].multi
+                    const on = isPicked(shownField(f), o, multi)
+                    return <button key={o} type="button" aria-pressed={on} onClick={() => setEdits(e => ({ ...e, [f.key]: pickOption(e[f.key] ?? clientWords(f), o, multi) }))}
+                      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[2px] border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-gold'}`}>
+                      {on && <IconTick className="size-3.5" />}{o}
+                    </button>
+                  })}
+                </div>}
                 {s.source === 'you' && <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
                   <span>Not from the client{client && <> · client said “{client}”</>}</span>
                   <button type="button" className="link text-[13px]" onClick={() => resetField(f.key)}>{client ? 'Use the client’s words' : 'Clear'}</button>
