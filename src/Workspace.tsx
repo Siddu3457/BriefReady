@@ -8,10 +8,9 @@ import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
 import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
-import { useCountUp } from './components/Meter'
 import { Arrow, ArrowButton, GuideArrow, useIdle } from './components/Arrow'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconChevronDown, IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconUnclear, IconX } from './components/Icons'
+import { IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { rememberReturn } from './lib/router'
@@ -96,7 +95,6 @@ export default function Workspace({ active }: { active: boolean }) {
   const [qEdits, setQEdits] = useState<Record<string, string>>({})
   const [qOff, setQOff] = useState<Record<string, boolean>>({})
   const [conflicts, setConflicts] = useState<{ key: string; name: string; yours: string; client: string }[]>([])
-  const [barOpen, setBarOpen] = useState(true)
   const [justPasted, setJustPasted] = useState(false)
   const [guide, setGuide] = useState(() => !guideSeen())
   const [saving, setSaving] = useState<'closed' | 'open' | 'busy'>('closed')
@@ -110,7 +108,6 @@ export default function Workspace({ active }: { active: boolean }) {
   const box = useRef<HTMLTextAreaElement>(null)
   const checkBtn = useRef<HTMLButtonElement>(null)
   const lastCount = useRef(0)
-  const pendingJump = useRef<string | null>(null)
   const idle = useIdle(3000)
   const hasResult = found.length > 0
 
@@ -141,7 +138,6 @@ export default function Workspace({ active }: { active: boolean }) {
   const rank = new Map(ranked.map((q, i) => [q.key, i]))
   const grouped = LABELS.map(l => ({ label: l, list: shown.filter(f => f.label === l).sort((a, b) => (rank.get(a.key) ?? 99) - (rank.get(b.key) ?? 99)) }))
   const refs = new Map(grouped.flatMap(g => g.list).map((f, i) => [f.key, i + 1]))
-  const shownDone = useCountUp(done, 'bar-done')
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
   useEffect(() => { setItems(prev => mergeChecklist(prev, found, removed)) }, [found, removed])
@@ -162,7 +158,7 @@ export default function Workspace({ active }: { active: boolean }) {
     lastCount.current = confirmedCount(s.found)
     setText(original); setInput(original); setFound(s.found); setEdits(s.edits ?? {}); setItems(s.items ?? []); setRemoved(s.removed ?? [])
     setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setReached(4); setNote(''); setBarOpen(at === 1); setStep(at)
+    setReached(4); setNote(''); setStep(at)
   }
   const latest = useRef({ snapshot, load, text, input, step, hasResult, check: (_: string) => {} })
   latest.current = { snapshot, load, text, input, step, hasResult, check }
@@ -178,7 +174,7 @@ export default function Workspace({ active }: { active: boolean }) {
   }, [])
 
   const go = (i: number) => {
-    setStep(i); setReached(r => Math.max(r, i)); setNote(''); setBarOpen(i === 1)
+    setStep(i); setReached(r => Math.max(r, i)); setNote('')
     window.scrollTo(0, 0)
   }
   function check(t: string) {
@@ -234,7 +230,7 @@ export default function Workspace({ active }: { active: boolean }) {
   }
   function promote() {
     const quote = window.getSelection()?.toString().trim() ?? ''
-    if (!quote || !text.includes(quote)) return setNote('First select some words in the client’s message (open it with Show message), then press Confirm selection.')
+    if (!quote || !text.includes(quote)) return setNote('First select some words in the client’s message below, then press Confirm selection.')
     setFound(found.map(f => f.key === pick ? { ...f, label: 'confirmed', quote, fromReply: false } : f))
     setNote('')
     notify('Marked as confirmed')
@@ -250,34 +246,6 @@ export default function Workspace({ active }: { active: boolean }) {
     const n = result.changes.length
     if (n) { setNote(''); notify(`${n} open item${n === 1 ? '' : 's'} updated from the reply`) } else setNote('The reply did not answer any open item. Check it is the client’s answer to your questions.')
   }
-  const smooth = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') as ScrollBehavior
-  // A quote in a finding: open the message bar, scroll to the phrase and outline it.
-  function showProof(f: Finding, quote = f.quote) {
-    setBarOpen(true)
-    setTimeout(() => {
-      const marks = Array.from(messageBox.current?.querySelectorAll<HTMLElement>(`mark[data-keys~="${f.key}"]`) ?? [])
-      const mark = marks.find(m => m.textContent === quote) ?? marks[0]
-      if (!mark) return setNote(f.fromReply ? `${f.name} was answered in the client’s reply.` : `${f.name} has no phrase in the message.`)
-      mark.scrollIntoView({ block: 'center', behavior: smooth() })
-      mark.classList.add('flash')
-      setTimeout(() => mark.classList.remove('flash'), 1800)
-      setNote(`Showing “${quote}” in the client’s message.`)
-    }, 0)
-  }
-  // A reference number in the message: jump to the matching item on this screen, or to its finding on Review.
-  const targetId = (key: string, s: number) => (s === 1 ? `finding-${key}` : s === 2 ? `field-${key}` : s === 3 ? `q-${key}` : '')
-  function jumpTo(key: string) {
-    const el = targetId(key, step) && document.getElementById(targetId(key, step))
-    if (el) { el.scrollIntoView({ block: 'center', behavior: smooth() }); el.focus({ preventScroll: true }); return }
-    pendingJump.current = key; go(1)
-  }
-  useEffect(() => {
-    const key = pendingJump.current
-    if (!key || step !== 1) return
-    pendingJump.current = null
-    const el = document.getElementById(`finding-${key}`)
-    el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true })
-  }, [step])
   async function save() {
     setSaving('busy')
     try {
@@ -305,7 +273,7 @@ export default function Workspace({ active }: { active: boolean }) {
       <div className="wrap pt-6 pb-40 sm:pb-24">
         <Stepper names={STEPS} step={0} reached={reached} onGo={go} />
         <section className="narrow !px-0 pt-12 sm:pt-16">
-          {pageTitle('Paste the client’s message', 'Exactly as it arrived. We’ll show what is decided, what is vague and what to ask.')}
+          {pageTitle('Paste the client’s message')}
           <div className="relative mt-10">
             {guide && <>
               <GuideArrow label="1. Paste" className="absolute right-full top-[-20px] mr-2 hidden xl:flex" />
@@ -342,36 +310,6 @@ export default function Workspace({ active }: { active: boolean }) {
         </section>
       </div>
     </div>
-  )
-
-  // ---------- Result screens: one slim, collapsible bar with progress and the client's message ----------
-  const contextBar = (
-    <section aria-label="Progress and the client’s message" className="rounded-[4px] border border-line bg-surface">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6">
-        <p className="flex items-center gap-3 text-[15px]">
-          <span><b className="figure text-[22px] font-medium">{shownDone}</b> of {total} decisions confirmed</span>
-          <span aria-hidden="true" className="relative hidden h-[2px] w-28 bg-line sm:block"><span className="meter-fill absolute inset-y-0 left-0 bg-gold" style={{ width: `${(done / total) * 100}%` }} /></span>
-        </p>
-        {text && !barOpen && <p className="hidden min-w-0 flex-1 truncate text-[15px] text-muted md:block">“{text.replace(/\s+/g, ' ')}”</p>}
-        <button type="button" aria-expanded={barOpen} aria-controls="ctx-message" onClick={() => setBarOpen(o => !o)}
-          className="ml-auto inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-medium text-heading">
-          {barOpen ? 'Hide message' : 'Show message'}<IconChevronDown className={`size-4 transition-transform ${barOpen ? 'rotate-180' : ''}`} />
-        </button>
-      </div>
-      <div id="ctx-message" hidden={!barOpen} className="border-t border-line px-4 py-5 sm:px-6">
-        <h2 className="sr-only">Client’s message</h2>
-        {text
-          ? <p ref={messageBox} className="max-h-72 overflow-y-auto whitespace-pre-wrap text-[17px] leading-[1.9]">{renderHighlights(text, found, refs, jumpTo)}</p>
-          : <p className="text-[15px] text-muted">The original request was not saved with this brief. Quotes still show on each decision.</p>}
-        {text && <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-muted">
-          <span className="font-medium uppercase tracking-[0.08em]">Key</span>
-          <span><mark className="hl hl-confirmed text-ink">phrase</mark> Confirmed</span>
-          <span><mark className="hl hl-unclear text-ink">phrase</mark> Unclear</span>
-          <span><span className="ref !cursor-default">3</span> links to finding 3</span>
-        </p>}
-        {changes && reply && <div className="mt-5 border-t border-line pt-4 text-[15px]"><p className="quiet-label">Client’s reply</p><p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap">{reply}</p></div>}
-      </div>
-    </section>
   )
 
   const exportButtons = <>
@@ -413,14 +351,9 @@ export default function Workspace({ active }: { active: boolean }) {
                   </div>
                   {f.label === 'missing'
                     ? <p className="text-[15px] text-muted">Needs your answer</p>
-                    : <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                        {[f.quote, ...(f.also ?? [])].map(q => (
-                          <button key={q} type="button" onClick={() => showProof(f, q)} aria-label={`Show “${q}” in the client’s message`}
-                            className="cursor-pointer text-left text-[16px] text-ink underline decoration-line underline-offset-4 hover:decoration-gold">
-                            <span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”
-                          </button>
-                        ))}
-                      </div>}
+                    : <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[16px]">
+                        {[f.quote, ...(f.also ?? [])].map(q => <span key={q}><span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”</span>)}
+                      </p>}
                 </div>
               </li>
             ))}
@@ -429,7 +362,8 @@ export default function Workspace({ active }: { active: boolean }) {
       ))}
       <details className="border-t border-line pt-4">
         <summary className="cursor-pointer font-medium text-heading">Did we miss something?</summary>
-        <p className="my-2 text-[15px] text-muted">Open the message above, select the words, choose what they answer, then confirm.</p>
+        <p className="my-2 text-[15px] text-muted">Select words in the client’s message, choose what they answer, then confirm.</p>
+        {text && <p ref={messageBox} className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
         <div className="flex flex-wrap gap-2">
           <select className="btn" aria-label="What the selected words answer" value={pick} onChange={e => setPick(e.target.value)}>{found.map(f => <option key={f.key} value={f.key}>{f.name}</option>)}</select>
           <button className="btn" onClick={promote}>Confirm selection</button>
@@ -592,7 +526,6 @@ export default function Workspace({ active }: { active: boolean }) {
     <div hidden={!active}>
       <div className="wrap space-y-8 pt-6 pb-32 print:hidden">
         <Stepper names={STEPS} step={step} reached={reached} onGo={go} />
-        {contextBar}
         <section key={step} aria-labelledby="step-title" className="rise space-y-10">
           {pageTitle(title, sub)}
           {body}
