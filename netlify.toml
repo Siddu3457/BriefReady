@@ -5,6 +5,13 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# Optional AI assist: the browser calls /api/ai, which runs netlify/functions/ai.mts with GEMINI_API_KEY on the server.
+[[redirects]]
+  from = "/api/ai"
+  to = "/.netlify/functions/ai"
+  status = 200
+  force = true
+
 # Screens use hash routes (#/login), but send any direct path such as /login to the app instead of a 404.
 [[redirects]]
   from = "/*"

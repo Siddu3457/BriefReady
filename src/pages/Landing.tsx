@@ -51,7 +51,7 @@ export default function Landing({ active }: { active: boolean }) {
           <div className="lg:col-span-4">
             <p className="eyebrow">Method</p>
             <h2 id="how-title" tabIndex={-1} className="mt-4 text-[44px] outline-none sm:text-[56px]">How it works</h2>
-            <p className="mt-6 max-w-sm text-muted">Fixed, explainable rules, not AI guesswork. A point is only Confirmed when the client’s exact words prove it.</p>
+            <p className="mt-6 max-w-sm text-muted">Fixed, explainable rules, with an optional AI second opinion. A point is only Confirmed when the client’s exact words prove it, whoever found it.</p>
           </div>
           <ol className="lg:col-span-7 lg:col-start-6">
             {STEPS_INFO.map(([t, d], i) => (
@@ -92,7 +92,7 @@ export default function Landing({ active }: { active: boolean }) {
           </div>
           <ul className="space-y-6 lg:col-span-5 lg:col-start-8">
             {[
-              ['Processed in your browser', 'The message is analysed on your own device. It is not uploaded, logged or used to train anything.'],
+              ['Processed in your browser', 'The rules run on your own device. The message leaves it only if you press an AI button, which sends it to Google Gemini through our server, without storing it.'],
               ['No trackers', 'No analytics, no advertising scripts and no fonts from third parties.'],
               ['Saving is your choice', 'Accounts are optional. A brief is stored only when you sign in and press Save, and the original message only if you tick the box.'],
             ].map(([t, d]) => (

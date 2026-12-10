@@ -18,6 +18,8 @@ import { registerWorkspace, takeStash, type Snapshot } from './lib/snapshot'
 import { saveBrief } from './lib/briefs'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
+import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
+import { AiPolish, AiReview } from './components/AiPanels'
 
 const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
 // Forward buttons name the outcome, not the technology.
@@ -102,6 +104,8 @@ export default function Workspace({ active }: { active: boolean }) {
   const [saveTitle, setSaveTitle] = useState('')
   const [saveOriginal, setSaveOriginal] = useState(false)
   const [tipClosed, setTipClosed] = useState(false)
+  const [ai, setAi] = useState<AiStatus | null>(null)
+  const [aiKeys, setAiKeys] = useState<string[]>([])
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -139,6 +143,15 @@ export default function Workspace({ active }: { active: boolean }) {
   const rank = new Map(ranked.map((q, i) => [q.key, i]))
   const grouped = LABELS.map(l => ({ label: l, list: shown.filter(f => f.label === l).sort((a, b) => (rank.get(a.key) ?? 99) - (rank.get(b.key) ?? 99)) }))
   const refs = new Map(grouped.flatMap(g => g.list).map((f, i) => [f.key, i + 1]))
+
+  // Is AI assist switched on for this site? (Only asks our own server; sends no text.)
+  useEffect(() => { aiStatus().then(setAi) }, [])
+  // Accepting an AI suggestion: its quote was already checked against the message, so it is the client's own words.
+  function acceptAi(s: AiSuggestion) {
+    setFound(fs => fs.map(f => f.key === s.key ? { ...f, label: s.to, quote: s.quote, also: undefined, fromReply: false } : f))
+    setAiKeys(k => [...k, s.key])
+    notify(`${s.name} updated from the AI suggestion`)
+  }
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
   useEffect(() => { setItems(prev => mergeChecklist(prev, found, removed)) }, [found, removed])
@@ -182,7 +195,7 @@ export default function Workspace({ active }: { active: boolean }) {
     if (!t.trim()) { setNote('Paste the client’s message first, or choose a sample below.'); box.current?.focus(); return }
     lastCount.current = 0
     setText(t); setFound(analyze(t)); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setJustPasted(false); setReached(1); setSaving('closed'); setTipClosed(false)
+    setJustPasted(false); setReached(1); setSaving('closed'); setTipClosed(false); setAiKeys([])
     go(1)
   }
   const run = () => check(input)
@@ -307,7 +320,7 @@ export default function Workspace({ active }: { active: boolean }) {
             </div>
           </div>
           <div className="mt-4">{statusLine}</div>
-          <p className="mt-6 flex items-center gap-2 text-[14px] text-muted"><IconShield className="size-4" />Runs in your browser. Nothing you paste is stored or sent.</p>
+          <p className="mt-6 flex items-center gap-2 text-[14px] text-muted"><IconShield className="size-4" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
         </section>
       </div>
     </div>
@@ -335,6 +348,7 @@ export default function Workspace({ active }: { active: boolean }) {
         ))}
       </dl>
       {ranked.length > 0 && <div><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton></div>}
+      <AiReview status={ai} text={text} found={found} onAccept={acceptAi} />
       {grouped.filter(g => g.list.length).map(g => (
         <section key={g.label} aria-labelledby={`group-${g.label}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-heading pb-3">
@@ -348,6 +362,7 @@ export default function Workspace({ active }: { active: boolean }) {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <b className="font-semibold text-heading">{f.name}</b>
+                    {aiKeys.includes(f.key) && <span className="quiet-label">Accepted from AI</span>}
                     <span className="sr-only">{STATUS[f.label].word}</span>
                   </div>
                   {f.label === 'missing'
@@ -484,6 +499,7 @@ export default function Workspace({ active }: { active: boolean }) {
           <button className="btn btn-primary min-h-12 px-7" disabled={!asked.length} onClick={() => copy(message, 'Message')}><IconCopy className="size-4" />Copy message</button>
           {exportButtons}
         </div>
+        <AiPolish status={ai} questions={asked.map(qText).filter(t => t.trim())} format={chat ? 'chat' : 'email'} onCopy={d => copy(d, 'AI draft')} />
       </section>
     </> : <div className="space-y-4"><p>Everything is confirmed. There is nothing left to ask.</p><div className="flex flex-wrap gap-3">{exportButtons}</div></div>
   }
