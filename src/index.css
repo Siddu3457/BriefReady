@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;500;600&display=swap');
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+body { margin: 0; font-family: 'Inter', system-ui, sans-serif; }
+h1, h2, h3 { font-family: 'Source Serif 4', Georgia, serif; letter-spacing: -0.01em; }
+:focus-visible { outline: 2px solid #b45309; outline-offset: 2px; }
+
+@layer components {
+  .card { @apply rounded-xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900; }
+  .btn { @apply cursor-pointer rounded-md border border-stone-300 px-4 py-2 text-sm font-semibold transition-colors hover:border-amber-700 disabled:opacity-40 dark:border-slate-700; }
+  .primary { @apply border border-amber-600 bg-[#14233d] text-white; }
+  .field { @apply w-full rounded-md border border-stone-300 bg-white p-3 font-normal focus:border-amber-700 dark:border-slate-700 dark:bg-slate-800; }
+}
+
+.rise { animation: rise .25s ease-out; }
+@keyframes rise { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
