@@ -21,7 +21,7 @@ export default function HowItWorks() {
           <li><b>Ask</b>: copy the open questions, most important first, as an email or a chat message.</li>
           <li><b>Update</b>: paste the client’s reply to see what changed.</li>
         </ol>
-        <p className="mt-4 text-[15px] text-muted">The main check uses fixed rules and runs entirely in your browser. Two optional buttons use Google Gemini: “Get a second opinion” on Review and “Polish with Gemini” on Ask. Only those send text to Google, and only when you press them. Every quote Gemini returns is checked against the message before you see it. Nothing is stored unless you sign in and press Save.</p>
+        <p className="mt-4 text-[15px] text-muted">The main check uses fixed rules and runs entirely in your browser. Two optional buttons use free AI models (Gemini, Groq or OpenRouter, chosen in AI settings): “Get a second opinion” on Review and “Polish with AI” on Ask. Only those send text to the AI provider, and only when you press them. Every quote an AI returns is checked against the message before you see it. Nothing is stored unless you sign in and press Save.</p>
         <div className="mt-6"><AccuracyPanel /></div>
       </dialog>
     </>

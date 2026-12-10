@@ -27,6 +27,23 @@ export const IconConfirmed = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9"
 export const IconUnclear = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4M12 16.5h.01" /></Svg>
 export const IconMissing = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></Svg>
 export const IconSpark = (p: P) => <Svg {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></Svg>
+export const IconGear = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></Svg>
+export const IconStar = (p: P) => <Svg {...p}><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Svg>
+export const IconUsers = (p: P) => <Svg {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" /></Svg>
+
+// Provider marks: generic shapes drawn for this app (not the providers' logos), each on a small navy tile.
+export function ProviderIcon({ provider, className = 'size-8' }: { provider: string; className?: string }) {
+  const shape = provider === 'gemini'
+    ? <path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z" className="fill-gold" />
+    : provider === 'groq'
+      ? <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" className="fill-gold" />
+      : <><circle cx="6" cy="18" r="2" className="fill-gold" /><circle cx="18" cy="6" r="2" className="fill-gold" /><circle cx="18" cy="18" r="2" className="fill-gold" /><path d="M6 16V9a3 3 0 0 1 3-3h7M8 18h8" fill="none" strokeWidth="1.8" strokeLinecap="round" className="stroke-on-primary" /></>
+  return (
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-[4px] bg-primary ${className}`}>
+      <svg viewBox="0 0 24 24" className="size-[62%]">{shape}</svg>
+    </span>
+  )
+}
 export const IconMenu = (p: P) => <Svg {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Svg>
 export const IconChevronDown = (p: P) => <Svg {...p}><path d="m6 9 6 6 6-6" /></Svg>
 export const IconTick = (p: P) => <Svg {...p}><path d="m5 12 5 5 9-10" /></Svg>

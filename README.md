@@ -103,23 +103,37 @@ npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
 ```
 
-## AI assist (optional, Google Gemini)
+## AI assist (optional, free models)
 
-Gemini is Google's hosted model (not open source). BriefReady uses the fast **Flash** model, `gemini-3.8-flash` by default, through a free Google AI Studio API key.
+The main check never needs AI. AI assist is an optional second opinion and a message polisher. It uses the **free tiers** of three providers, and each one is switched on by its own server-side key:
 
-**What it does**
-- **Review → AI second opinion.** Gemini reads the message and labels every decision. Each suggestion is kept only if its quote appears **word for word** in the client's message, the same rule the engine follows. Dropped answers are counted on screen. Nothing changes until you press **Accept**, and accepted items are marked “Accepted from AI”.
-- **Ask → Polish with Gemini.** This turns the selected questions into a friendlier email or chat message, as a separate draft you can edit, copy or discard. The prompt forbids adding prices, dates or promises.
+| Provider | Key | Default model | Free models listed |
+|---|---|---|---|
+| Google Gemini ([get a key](https://aistudio.google.com/app/apikey)) | `GEMINI_API_KEY` | `gemini-3.8-flash` | Gemini Flash, Flash-Lite and Gemma |
+| Groq ([get a key](https://console.groq.com/keys)) | `GROQ_API_KEY` | `llama-3.3-70b-versatile` | all active chat models (free tier with rate limits) |
+| OpenRouter ([get a key](https://openrouter.ai/keys)) | `OPENROUTER_API_KEY` | `openrouter/free` (its free-model router) | only models with `:free` and $0 pricing |
 
-**How the key is kept safe.** The browser never sees the key. It calls `/api/ai` on our own site. On Netlify that path runs `netlify/functions/ai.mts`, and with `npm run dev` it runs as Vite middleware. Both read `GEMINI_API_KEY` on the server, and both use the same code in `netlify/lib/aiCore.ts`. The variable has no `VITE_` prefix, so Vite never puts it in the bundle. The server limits input size, accepts only the two tasks, never logs the text, and treats the client's message as data, not instructions.
+Gemini is Google's hosted model, not open source. Many Groq and OpenRouter models, such as Llama, Gemma, Qwen and GPT-OSS, are open-weight. `GEMINI_MODEL`, `GROQ_MODEL` and `OPENROUTER_MODEL` change the defaults.
 
-**Setup**
-1. Create a key at [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Locally: add `GEMINI_API_KEY=...` to `.env.local` (git-ignored), then restart `npm run dev`.
-3. On Netlify, add the variable under **Site configuration → Environment variables**, then **Trigger deploy → Clear cache and deploy site**. `GEMINI_MODEL` is optional and changes the model.
-4. Without a key, the AI panels say “AI assist is off on this site” and everything else works as before.
+**AI settings (`#/settings`, the gear icon in the top bar)**
+- **Providers.** Each is shown as Connected or Not connected, with a link to get a free key.
+- **Free models available.** The list is fetched live from each connected provider, so it is always current, and filtered to free text models. It has a search box, an icon per provider, the context size, and ★ **Best for review** / ★ **Best for writing** marks.
+- **Best model suggestion.** The ranking is simple and explainable (`scoreModel` in `src/lib/ai.ts`). Large models known to follow instructions and quote exactly come first, and tiny models last. **Use best suggestions** applies it.
+- **Modes:**
+  - **Auto** (default) uses the best connected model and **switches to the next one** if a model is busy, over quota or fails, saying which model it switched from.
+  - **Choose** picks a model per job: the second opinion on Review, and polishing on Ask. The automatic models still act as backups.
+  - **Team** has up to 3 models review the same message **side by side**. Each answer is checked on its own, then the suggestions are combined. Each shows “2 of 3 models agree”, and by default only suggestions most of the team agrees on are shown. The suggested team takes the best model from each provider, because models from different providers make different mistakes.
+- Settings are saved in this browser only (`localStorage`).
 
-**Known limits.** The route has no per-user rate limit, so anyone who finds the site can spend the key's quota. Use a key with a spending cap, or protect the site, before sharing it widely. Free-tier Google AI Studio keys may let Google use the content sent to improve its products, so check [Google's terms](https://ai.google.dev/gemini-api/terms) before using real client messages. We tested the AI flow with a faked AI reply and the error paths with unit tests. We have not run it against the live Gemini API, because that needs your key.
+**What it does in the tool**
+- **Review → AI second opinion.** A suggestion is kept only if its quote appears **word for word** in the client's message, the same rule the engine follows. Dropped answers are counted. Nothing changes until you press **Accept**, and accepted items are marked “Accepted from AI”.
+- **Ask → Polish with AI.** This writes a friendlier email or chat message as a separate draft you can edit, copy or discard, and names the model that wrote it. The prompt forbids adding prices, dates or promises.
+
+**How keys are kept safe.** The browser calls `/api/ai` on our own site. On Netlify that is `netlify/functions/ai.mts`, and with `npm run dev` it is Vite middleware. Both use `netlify/lib/aiCore.ts` and read the keys on the server. The keys have no `VITE_` prefix, so they never reach the bundle, and status replies never include them. The server limits input size, accepts only free models from connected providers, never logs the text, and treats the client's message as data, not instructions.
+
+**Setup.** Add any of the keys to `.env.local` (git-ignored) and restart `npm run dev`. On Netlify, add them under **Site configuration → Environment variables**, then use **Clear cache and deploy site**. With no keys, the AI panels say “AI assist is off on this site” and everything else works.
+
+**Known limits.** There is no per-user rate limit, so anyone with the link can spend the free quotas. Free tiers may let providers use what you send to improve their models, so check each provider's terms before using real client messages. The ranking is a heuristic, not a benchmark. Tests use faked provider replies (`src/lib/ai.test.ts`), and the browser check used faked model lists and answers. We have **not** run it against the live provider APIs, because that needs your keys.
 
 ## Accounts (optional)
 
@@ -177,7 +191,7 @@ Target WCAG 2.2 AA. axe-core found no serious or critical issues on Home, all fo
 
 ## Responsible design
 
-- **Privacy: AI is opt-in.** The rules run in the browser. Text goes to Google only when the user presses **Get a second opinion** or **Polish with Gemini**, and each button says so. Our server passes it through without storing or logging it.
+- **Privacy: AI is opt-in.** The rules run in the browser. Text goes to an AI provider only when the user presses **Get a second opinion** or **Polish with AI**, and each button says so. Our server passes it through without storing or logging it.
 - **Privacy: guest mode stores nothing.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
 - **Privacy: saving is opt-in.** Nothing goes to the server until a signed-in user presses **Save**. The save panel says what will be stored. **Also save the original request text** is off by default, so by default only the brief is saved. Users can delete any brief, or their whole account and all its data, from **My briefs**.
 - **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters, and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).
@@ -198,7 +212,7 @@ Target WCAG 2.2 AA. axe-core found no serious or critical issues on Home, all fo
 | Inter and Cormorant Garamond (via @fontsource, bundled) | Typefaces (body, headings) | SIL OFL |
 | @supabase/supabase-js 2 | Optional accounts and saved briefs (loaded only when configured) | MIT |
 
-**AI used by the product:** Google Gemini (Flash) through the Gemini API. It is optional, server-side, and runs only when the user presses an AI button; see [AI assist](#ai-assist-optional-google-gemini). The other external service is Supabase, for users who choose to sign in. All analysis is rule-based code in `src/engine` and `src/data`.
+**AI used by the product:** optional free models from Google Gemini, Groq and OpenRouter, server-side, and run only when the user presses an AI button; see [AI assist](#ai-assist-optional-free-models). The other external service is Supabase, for users who choose to sign in. All analysis is rule-based code in `src/engine` and `src/data`.
 
 **AI-assisted development.** AI tools were used to build this project:
 

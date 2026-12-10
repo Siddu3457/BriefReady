@@ -92,7 +92,7 @@ export default function Landing({ active }: { active: boolean }) {
           </div>
           <ul className="space-y-6 lg:col-span-5 lg:col-start-8">
             {[
-              ['Processed in your browser', 'The rules run on your own device. The message leaves it only if you press an AI button, which sends it to Google Gemini through our server, without storing it.'],
+              ['Processed in your browser', 'The rules run on your own device. The message leaves it only if you press an AI button, which sends it to the AI provider you chose, through our server, without storing it.'],
               ['No trackers', 'No analytics, no advertising scripts and no fonts from third parties.'],
               ['Saving is your choice', 'Accounts are optional. A brief is stored only when you sign in and press Save, and the original message only if you tick the box.'],
             ].map(([t, d]) => (

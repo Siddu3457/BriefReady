@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { IconMenu, IconMoon, IconSun, IconX, Logo } from './Icons'
+import { IconGear, IconMenu, IconMoon, IconSun, IconX, Logo } from './Icons'
 import { useAuth, signOut } from '../lib/auth'
 import { navigate } from '../lib/router'
 import { useToast } from '../lib/toast'
@@ -55,6 +55,8 @@ export default function TopBar({ dark, onTheme, path }: { dark: boolean; onTheme
         </nav>
 
         <div className="flex items-center gap-2">
+          <a href="#/settings" aria-label="AI settings" title="AI settings" aria-current={path === '/settings' ? 'page' : undefined}
+            className={`grid size-11 place-items-center rounded-[2px] hover:text-heading ${path === '/settings' ? 'text-heading' : 'text-muted'}`}><IconGear className="size-5" /></a>
           {themeButton}
           <div className="hidden items-center gap-2 sm:flex">
             {user ? <AccountMenu email={user.email} /> : <>
@@ -73,6 +75,7 @@ export default function TopBar({ dark, onTheme, path }: { dark: boolean; onTheme
         <nav aria-label="Mobile" className="wrap flex flex-col py-4">
           {SECTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => pick(id)} className="min-h-12 cursor-pointer border-b border-line text-left text-[17px] text-ink">{label}</button>)}
           <a href="#/app" onClick={() => setMenu(false)} className="flex min-h-12 items-center border-b border-line text-[17px] text-ink">Open the tool</a>
+          <a href="#/settings" onClick={() => setMenu(false)} className="flex min-h-12 items-center border-b border-line text-[17px] text-ink">AI settings</a>
           {user
             ? <>
                 <a href="#/account" onClick={() => setMenu(false)} className="flex min-h-12 items-center border-b border-line text-[17px] text-ink">My briefs</a>

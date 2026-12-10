@@ -5,6 +5,7 @@ import { Logo } from './components/Icons'
 import TopBar, { goToSection } from './components/TopBar'
 import HowItWorks from './components/HowItWorks'
 import Account from './pages/Account'
+import AiSettings from './pages/AiSettings'
 import { CheckEmailPage, ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages'
 import { AuthProvider } from './lib/auth'
 import { useRoute } from './lib/router'
@@ -44,6 +45,7 @@ function Shell() {
     : route.path === '/reset-password' ? <ResetPage />
     : route.path === '/check-email' ? <CheckEmailPage route={route} />
     : route.path === '/account' ? <Account />
+    : route.path === '/settings' ? <AiSettings />
     : null
   const inApp = route.path === '/app'
   const home = !page && !inApp
