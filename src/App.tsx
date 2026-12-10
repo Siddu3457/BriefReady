@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { DECISIONS, SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
 import { analyze, type Finding, type Label } from './engine/ruleEngine'
 import { applyReply, type Change } from './engine/replyLoop'
 import { rankQuestions, formatMessage, type Priority } from './engine/questions'
 import { toMarkdown } from './engine/exportMarkdown'
 import AccuracyPanel from './components/AccuracyPanel'
 import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
-import { IconArrowLeft, IconArrowRight, IconAsk, IconBrief, IconCheck, IconCopy, IconDownload, IconMoon, IconPaste, IconPlus, IconShield, IconSpark, IconSun, IconUpdate, IconX } from './components/Icons'
+import { CountUp, Meter } from './components/Meter'
+import { IconArrowLeft, IconArrowRight, IconAsk, IconBrief, IconCheck, IconCopy, IconDownload, IconEye, IconMoon, IconPaste, IconPlus, IconShield, IconSpark, IconSun, IconUpdate, IconX } from './components/Icons'
 
 const BADGE: Record<Priority, string> = {
   High: 'bg-rose-800 text-white',
@@ -28,6 +29,29 @@ const KIND: Record<Label, { title: string; word: string; symbol: string; box: st
 }
 const LABELS = ['confirmed', 'unclear', 'missing'] as const
 const MARK: Record<Label, string> = { confirmed: 'bg-emerald-300 text-slate-900 underline decoration-solid decoration-emerald-900', unclear: 'bg-amber-300 text-slate-900 underline decoration-dotted decoration-2 decoration-amber-900', missing: '' }
+
+const DECISION_KEYS = DECISIONS.map(d => d.key)
+const confirmedCount = (list: Finding[]) => list.filter(f => f.label === 'confirmed' && DECISION_KEYS.includes(f.key)).length
+
+// Marks every cited phrase in the text. Each mark lists the findings it proves (data-keys), so a finding can find its proof.
+function renderHighlights(text: string, found: Finding[]) {
+  const info = new Map<string, { label: Label; names: string[]; keys: string[] }>()
+  for (const f of found) {
+    if (f.fromReply) continue
+    for (const q of [f.quote, ...(f.also ?? [])]) {
+      if (!q) continue
+      const prev = info.get(q)
+      info.set(q, { label: prev?.label === 'confirmed' ? 'confirmed' : f.label, names: [...(prev?.names ?? []), f.name], keys: [...(prev?.keys ?? []), f.key] })
+    }
+  }
+  // Longest phrases first, so a short phrase never splits a longer one
+  const quotes = [...info.keys()].sort((a, b) => b.length - a.length).map(q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!quotes.length) return text
+  return text.split(new RegExp(`(${quotes.join('|')})`)).map((p, i) => {
+    const k = i % 2 ? info.get(p) : undefined
+    return k ? <mark key={i} data-keys={k.keys.join(' ')} title={`${k.names.join(', ')}: ${KIND[k.label].word}`} className={`rounded-md px-1 ${MARK[k.label]}`}>{p}</mark> : p
+  })
+}
 
 export default function App() {
   const [step, setStep] = useState(0)
@@ -56,6 +80,10 @@ export default function App() {
   const shownField = (f: Finding) => edits[f.key] ?? (f.label === 'confirmed' ? f.quote : '')
   const value = (f: Finding) => shownField(f).trim() || 'To be confirmed'
   const ranked = rankQuestions(found)
+  // Live preview while typing on the first step. useDeferredValue keeps typing smooth on long pastes.
+  const typed = useDeferredValue(input)
+  const live = useMemo(() => (typed.trim() ? analyze(typed) : []), [typed])
+  const liveShown = live.filter(f => !(f.key === 'style' && f.label === 'missing'))
   const qText = (q: { key: string; text: string }) => qEdits[q.key] ?? q.text
   const chosen = ranked.filter(q => !qOff[q.key])
   const message = formatMessage(chosen.map(qText).filter(t => t.trim()), chat ? 'chat' : 'email')
@@ -109,34 +137,30 @@ export default function App() {
     const n = result.changes.length
     setNote(n ? `${n} open item${n === 1 ? '' : 's'} updated from the reply.` : 'The reply did not answer any open item.')
   }
-  function highlighted() {
-    const info = new Map<string, { label: Label; names: string[] }>()
-    for (const f of found) {
-      if (f.fromReply) continue
-      for (const q of [f.quote, ...(f.also ?? [])]) {
-        if (!q) continue
-        const prev = info.get(q)
-        info.set(q, { label: prev?.label === 'confirmed' ? 'confirmed' : f.label, names: [...(prev?.names ?? []), f.name] })
-      }
-    }
-    // Longest phrases first, so a short phrase never splits a longer one
-    const quotes = [...info.keys()].sort((a, b) => b.length - a.length).map(q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    if (!quotes.length) return text
-    return text.split(new RegExp(`(${quotes.join('|')})`)).map((p, i) => {
-      const k = i % 2 ? info.get(p) : undefined
-      return k ? <mark key={i} title={`${k.names.join(', ')}: ${KIND[k.label].title.slice(2)}`} className={`rounded-md px-1 ${MARK[k.label]}`}>{p}</mark> : p
-    })
+  // Click a finding: scroll its phrase into view in the client's message and make it pulse.
+  const messageBox = useRef<HTMLParagraphElement>(null)
+  function showProof(f: Finding) {
+    const mark = messageBox.current?.querySelector<HTMLElement>(`mark[data-keys~="${f.key}"]`)
+    if (!mark) return setNote(f.fromReply ? `${f.name} was answered in the client’s reply.` : `${f.name} has no phrase in the message.`)
+    const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    mark.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+    mark.classList.remove('flash'); void mark.offsetWidth; mark.classList.add('flash')
+    setTimeout(() => mark.classList.remove('flash'), 1600)
+    setNote(`Showing “${f.quote}” in the client’s message.`)
   }
 
   const clientMessage = () => (
-    <div className="lg:sticky lg:top-6">
+    <div className="space-y-4 lg:sticky lg:top-6">
+      <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700"><Meter id="brief" done={confirmedCount(found)} total={DECISION_KEYS.length} /></div>
+      <div>
       <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><IconPaste className="size-4" />Client’s message</h3>
-      <p className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-linear-to-br from-slate-900 to-[#14233d] p-5 text-lg leading-relaxed text-white shadow-inner lg:max-h-[65vh] dark:from-slate-800 dark:to-slate-900">{highlighted()}</p>
+      <p ref={messageBox} className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-linear-to-br from-slate-900 to-[#14233d] p-5 text-lg leading-relaxed text-white shadow-inner lg:max-h-[65vh] dark:from-slate-800 dark:to-slate-900">{renderHighlights(text, found)}</p>
       <p className="mt-3 flex flex-wrap gap-3 text-xs">
         <span><mark className={`rounded px-1 ${MARK.confirmed}`}>Confirmed</mark> clearly stated</span>
         <span><mark className={`rounded px-1 ${MARK.unclear}`}>Unclear</mark> vague or hedged</span>
       </p>
-      {changes && reply && <p className="rise mt-3 max-h-28 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-300 p-3 text-sm dark:border-slate-600"><b>Client’s reply: </b>{reply}</p>}
+      </div>
+      {changes && reply && <p className="rise max-h-28 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-300 p-3 text-sm dark:border-slate-600"><b>Client’s reply: </b>{reply}</p>}
     </div>
   )
 
@@ -209,24 +233,35 @@ export default function App() {
                 </div>
                 <button className="btn primary group w-full !py-4 text-lg" onClick={run}>Check this request <IconArrowRight className="icon-slide size-5" /></button>
               </div>
-              <aside className="space-y-3 rounded-2xl bg-slate-50 p-5 dark:bg-slate-800/60">
+              {live.length ? <aside aria-label="Live preview" className="space-y-4 rounded-2xl bg-slate-50 p-5 dark:bg-slate-800/60">
+                <h3 className="flex items-center gap-2 font-bold"><span aria-hidden="true" className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" /><span className="relative inline-flex size-2.5 rounded-full bg-emerald-600" /></span>Live preview</h3>
+                <Meter id="live" done={confirmedCount(live)} total={DECISION_KEYS.length} />
+                <div className="flex flex-wrap gap-2">{LABELS.map(l => <span key={l} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-bold ${KIND[l].chip}`}><span aria-hidden="true">{KIND[l].symbol}</span><CountUp id={`live-${l}`} value={liveShown.filter(f => f.label === l).length} /> {KIND[l].word}</span>)}</div>
+                <p className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-900 p-3 text-sm leading-relaxed text-white dark:bg-slate-950">{renderHighlights(typed, live)}</p>
+                <p className="text-sm">Press <b>Check this request</b> for the full review, brief and questions.</p>
+              </aside> : <aside className="space-y-3 rounded-2xl bg-slate-50 p-5 dark:bg-slate-800/60">
                 <h3 className="font-bold">What you’ll get</h3>
                 <ul className="stagger space-y-3 text-sm">
                   {LABELS.map(l => <li key={l} className={`tile border-l-4 p-3 ${KIND[l].box}`}>{chip(l)}<span className="mt-1 block">{l === 'confirmed' ? 'Stated clearly, with the exact words as proof.' : l === 'unclear' ? 'Mentioned, but too vague to build from.' : 'Never mentioned. You will need to ask.'}</span></li>)}
                 </ul>
                 <p className="flex items-start gap-2 text-sm"><IconShield className="mt-0.5 size-4 shrink-0" />Your text stays in this browser. Nothing is sent or stored.</p>
-              </aside>
+              </aside>}
             </div>}
 
             {step > 0 && <div className="grid items-start gap-6 lg:grid-cols-12"><aside className="lg:col-span-5 xl:col-span-4">{clientMessage()}</aside><div className="space-y-6 lg:col-span-7 xl:col-span-8">
 
             {step === 1 && <>
-              <div className="grid grid-cols-3 gap-3">{LABELS.map(l => <div key={l} className={`lift rounded-xl bg-linear-to-br p-4 text-white shadow-sm ${KIND[l].num}`}><b className="block text-4xl">{shown.filter(f => f.label === l).length}</b>{KIND[l].title}</div>)}</div>
+              <div className="grid grid-cols-3 gap-3">{LABELS.map(l => <div key={l} className={`lift rounded-xl bg-linear-to-br p-4 text-white shadow-sm ${KIND[l].num}`}><b className="block text-4xl tabular-nums"><CountUp id={`count-${l}`} value={shown.filter(f => f.label === l).length} /></b>{KIND[l].title}</div>)}</div>
               {LABELS.filter(l => shown.some(f => f.label === l)).map(l => <div key={l}>
-                <h3 className="mb-2 font-bold">{KIND[l].title}{l === 'missing' && <span className="ml-2 text-sm font-normal">not mentioned in the request</span>}</h3>
+                <h3 className="mb-2 font-bold">{KIND[l].title}{l !== 'missing' && <span className="ml-2 text-sm font-normal">click one to see the proof</span>}{l === 'missing' && <span className="ml-2 text-sm font-normal">not mentioned in the request</span>}</h3>
                 {l === 'missing'
                   ? <ul className="stagger flex flex-wrap gap-2">{shown.filter(f => f.label === l).map(f => <li key={f.key} className={`tile border px-3 py-1.5 text-sm font-semibold ${KIND[l].box}`}>{f.name}</li>)}</ul>
-                  : <ul className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{shown.filter(f => f.label === l).map(f => <li key={f.key} className={`tile border-l-4 p-3 ${KIND[l].box}`}><b>{f.name}</b><span className="block text-sm opacity-80">{[f.quote, ...(f.also ?? [])].map(q => `“${q}”`).join(', ')}</span></li>)}</ul>}
+                  : <ul className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{shown.filter(f => f.label === l).map(f => <li key={f.key}>
+                      <button type="button" onClick={() => showProof(f)} className={`tile group block h-full w-full cursor-pointer border-l-4 p-3 text-left ${KIND[l].box}`}>
+                        <span className="flex items-center justify-between gap-2"><b>{f.name}</b><span className="flex items-center gap-1 text-xs font-semibold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><IconEye className="size-4" />Show in message</span></span>
+                        <span className="block text-sm opacity-80">{[f.quote, ...(f.also ?? [])].map(q => `“${q}”`).join(', ')}</span>
+                      </button>
+                    </li>)}</ul>}
               </div>)}
               <details className="rounded-xl border-2 border-dashed border-slate-300 p-4 dark:border-slate-600">
                 <summary className="cursor-pointer font-bold">Did we miss something?</summary>

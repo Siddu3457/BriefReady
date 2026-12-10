@@ -66,3 +66,11 @@ mark:hover { filter: brightness(1.05); box-shadow: 0 0 0 2px currentColor; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .btn:hover:not(:disabled), .tile:hover, .lift:hover { transform: none; }
 }
+
+/* Completeness ring fills smoothly */
+.meter-arc { transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1), color .4s ease; }
+
+/* "Show me the proof": the phrase pulses, and keeps a static outline for a moment so the cue also works without motion */
+mark.flash { outline: 3px solid #f59e0b; outline-offset: 2px; animation: flash 1.2s ease-out; }
+/* Marks stay inline so long phrases can wrap; box-shadow (not transform) works on inline elements */
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 7px rgb(251 191 36 / .6); } 100% { box-shadow: 0 0 0 0 transparent; } }
