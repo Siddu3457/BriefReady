@@ -96,3 +96,6 @@ html.dark { background: #020617; }
 mark.flash { outline: 3px solid #f59e0b; outline-offset: 2px; animation: flash 1.2s ease-out; }
 /* Marks stay inline so long phrases can wrap; box-shadow (not transform) works on inline elements */
 @keyframes flash { 0%, 40% { box-shadow: 0 0 0 7px rgb(251 191 36 / .6); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Question boxes grow with their text where the browser supports it */
+.q-text { field-sizing: content; min-height: 2.5rem; resize: none; }

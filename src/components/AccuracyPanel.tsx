@@ -31,8 +31,8 @@ export default function AccuracyPanel() {
   const { tuning, holdout } = useMemo(() => ({ tuning: evaluate(ANSWER_KEY), holdout: evaluate(HOLDOUT_KEY) }), [])
   const summary = `${holdout.inventedQuotes + tuning.inventedQuotes} invented quotes · ${pct(holdout.gapsCaught, holdout.gapsKnown)} of gaps caught on held-out requests`
   return (
-    <details className="card">
-      <summary className="cursor-pointer text-lg font-bold">How accurate is the analysis? <span className="block text-sm font-normal">{summary}</span></summary>
+    <details className="card !p-4 sm:!p-5">
+      <summary className="cursor-pointer font-semibold">How accurate is it? <span className="text-sm font-normal opacity-80">{summary}</span></summary>
       <div className="mt-4 space-y-4">
         <p className="text-sm">
           We wrote {tuning.requests + holdout.requests} sample requests and labelled every decision by hand: Confirmed, Unclear or Missing.

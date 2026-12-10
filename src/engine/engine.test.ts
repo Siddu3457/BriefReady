@@ -34,6 +34,7 @@ describe('regressions found while testing', () => {
     expect(f.label).toBe('unclear')
     expect(f.quote).toBe('ASAP')
   })
+  it('does not swallow a comma after an amount', () => expect(get('Budget is ₹30,000, ASAP.', 'budget').quote).toBe('₹30,000'))
   it('does not treat "complete" as a definition of done', () => expect(get('I need a complete website.', 'done').label).toBe('missing'))
   it('recognises "site" as a deliverable', () => expect(get('We want a modern site', 'deliverable').quote).toBe('site'))
   it('cites every vague style word', () => {

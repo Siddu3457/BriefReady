@@ -15,11 +15,11 @@ Requests like "Build a modern website quickly." leave out the pages, features, c
 
 ## How it works
 
-1. **Paste** one request (up to 3,000 characters) or pick an example. A live preview shows the highlights, counts and a completeness meter as you type. Press **Check this request** or Ctrl/⌘ + Enter.
-2. **Check.** Every finding is labelled Confirmed, Unclear or Missing and cites the phrase it is based on. The original message sits beside the review with each cited phrase highlighted (solid underline = Confirmed, dotted = Unclear). Click a finding to scroll to its phrase and make it pulse. A ring shows how many of the 13 key decisions are confirmed.
-3. **Brief.** An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. Anything you type yourself is marked **Added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
+1. **Paste** one request (up to 3,000 characters) or pick an example. A short line shows the counts as you type. Press **Check this message** or Ctrl/⌘ + Enter.
+2. **Review.** Every finding is labelled Confirmed, Unclear or Missing and cites the phrase it is based on. The original message sits beside the review with each cited phrase highlighted (solid underline = Confirmed, dotted = Unclear). Click a finding to scroll to its phrase and make it pulse. A bar shows how many of the 13 key decisions are confirmed.
+3. **Brief.** An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Fields are split into **From the client** and **Still to confirm**; open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. Anything you type yourself is marked **✎ added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
 4. **Ask.** Up to 8 questions, ranked by how much each answer changes scope, cost and timeline. Questions quote the client's vague wording ("You said “quickly”. What is the delivery date, and is it fixed?"). Edit or untick questions, choose Email or Chat format, then copy the message, download Markdown or print.
-5. **Update.** Paste the client's reply. Open items that it answers are filled in with quotes from the reply. A before/after card shows each change, with the old and new label and quote, and how far the completeness count moved. When every key decision is confirmed, a short celebration plays (not with reduced motion).
+5. **Reply.** Paste the client's reply. Open items that it answers are filled in with quotes from the reply. A before → after line shows each change, with the old and new label and quote, and how far the completeness count moved. When every key decision is confirmed, a short celebration plays (not with reduced motion).
 
 If the tool missed something, select the words in the original message and confirm them against a decision. The item becomes Confirmed with your own quote.
 
@@ -86,7 +86,7 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 57 tests
+npm test           # 58 tests
 npm run build      # type-check and production build into dist/
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
@@ -94,7 +94,7 @@ npm run accuracy:holdout  # accuracy on the held-out set
 
 ## Tests
 
-`npm test` runs 57 Vitest tests:
+`npm test` runs 58 Vitest tests:
 
 - accuracy thresholds on both answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed);
 - regression tests for each bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
