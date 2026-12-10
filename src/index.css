@@ -7,19 +7,62 @@ h1, h2, h3 { font-family: 'Source Serif 4', Georgia, serif; letter-spacing: -0.0
 :focus-visible { outline: 2px solid #b45309; outline-offset: 2px; }
 .dark :focus-visible { outline-color: #fbbf24; }
 /* 24px minimum target for checkboxes (WCAG 2.2, 2.5.8) */
-input[type='checkbox'] { width: 1.5rem; height: 1.5rem; flex-shrink: 0; accent-color: #b45309; }
+input[type='checkbox'] { width: 1.5rem; height: 1.5rem; flex-shrink: 0; accent-color: #b45309; cursor: pointer; }
 .dark input[type='checkbox'] { accent-color: #f59e0b; }
 /* Placeholder text must also reach 4.5:1 */
 ::placeholder { color: #64748b; opacity: 1; }
 .dark ::placeholder { color: #94a3b8; }
 
 @layer components {
-  .card { @apply rounded-xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900; }
-  .btn { @apply cursor-pointer rounded-md border border-stone-300 px-4 py-2 text-sm font-semibold transition-colors hover:border-amber-700 disabled:opacity-40 dark:border-slate-700; }
-  .primary { @apply border border-amber-600 bg-[#14233d] text-white; }
-  .field { @apply w-full rounded-md border border-slate-500 bg-white p-3 font-normal focus:border-amber-700 dark:border-slate-400 dark:bg-slate-800; }
+  .wrap { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10; }
+  .card { @apply rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900; }
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold hover:border-amber-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:border-amber-400; }
+  .primary { @apply border border-amber-600 bg-linear-to-r from-[#14233d] to-[#1e3a5f] text-white; }
+  .field { @apply w-full rounded-lg border border-slate-500 bg-white p-3 font-normal focus:border-amber-700 dark:border-slate-400 dark:bg-slate-800; }
+  .tile { @apply rounded-xl; }
 }
 
-.rise { animation: rise .25s ease-out; }
-@keyframes rise { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+/* ---------- Motion. Everything below is switched off for people who ask for reduced motion. ---------- */
+.btn, .field, .tile, .lift, .nav-step, .icon-pop, .icon-spin, .progress-fill, mark {
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease, width .5s cubic-bezier(.22,1,.36,1);
+}
+.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px -6px rgb(15 23 42 / .35); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(.97); box-shadow: none; }
+.primary:hover:not(:disabled) { box-shadow: 0 8px 22px -8px rgb(180 83 9 / .7); }
+.field:hover { border-color: #b45309; }
+.dark .field:hover { border-color: #fbbf24; }
+.field:focus { box-shadow: 0 0 0 4px rgb(245 158 11 / .18); }
+
+.tile:hover, .lift:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -14px rgb(15 23 42 / .45); }
+mark:hover { filter: brightness(1.05); box-shadow: 0 0 0 2px currentColor; }
+
+/* Icons inside a hovered .group pop; remove buttons spin their cross */
+.group:hover .icon-pop:not(.static) { transform: scale(1.18) rotate(-8deg); }
+.group:hover .icon-spin { transform: rotate(90deg); }
+.group:hover .icon-slide { transform: translateX(3px); }
+.group:hover .icon-slide-back { transform: translateX(-3px); }
+.icon-slide, .icon-slide-back { transition: transform .2s ease; }
+
+.nav-step:not(:disabled):hover { background: rgb(245 158 11 / .12); }
+
+.rise { animation: rise .35s cubic-bezier(.22,1,.36,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* Lists come in one after another */
+.stagger > * { animation: rise .4s cubic-bezier(.22,1,.36,1) both; }
+.stagger > *:nth-child(2) { animation-delay: .04s; } .stagger > *:nth-child(3) { animation-delay: .08s; }
+.stagger > *:nth-child(4) { animation-delay: .12s; } .stagger > *:nth-child(5) { animation-delay: .16s; }
+.stagger > *:nth-child(6) { animation-delay: .2s; } .stagger > *:nth-child(7) { animation-delay: .24s; }
+.stagger > *:nth-child(n+8) { animation-delay: .28s; }
+
+/* Hero decoration */
+.float { animation: float 6s ease-in-out infinite; }
+.float-2 { animation: float 7s ease-in-out .8s infinite; }
+.float-3 { animation: float 8s ease-in-out 1.6s infinite; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+.glow { filter: blur(70px); opacity: .45; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .btn:hover:not(:disabled), .tile:hover, .lift:hover { transform: none; }
+}
