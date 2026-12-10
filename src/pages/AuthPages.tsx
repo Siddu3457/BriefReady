@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Arrow, ArrowButton } from '../components/Arrow'
 import { IconEye, IconEyeOff, IconGoogle, IconMail, IconMissing, IconTick } from '../components/Icons'
 import { useAuth, sendMagicLink, sendPasswordReset, signInWithGoogle, signInWithPassword, signUp, updatePassword } from '../lib/auth'
-import { navigate, takeReturn, type Route } from '../lib/router'
+import { navigate, takeAuthNotice, takeReturn, type Route } from '../lib/router'
 import { stashWork } from '../lib/snapshot'
 import { useToast } from '../lib/toast'
 import { authMessage, emailProblem, MIN_PASSWORD, passwordProblem } from '../lib/validate'
@@ -12,10 +12,10 @@ function AuthCard({ title, sub, children }: { title: string; sub?: string; child
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { h.current?.focus() }, [title])
   return (
-    <div className="mx-auto w-full max-w-[440px] px-4 py-10 sm:py-16">
+    <div className="mx-auto w-full max-w-[460px] px-4 py-12 sm:py-20">
       <div className="card">
-        <a href="#/" className="group mb-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[15px] font-semibold text-ink hover:underline hover:underline-offset-4">Continue as guest<Arrow /></a>
-        <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold leading-tight tracking-[-0.02em] outline-none">{title}</h1>
+        <a href="#/app" className="group mb-6 inline-flex min-h-11 items-center gap-1.5 rounded-[2px] text-[15px] font-semibold text-ink hover:underline hover:underline-offset-4">Continue as guest<Arrow /></a>
+        <h1 ref={h} tabIndex={-1} className="text-[40px] outline-none">{title}</h1>
         {sub && <p className="mt-2 text-muted">{sub}</p>}
         <div className="mt-6">{children}</div>
       </div>
@@ -26,17 +26,18 @@ function AuthCard({ title, sub, children }: { title: string; sub?: string; child
 function NotSetUp() {
   return (
     <AuthCard title="Accounts are not set up yet" sub="Everything works without an account. Your work stays in this browser.">
-      <ArrowButton variant="primary" className="w-full" onClick={() => navigate('/')}>Continue as guest</ArrowButton>
+      <ArrowButton variant="primary" className="w-full" onClick={() => navigate('/app')}>Continue as guest</ArrowButton>
+      <p className="mt-6 border-t border-line pt-4 text-[14px] text-muted">For the site owner: add <code className="text-ink">VITE_SUPABASE_URL</code> and <code className="text-ink">VITE_SUPABASE_ANON_KEY</code> (in <code className="text-ink">.env.local</code>, or in Netlify’s environment variables), then rebuild. See the README.</p>
     </AuthCard>
   )
 }
 
 function FieldError({ id, text }: { id: string; text: string | null }) {
-  return text ? <p id={id} className="mt-1.5 flex items-start gap-1.5 text-[14px] font-medium text-bad"><IconMissing className="mt-0.5 size-4 shrink-0" />{text}</p> : null
+  return text ? <p id={id} className="mt-1.5 flex items-start gap-1.5 text-[14px] font-medium text-error"><IconMissing className="mt-0.5 size-4 shrink-0" />{text}</p> : null
 }
 
 function FormError({ text }: { text: string }) {
-  return text ? <p role="alert" className="mb-4 flex items-start gap-2 rounded-xl bg-bad-bg p-3 text-[15px] font-medium text-bad"><IconMissing className="mt-0.5 size-5 shrink-0" />{text}</p> : null
+  return text ? <p role="alert" className="mb-4 flex items-start gap-2 rounded-[4px] border border-error bg-surface p-3 text-[15px] font-medium text-error"><IconMissing className="mt-0.5 size-5 shrink-0" />{text}</p> : null
 }
 
 function EmailField({ value, onChange, error, onBlur }: { value: string; onChange: (v: string) => void; error: string | null; onBlur: () => void }) {
@@ -63,11 +64,11 @@ function PasswordField({ value, onChange, error, onBlur, label = 'Password', aut
         <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} className="field pr-14" value={value} onChange={e => onChange(e.target.value)} onBlur={onBlur}
           aria-invalid={!!error} aria-describedby={[rules ? `${id}-rules` : '', error ? `${id}-err` : ''].join(' ').trim() || undefined} />
         <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
-          className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-muted hover:text-ink">
+          className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-[2px] text-muted hover:text-ink">
           {show ? <IconEyeOff className="size-5" /> : <IconEye className="size-5" />}
         </button>
       </div>
-      {rules && <p id={`${id}-rules`} className={`mt-1.5 flex items-center gap-1.5 text-[14px] ${long ? 'text-ok' : 'text-muted'}`}>
+      {rules && <p id={`${id}-rules`} className={`mt-1.5 flex items-center gap-1.5 text-[14px] ${long ? 'text-heading' : 'text-muted'}`}>
         {long ? <IconTick className="size-4" /> : <span aria-hidden="true" className="inline-block size-3.5 rounded-full border-2 border-current" />}
         At least {MIN_PASSWORD} characters{long ? ' ✓ done' : ''}
       </p>}
@@ -87,7 +88,7 @@ function GoogleButton({ onError }: { onError: (t: string) => void }) {
 }
 const takeReturnPeek = () => { try { return sessionStorage.getItem('briefready-after-auth') || '/' } catch { return '/' } }
 
-const Divider = () => <div className="my-5 flex items-center gap-3 text-sm text-muted" role="separator"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
+const Divider = () => <div className="my-6 flex items-center gap-3 text-sm text-muted" role="separator"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
 
 let lastEmail = ''
 
@@ -98,7 +99,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [touched, setTouched] = useState({ email: false, password: false })
   const [busy, setBusy] = useState<'' | 'password' | 'magic'>('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(takeAuthNotice)
   useEffect(() => { if (user) navigate(takeReturn()) }, [user])
   if (!configured) return <NotSetUp />
   const eErr = touched.email ? emailProblem(email) : null
@@ -207,7 +208,7 @@ export function ResetPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   if (!configured) return <NotSetUp />
-  if (!ready) return <AuthCard title="Checking your link…"><div className="skeleton h-11 rounded-xl" /></AuthCard>
+  if (!ready) return <AuthCard title="Checking your link…"><div className="skeleton h-11 rounded-[4px]" /></AuthCard>
   if (!user) return (
     <AuthCard title="This link has expired" sub="Reset links work once and only for a short time.">
       <ArrowButton variant="primary" className="w-full" onClick={() => navigate('/forgot-password')}>Send a new link</ArrowButton>

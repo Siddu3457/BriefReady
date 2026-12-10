@@ -13,7 +13,7 @@ const yesNo = (ok: boolean) => (ok ? '✓ meets target' : '✕ below target')
 function Column({ title, note, rep }: { title: string; note: string; rep: Report }) {
   const id = `acc-${title.toLowerCase().replace(/\W+/g, '-')}`
   return (
-    <section aria-labelledby={id} className="rounded-2xl border border-line p-4">
+    <section aria-labelledby={id} className="rounded-[4px] border border-line p-4">
       <h3 id={id} className="font-bold">{title}</h3>
       <p className="mb-3 text-sm">{note}</p>
       <dl className="space-y-2 text-sm">
@@ -31,7 +31,7 @@ export default function AccuracyPanel() {
   const { tuning, holdout } = useMemo(() => ({ tuning: evaluate(ANSWER_KEY), holdout: evaluate(HOLDOUT_KEY) }), [])
   const summary = `${holdout.inventedQuotes + tuning.inventedQuotes} invented quotes · ${pct(holdout.gapsCaught, holdout.gapsKnown)} of gaps caught on held-out requests`
   return (
-    <details className="rounded-2xl border border-line p-5" open>
+    <details className="rounded-[4px] border border-line p-5" open>
       <summary className="cursor-pointer text-lg font-semibold">How accurate is the analysis? <span className="block text-sm font-normal text-muted">{summary}</span></summary>
       <div className="mt-4 space-y-4">
         <p className="text-sm">

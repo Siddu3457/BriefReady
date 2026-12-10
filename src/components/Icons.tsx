@@ -26,6 +26,8 @@ export const IconMail = (p: P) => <Svg {...p}><rect x="3" y="5" width="18" heigh
 export const IconConfirmed = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></Svg>
 export const IconUnclear = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4M12 16.5h.01" /></Svg>
 export const IconMissing = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></Svg>
+export const IconMenu = (p: P) => <Svg {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Svg>
+export const IconChevronDown = (p: P) => <Svg {...p}><path d="m6 9 6 6 6-6" /></Svg>
 export const IconTick = (p: P) => <Svg {...p}><path d="m5 12 5 5 9-10" /></Svg>
 
 // Google's "G", in its standard colours, as Google's sign-in branding asks.
@@ -38,12 +40,12 @@ export const IconGoogle = ({ className = 'size-5' }: P) => (
   </svg>
 )
 
-// The BriefReady mark: a brief with a tick, in ink and paper so it flips with the theme. Same drawing as public/favicon.svg.
+// The BriefReady mark: a document on a navy square with a gold rule. Same drawing as public/favicon.svg.
 export const Logo = ({ className = 'size-8' }: P) => (
   <svg aria-hidden="true" focusable="false" viewBox="0 0 64 64" className={className}>
-    <rect width="64" height="64" rx="14" className="fill-ink" />
-    <path d="M21 11h16l11 11v28a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3z" className="fill-paper" />
-    <path d="M37 11v8a3 3 0 0 0 3 3h8" fill="none" strokeWidth="3" strokeLinejoin="round" className="stroke-ink" />
-    <path d="m25 37 5.5 5.5L41 31" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="stroke-ink" />
+    <rect width="64" height="64" rx="4" className="fill-primary" />
+    <path d="M22 14h14l8 8v28H22z" fill="none" strokeWidth="2.5" strokeLinejoin="round" className="stroke-on-primary" />
+    <path d="M36 14v8h8" fill="none" strokeWidth="2.5" strokeLinejoin="round" className="stroke-on-primary" />
+    <path d="M27 40h12" strokeWidth="2.5" strokeLinecap="round" className="stroke-gold" />
   </svg>
 )

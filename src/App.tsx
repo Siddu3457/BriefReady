@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Workspace from './Workspace'
-import TopBar from './components/TopBar'
+import Landing from './pages/Landing'
+import { Logo } from './components/Icons'
+import TopBar, { goToSection } from './components/TopBar'
 import HowItWorks from './components/HowItWorks'
 import Account from './pages/Account'
 import { CheckEmailPage, ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages'
@@ -43,21 +45,28 @@ function Shell() {
     : route.path === '/check-email' ? <CheckEmailPage route={route} />
     : route.path === '/account' ? <Account />
     : null
-  const home = !page
+  const inApp = route.path === '/app'
+  const home = !page && !inApp
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
-        className="sr-only z-50 rounded-lg bg-ink px-4 py-2 font-semibold text-paper focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
-      <TopBar dark={dark} onTheme={toggleTheme} onHome={() => window.scrollTo(0, 0)} />
+        className="sr-only z-50 rounded-[2px] bg-primary px-4 py-2 font-semibold text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
+      <TopBar dark={dark} onTheme={toggleTheme} path={route.path} />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {/* The workspace stays mounted while other screens show, so a brief survives a trip to Sign in */}
-        <Workspace active={home} />
+        <Landing active={home} />
+        <Workspace active={inApp} />
         {page}
       </main>
-      <footer className={`wrap flex flex-wrap items-center justify-between gap-2 py-6 text-sm text-muted print:hidden ${home ? 'max-sm:pb-28' : ''}`}>
-        <span>Draft for your review, not a contract.</span>
-        <HowItWorks />
+      <footer className={`border-t border-line print:hidden ${inApp ? 'pb-24' : ''}`}>
+        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-10 text-[14px] text-muted">
+          <span className="flex items-center gap-3"><Logo className="size-6" /><span>BriefReady · A draft for your review, not a contract.</span></span>
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-6">
+            <button type="button" className="link text-[14px] font-normal" onClick={() => goToSection('privacy')}>Privacy</button>
+            <HowItWorks />
+          </nav>
+        </div>
       </footer>
     </div>
   )

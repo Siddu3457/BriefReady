@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { authConfigured, getSupabase, returnUrl } from './supabase'
-import { navigate, rememberReturn, takeReturn } from './router'
+import { navigate, rememberReturn, setAuthNotice, takeReturn } from './router'
 
 export type User = { id: string; email: string }
 type AuthState = { configured: boolean; ready: boolean; user: User | null }
@@ -21,10 +21,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data } = sb.auth.onAuthStateChange((event, session) => {
         if (!alive) return
         setState(s => ({ ...s, ready: true, user: toUser(session?.user) }))
+        const hasCode = new URLSearchParams(window.location.search).has('code')
+        // PKCE: the link's code only works in the browser that asked for it. If it could not be exchanged, say so.
+        if (event === 'INITIAL_SESSION' && !session && hasCode) {
+          history.replaceState(null, '', returnUrl())
+          setAuthNotice('That link could not sign you in here. Open it in the same browser you used to request it, or sign in with your password.')
+          navigate('/login')
+        }
         if (event === 'PASSWORD_RECOVERY') navigate('/reset-password')
         else if (event === 'SIGNED_IN' && hasReturn()) navigate(takeReturn())
         // A sign-in link or Google brings the user back with "?code=": tidy it out of the address bar once used.
-        if (session && new URLSearchParams(window.location.search).has('code')) history.replaceState(null, '', returnUrl() + window.location.hash)
+        if (session && hasCode) history.replaceState(null, '', returnUrl() + window.location.hash)
       })
       stop = () => data.subscription.unsubscribe()
     }).catch(() => alive && setState(s => ({ ...s, ready: true })))
@@ -42,8 +49,12 @@ function ok<R extends { error: unknown; data: unknown }>(r: R): R['data'] { if (
 export async function signInWithPassword(email: string, password: string) {
   return ok(await (await sb()).auth.signInWithPassword({ email: email.trim(), password }))
 }
+// Only the email and password go to the auth service. Nothing from a pasted client message is ever sent here.
 export async function signUp(email: string, password: string) {
-  return ok(await (await sb()).auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: returnUrl() } }))
+  const data = ok(await (await sb()).auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: returnUrl() } }))
+  // With email confirmation on, Supabase hides whether an email is taken: it returns a user with no identities.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('User already registered')
+  return data
 }
 export async function signInWithGoogle(back = '/') {
   rememberReturn(back)

@@ -35,7 +35,7 @@ export default function Account() {
     <p className="text-muted">Everything works without an account. Your work stays in this browser.</p>
     <ArrowButton variant="primary" onClick={() => navigate('/')}>Continue as guest</ArrowButton>
   </div>)
-  if (!ready) return frame(<div className="card space-y-3" aria-busy="true"><div className="skeleton h-8 w-48 rounded-lg" /><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-16 rounded-xl" /></div>)
+  if (!ready) return frame(<div className="card space-y-3" aria-busy="true"><div className="skeleton h-8 w-48 rounded-[2px]" /><div className="skeleton h-16 rounded-[4px]" /><div className="skeleton h-16 rounded-[4px]" /></div>)
   if (!user) return frame(<div className="card space-y-4">
     <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold tracking-[-0.02em] outline-none">Sign in to see your briefs</h1>
     <p className="text-muted">Saved briefs live in your account. Checking a request never needs one.</p>
@@ -47,7 +47,7 @@ export default function Account() {
 
   async function open(id: string) {
     setBusy(id)
-    try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2); navigate('/') }
+    try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2); navigate('/app') }
     catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
   }
   async function rename() {
@@ -72,16 +72,16 @@ export default function Account() {
       <h1 ref={h} tabIndex={-1} className="text-[32px] font-semibold tracking-[-0.02em] outline-none">My briefs</h1>
       <p className="mt-1 text-muted">Signed in as {user.email}</p>
     </div>
-    {error && <p role="alert" className="rounded-xl bg-bad-bg p-3 text-[15px] font-medium text-bad">{error}</p>}
+    {error && <p role="alert" className="rounded-[4px] border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
 
     <section aria-label="Saved briefs" className="card !p-2 sm:!p-3">
       {rows === null
-        ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14 rounded-xl" /><div className="skeleton h-14 rounded-xl" /></div>
+        ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14 rounded-[4px]" /><div className="skeleton h-14 rounded-[4px]" /></div>
         : rows.length === 0
           ? <div className="space-y-3 p-4">
               <p className="font-medium">No saved briefs yet.</p>
               <p className="text-[15px] text-muted">Check a request, then press “Save to my account” on the Brief screen.</p>
-              <ArrowButton variant="primary" onClick={() => navigate('/')}>Check a request</ArrowButton>
+              <ArrowButton variant="primary" onClick={() => navigate('/app')}>Check a request</ArrowButton>
             </div>
           : <ul className="divide-y divide-line">{rows.map(r => <li key={r.id} className="p-3">
               {renaming?.id === r.id
@@ -94,7 +94,7 @@ export default function Account() {
                 : confirmDelete === r.id
                   ? <div className="flex flex-wrap items-center gap-2">
                       <p className="flex-1 text-[15px]">Delete “{r.title}”? This can’t be undone.</p>
-                      <button className="btn !border-bad !text-bad" onClick={() => remove(r.id)} disabled={busy === r.id}><IconTrash className="size-4" />Delete</button>
+                      <button className="btn !border-error !text-error" onClick={() => remove(r.id)} disabled={busy === r.id}><IconTrash className="size-4" />Delete</button>
                       <button className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>Cancel</button>
                     </div>
                   : <div className="flex flex-wrap items-center gap-2">
@@ -109,12 +109,12 @@ export default function Account() {
             </li>)}</ul>}
     </section>
 
-    <section aria-labelledby="danger" className="rounded-[20px] border border-line p-5 sm:p-6">
+    <section aria-labelledby="danger" className="rounded-[4px] border border-line p-5 sm:p-6">
       <h2 id="danger" className="text-lg font-semibold">Delete my account and all data</h2>
       <p className="mt-1 text-[15px] text-muted">Removes your sign-in and every saved brief from our database. This can’t be undone.</p>
       {leaving
         ? <div className="mt-3 flex flex-wrap gap-2">
-            <button className="btn !border-bad !text-bad" onClick={removeAccount} disabled={busy === 'account'}>{busy === 'account' ? 'Deleting…' : 'Yes, delete everything'}</button>
+            <button className="btn !border-error !text-error" onClick={removeAccount} disabled={busy === 'account'}>{busy === 'account' ? 'Deleting…' : 'Yes, delete everything'}</button>
             <button className="btn btn-ghost" onClick={() => setLeaving(false)}>Cancel</button>
           </div>
         : <button className="btn mt-3" onClick={() => setLeaving(true)}>Delete my account…</button>}
