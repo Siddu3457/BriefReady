@@ -100,6 +100,13 @@ describe('server route', () => {
     expect((calls[1].init.headers as Record<string, string>).authorization).toBe('Bearer q-key')
     expect(calls.every(c => !String(c.init.body).includes('-key'))).toBe(true)
   })
+  it('falls back to a lighter model from the same provider when only one is connected', async () => {
+    const tried: string[] = []
+    const fake = (async (url: string) => { tried.push(url); return url.includes('3.8-flash') ? json({}, 503) : geminiSays({ message: 'Hi' }) }) as unknown as typeof fetch
+    const r = await handleAi('POST', { task: 'polish', questions: ['Budget?'] }, { GEMINI_API_KEY: 'g' }, fake)
+    expect(r.json).toMatchObject({ model: 'gemini:gemini-3.5-flash-lite', skipped: [{ error: expect.stringMatching(/overloaded/) }] })
+    expect(tried).toHaveLength(2)
+  })
   it('runs a team side by side and reports each model', async () => {
     const fake = (async (url: string) => url.includes('googleapis') ? geminiSays({ findings: [] }) : url.includes('openrouter') ? json({}, 500) : openaiSays({ findings: [] })) as unknown as typeof fetch
     const r = await handleAi('POST', { task: 'review', text: TEXT, mode: 'team' }, env, fake)

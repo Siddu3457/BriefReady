@@ -17,16 +17,17 @@ export type ProviderId = 'gemini' | 'groq' | 'openrouter'
 export type ModelInfo = { id: string; provider: ProviderId; label: string; context?: number }
 
 export const DEFAULT_MODEL = 'gemini-3.8-flash'
-export const PROVIDERS: Record<ProviderId, { name: string; keyVar: keyof AiEnv; modelVar: keyof AiEnv; fallback: string; signup: string }> = {
-  gemini: { name: 'Google Gemini', keyVar: 'GEMINI_API_KEY', modelVar: 'GEMINI_MODEL', fallback: DEFAULT_MODEL, signup: 'https://aistudio.google.com/app/apikey' },
-  groq: { name: 'Groq', keyVar: 'GROQ_API_KEY', modelVar: 'GROQ_MODEL', fallback: 'llama-3.3-70b-versatile', signup: 'https://console.groq.com/keys' },
+export const PROVIDERS: Record<ProviderId, { name: string; keyVar: keyof AiEnv; modelVar: keyof AiEnv; fallback: string; backup?: string; signup: string }> = {
+  gemini: { name: 'Google Gemini', keyVar: 'GEMINI_API_KEY', modelVar: 'GEMINI_MODEL', fallback: DEFAULT_MODEL, backup: 'gemini-3.5-flash-lite', signup: 'https://aistudio.google.com/app/apikey' },
+  groq: { name: 'Groq', keyVar: 'GROQ_API_KEY', modelVar: 'GROQ_MODEL', fallback: 'llama-3.3-70b-versatile', backup: 'llama-3.1-8b-instant', signup: 'https://console.groq.com/keys' },
   openrouter: { name: 'OpenRouter (free models)', keyVar: 'OPENROUTER_API_KEY', modelVar: 'OPENROUTER_MODEL', fallback: 'openrouter/free', signup: 'https://openrouter.ai/keys' },
 }
 const ORDER: ProviderId[] = ['gemini', 'groq', 'openrouter']
 const MAX_TEXT = 3000
 const MAX_QUESTIONS = 12
 const MAX_TEAM = 3
-const TIMEOUT_MS = 25_000
+const TIMEOUT_MS = 20_000      // one model
+const DEADLINE_MS = 45_000     // all attempts together
 
 const keyOf = (env: AiEnv, p: ProviderId) => (env[PROVIDERS[p].keyVar] ?? '').trim()
 const defaultModel = (env: AiEnv, p: ProviderId) => (env[PROVIDERS[p].modelVar] ?? '').trim() || PROVIDERS[p].fallback
@@ -44,8 +45,10 @@ export function parseRef(ref: unknown, env: AiEnv): { provider: ProviderId; mode
   if (provider === 'gemini' && !/^(gemini|gemma)-/.test(model)) return null
   return { provider, model }
 }
-// Auto: one sensible default per connected provider, best first.
-export const autoRefs = (env: AiEnv) => configured(env).map(p => `${p}:${defaultModel(env, p)}`)
+// Auto: one sensible default per connected provider, best first, then a lighter, faster backup from each,
+// so a busy or overloaded model can switch even when only one provider is connected.
+export const primaryRefs = (env: AiEnv) => configured(env).map(p => `${p}:${defaultModel(env, p)}`)
+export const autoRefs = (env: AiEnv) => [...new Set([...primaryRefs(env), ...configured(env).filter(p => PROVIDERS[p].backup).map(p => `${p}:${PROVIDERS[p].backup}`)])]
 
 // ---------- Prompts ----------
 const DECISIONS = RULES.map(r => `- ${r.key}: ${r.name}`).join('\n')
@@ -74,6 +77,13 @@ Rules:
 Return only JSON: {"message":"..."}`
 
 // ---------- Calling a model ----------
+// These are short, well-defined tasks: ask "thinking" models to think briefly, so answers come in seconds, not half a minute.
+// Gemini 3 models take a thinking level; 2.5 models take a token budget.
+export function thinking(model: string): { thinkingConfig?: Record<string, unknown> } {
+  if (/^gemini-3/.test(model)) return { thinkingConfig: { thinkingLevel: 'low' } }
+  if (/^gemini-2\.5-flash/.test(model)) return { thinkingConfig: { thinkingBudget: 0 } }
+  return {}
+}
 class AiError extends Error { constructor(message: string, readonly status = 502) { super(message) } }
 
 async function callModel(provider: ProviderId, model: string, system: string, user: string, env: AiEnv, fetchImpl: typeof fetch): Promise<unknown> {
@@ -89,7 +99,7 @@ async function callModel(provider: ProviderId, model: string, system: string, us
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: user }] }],
-          generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+          generationConfig: { temperature: 0.1, responseMimeType: 'application/json', ...thinking(model) },
         }),
       })
     } else {
@@ -106,7 +116,8 @@ async function callModel(provider: ProviderId, model: string, system: string, us
       if (res.status === 404) throw new AiError(`${name} does not have the model “${model}”.`)
       if (res.status === 429) throw new AiError(`${name} is busy or its free quota is used up.`, 429)
       if (res.status === 400) throw new AiError(`${name} could not run “${model}” for this request.`)
-      throw new AiError(`${name} did not answer.`)
+      if (res.status === 503 || res.status === 500) throw new AiError(`${name} is overloaded right now (HTTP ${res.status}).`, 503)
+      throw new AiError(`${name} did not answer (HTTP ${res.status}).`)
     }
     const data = await res.json() as {
       candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[]
@@ -195,8 +206,8 @@ export async function handleAi(method: string, body: unknown, env: AiEnv, fetchI
     if (new URLSearchParams(query).get('list') === '1') return { status: 200, json: on.length ? await listModels(env, fetchImpl) : { models: [], errors: {} } }
     return { status: 200, json: {
       enabled: on.length > 0,
-      model: on.length ? autoRefs(env)[0] : null,
-      auto: autoRefs(env),
+      model: on.length ? primaryRefs(env)[0] : null,
+      auto: primaryRefs(env),
       providers: ORDER.map(p => ({ id: p, name: PROVIDERS[p].name, connected: on.includes(p), keyVar: PROVIDERS[p].keyVar, signup: PROVIDERS[p].signup })),
     } }
   }
@@ -219,7 +230,7 @@ export async function handleAi(method: string, body: unknown, env: AiEnv, fetchI
   // Chosen models first, then the automatic defaults as backups, so a busy model switches to the next one.
   const chosen = (Array.isArray(b.models) ? b.models : []).map(r => parseRef(r, env)).filter(Boolean).map(r => `${r!.provider}:${r!.model}`)
   const team = b.mode === 'team' && b.task === 'review'
-  const refs = [...new Set(team ? (chosen.length ? chosen : autoRefs(env)).slice(0, MAX_TEAM) : [...chosen, ...autoRefs(env)])]
+  const refs = [...new Set(team ? (chosen.length ? chosen : primaryRefs(env)).slice(0, MAX_TEAM) : [...chosen, ...autoRefs(env)])]
 
   if (team) {
     const runs = await Promise.all(refs.map(async ref => {
@@ -232,7 +243,9 @@ export async function handleAi(method: string, body: unknown, env: AiEnv, fetchI
   }
 
   const skipped: { model: string; error: string }[] = []
+  const start = Date.now()
   for (const ref of refs.slice(0, 3)) {
+    if (Date.now() - start > DEADLINE_MS - TIMEOUT_MS) { skipped.push({ model: ref, error: 'Skipped: out of time.' }); break }
     const { provider, model } = parseRef(ref, env)!
     try {
       const result = await callModel(provider, model, system, user, env, fetchImpl)
