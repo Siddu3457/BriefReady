@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;500;600&display=swap');
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -61,6 +60,29 @@ mark:hover { filter: brightness(1.05); box-shadow: 0 0 0 2px currentColor; }
 .float-3 { animation: float 8s ease-in-out 1.6s infinite; }
 @keyframes float { 50% { transform: translateY(-8px); } }
 .glow { filter: blur(70px); opacity: .45; }
+
+/* ---------- Dark mode: calmer, lower-saturation surfaces ---------- */
+html.dark { background: #020617; }
+.dark .glow { opacity: .16; }
+.dark .primary { border-color: rgb(245 158 11 / .45); background-image: linear-gradient(to right, #1e3354, #284670); }
+.dark .primary:hover:not(:disabled) { box-shadow: 0 8px 22px -10px rgb(251 191 36 / .35); }
+.dark .btn:hover:not(:disabled) { box-shadow: 0 6px 16px -8px rgb(0 0 0 / .6); }
+.dark .tile:hover, .dark .lift:hover { box-shadow: 0 12px 24px -14px rgb(0 0 0 / .8); }
+
+/* ---------- Toast ---------- */
+.toast { animation: toast-in .35s cubic-bezier(.22,1,.36,1) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+
+/* ---------- Confetti ---------- */
+.confetti { position: absolute; top: -20px; animation-name: confetti-fall; animation-timing-function: cubic-bezier(.25,.6,.5,1); animation-fill-mode: forwards; }
+@keyframes confetti-fall { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: .9; } }
+
+/* ---------- Print / Save as PDF ---------- */
+@page { margin: 16mm; }
+@media print {
+  html, html.dark, body { background: #fff !important; color: #000 !important; color-scheme: light; }
+  .print-brief { font-size: 11pt; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

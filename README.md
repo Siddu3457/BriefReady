@@ -7,7 +7,7 @@ Paste a client's project request. BriefReady shows what is **Confirmed**, what i
 **Live demo:** _add the deployed link here_
 **Repository:** _add the public repository link here_
 
-Everything runs in the browser. There is no server, no database and no AI model in the product. Nothing a user pastes is sent anywhere or stored.
+Everything runs in the browser. There is no server, no database and no AI model in the product, and the page makes no third-party requests. Nothing a user pastes is sent anywhere or stored.
 
 ## The problem
 
@@ -15,11 +15,11 @@ Requests like "Build a modern website quickly." leave out the pages, features, c
 
 ## How it works
 
-1. **Paste** one request (up to 3,000 characters) or pick an example.
-2. **Check.** Every finding is labelled Confirmed, Unclear or Missing and cites the phrase it is based on. The original message sits beside the review with each cited phrase highlighted (solid underline = Confirmed, dotted = Unclear).
-3. **Brief.** An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields say "To be confirmed". The checklist can be edited, ticked, added to and pruned.
-4. **Ask.** Up to 8 questions, ranked by how much each answer changes scope, cost and timeline. Questions quote the client's vague wording ("You said “quickly”. What is the delivery date, and is it fixed?"). Edit or untick questions, choose Email or Chat format, then copy or download everything as Markdown.
-5. **Update.** Paste the client's reply. Open items that it answers are filled in with quotes from the reply, and a change log shows what moved.
+1. **Paste** one request (up to 3,000 characters) or pick an example. A live preview shows the highlights, counts and a completeness meter as you type. Press **Check this request** or Ctrl/⌘ + Enter.
+2. **Check.** Every finding is labelled Confirmed, Unclear or Missing and cites the phrase it is based on. The original message sits beside the review with each cited phrase highlighted (solid underline = Confirmed, dotted = Unclear). Click a finding to scroll to its phrase and make it pulse. A ring shows how many of the 13 key decisions are confirmed.
+3. **Brief.** An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief.
+4. **Ask.** Up to 8 questions, ranked by how much each answer changes scope, cost and timeline. Questions quote the client's vague wording ("You said “quickly”. What is the delivery date, and is it fixed?"). Edit or untick questions, choose Email or Chat format, then copy the message, download Markdown or print.
+5. **Update.** Paste the client's reply. Open items that it answers are filled in with quotes from the reply. A before/after card shows each change, with the old and new label and quote, and how far the completeness count moved. When every key decision is confirmed, a short celebration plays (not with reduced motion).
 
 If the tool missed something, select the words in the original message and confirm them against a decision. The item becomes Confirmed with your own quote.
 
@@ -86,7 +86,7 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 46 tests
+npm test           # 47 tests
 npm run build      # type-check and production build into dist/
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
@@ -94,7 +94,7 @@ npm run accuracy:holdout  # accuracy on the held-out set
 
 ## Tests
 
-`npm test` runs 46 Vitest tests:
+`npm test` runs 47 Vitest tests:
 
 - accuracy thresholds on both answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed);
 - regression tests for each bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
@@ -108,7 +108,7 @@ Target WCAG 2.2 AA. axe-core found no violations on all five steps in light and 
 
 ## Responsible design
 
-- **Privacy.** The pasted text is processed in the browser and kept only in memory; it is not stored, logged or sent anywhere. The page does load its fonts from Google Fonts, which means the browser contacts Google when the page opens (no pasted text is included). Self-hosting the fonts is on the roadmap.
+- **Privacy.** The pasted text is processed in the browser and kept only in memory; it is not stored, logged or sent anywhere. Fonts are bundled with the site, so the page contacts no third party. The only thing saved in the browser is the light/dark choice, and only after the user changes it; otherwise the page follows the computer's setting.
 - **Security.** No backend and no secrets. Input is limited to 3,000 characters, and pasted text is rendered as plain text by React (no `dangerouslySetInnerHTML`).
 - **Human oversight.** Every field and question is editable and shows its source phrase. Nothing is sent to the client automatically. Every output carries "Draft for your review, not a contract."
 - **Honesty.** The app never presents a guess as fact: unresolved fields say "To be confirmed", and the accuracy panel lists known misses and limits.
@@ -124,7 +124,7 @@ Target WCAG 2.2 AA. axe-core found no violations on all five steps in light and 
 | Vitest 5 | Tests | MIT |
 | axe-core 4.14 (dev only) | Accessibility audit | MPL-2.0 |
 | tsx (dev only) | Runs `scripts/report.ts` | MIT |
-| Inter, Source Serif 4 (Google Fonts) | Typefaces | SIL OFL |
+| Inter, Source Serif 4 (via @fontsource, bundled) | Typefaces | SIL OFL |
 
 **No AI model, API, dataset or external service is used by the product.** All analysis is rule-based code in `src/engine` and `src/data`.
 
@@ -169,16 +169,14 @@ These need real people and cannot be generated:
 - It does not understand the whole request. It checks 13 standard decisions plus deliverable and style, and does not catch contradictions between sentences.
 - Highlights are by exact phrase. A phrase repeated in the request is highlighted everywhere.
 - Accuracy numbers come from small, team-written sets.
-- Fonts load from Google Fonts.
 
 ## Roadmap
 
 1. Larger and independently written answer keys; report accuracy per decision.
-2. Self-host fonts so the page makes no third-party requests.
-3. Screen-reader and assistive-technology user testing; keyboard shortcuts.
-4. Optional, opt-in AI suggestions that can only propose findings and must pass the same two checks, with masking of personal details.
-5. More languages (starting with Hindi), and import from email and chat exports.
-6. Save and compare briefs across versions of a request.
+2. Screen-reader and assistive-technology user testing.
+3. Optional, opt-in AI suggestions that can only propose findings and must pass the same two checks, with masking of personal details.
+4. More languages (starting with Hindi), and import from email and chat exports.
+5. Save and compare briefs across versions of a request.
 
 ## Team and contributions
 

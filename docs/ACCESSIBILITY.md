@@ -17,7 +17,10 @@ To repeat: `npm run dev`, open the app, load `node_modules/axe-core/axe.min.js` 
 - Every input has a label; the input and reply boxes are linked to the status message.
 - Focus ring is visible in light and dark mode (amber-700 and amber-400). Placeholders and input borders meet 4.5:1 and 3:1.
 - Checkboxes and buttons are at least 24 px (WCAG 2.2, 2.5.8).
-- `prefers-reduced-motion` turns off the fade-in.
+- `prefers-reduced-motion` turns off every animation: fades, hover lifts, count-ups and the confetti. The "show the proof" pulse keeps a static outline instead.
+- Success messages (copied, downloaded, updated) appear in a toast inside an always-present `role="status"` region, so screen readers announce them; problems stay in the status line beside the buttons.
+- Ctrl/⌘ + Enter submits the request and the reply boxes (declared with `aria-keyshortcuts`).
+- Light or dark follows the system setting unless the user picks one. Dark mode uses soft tints; contrast was re-checked with axe in both themes.
 - No horizontal scrolling at 320 px wide, on every step.
 
 ## Not done / limits

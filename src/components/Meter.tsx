@@ -35,7 +35,7 @@ export function CountUp({ value, id }: { value: number; id: string }) {
 
 // Colours chosen so the arc keeps at least 3:1 against the track background in both themes.
 const tone = (ratio: number) =>
-  ratio >= 0.7 ? 'text-emerald-600 dark:text-emerald-400' : ratio >= 0.35 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
+  ratio >= 0.7 ? 'text-emerald-600 dark:text-emerald-300' : ratio >= 0.35 ? 'text-amber-600 dark:text-amber-300' : 'text-rose-600 dark:text-rose-300'
 
 export function Meter({ done, total, id, label = 'Brief completeness' }: { done: number; total: number; id: string; label?: string }) {
   const shown = useCountUp(done, id)

@@ -22,3 +22,14 @@ export const IconSpark = (p: P) => <Svg {...p}><path d="M12 3v4M12 17v4M3 12h4M1
 export const IconPlus = (p: P) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
 export const IconShield = (p: P) => <Svg {...p}><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z" /><path d="m9 12 2 2 4-4" /></Svg>
 export const IconEye = (p: P) => <Svg {...p}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></Svg>
+export const IconPrint = (p: P) => <Svg {...p}><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M7 14h10v7H7z" /></Svg>
+
+// The BriefReady mark: a brief with a tick. Same drawing as public/favicon.svg.
+export const Logo = ({ className = 'size-9' }: P) => (
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 64 64" className={className}>
+    <rect width="64" height="64" rx="14" fill="#f59e0b" />
+    <path d="M21 11h16l11 11v28a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3z" fill="#0f1f3a" />
+    <path d="M37 11v8a3 3 0 0 0 3 3h8" fill="none" stroke="#f59e0b" strokeWidth="3" strokeLinejoin="round" />
+    <path d="m25 37 5.5 5.5L41 31" fill="none" stroke="#fbbf24" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)

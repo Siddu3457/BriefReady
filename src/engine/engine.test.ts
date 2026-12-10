@@ -68,5 +68,11 @@ describe('client-reply loop (improvement 2)', () => {
     const { findings } = applyReply(before, 'Actually maybe not sure about anything, soon.')
     for (const f of before.filter(x => x.label === 'confirmed')) expect(findings.find(x => x.key === f.key)!.label).toBe('confirmed')
   })
+  it('keeps what each item was before, for the before/after view', () => {
+    const { changes } = applyReply(analyze(SAMPLES['Vague request']), SAMPLE_REPLY)
+    const deadline = changes.find(c => c.key === 'deadline')!
+    expect(deadline).toMatchObject({ from: 'unclear', was: 'quickly', to: 'confirmed' })
+    expect(changes.find(c => c.key === 'pages')!.was).toBe('')
+  })
   it('reports no changes when the reply answers nothing', () => expect(applyReply(analyze(SAMPLES['Vague request']), 'Thanks, talk soon!').changes).toHaveLength(0))
 })
