@@ -1,0 +1,29 @@
+import { useRef } from 'react'
+import AccuracyPanel from './AccuracyPanel'
+import { IconX } from './Icons'
+
+// A footer link that opens a plain explainer. The native <dialog> traps focus, closes on Escape and returns focus.
+export default function HowItWorks() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  return (
+    <>
+      <button type="button" className="link text-sm" onClick={() => dialog.current?.showModal()}>How it works</button>
+      <dialog ref={dialog} aria-labelledby="how-title" className="m-auto max-h-[88vh] w-[min(760px,calc(100%-2rem))] overflow-y-auto rounded-[20px] border border-line bg-surface p-6 text-ink sm:p-8"
+        onClick={e => { if (e.target === dialog.current) dialog.current?.close() }}>
+        <div className="flex items-start justify-between gap-4">
+          <h2 id="how-title" className="text-2xl font-semibold">How it works</h2>
+          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-raised"><IconX /></button>
+        </div>
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-[16px]">
+          <li><b>Paste</b> the client’s message.</li>
+          <li><b>Review</b> what is Confirmed, Unclear or Missing. Every Confirmed point quotes the client’s exact words.</li>
+          <li><b>Brief</b>: edit the brief and checklist. Anything you type is marked “Added by you”.</li>
+          <li><b>Ask</b>: copy the open questions, most important first, as an email or a chat message.</li>
+          <li><b>Update</b>: paste the client’s reply to see what changed.</li>
+        </ol>
+        <p className="mt-4 text-[15px] text-muted">The check uses fixed rules, not AI, and runs entirely in your browser. Nothing you paste is sent anywhere unless you sign in and press Save.</p>
+        <div className="mt-6"><AccuracyPanel /></div>
+      </dialog>
+    </>
+  )
+}

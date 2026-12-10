@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-const COLOURS = ['#f59e0b', '#fbbf24', '#10b981', '#34d399', '#38bdf8', '#f472b6', '#a78bfa']
+const COLOURS = ['#1D1D1F', '#6E6E73', '#A1A1A6', '#D2D2D7', '#1D7A46', '#2C2C2E']
 
 // A short burst of falling paper when every key decision is confirmed. Purely decorative:
 // hidden from screen readers (a toast announces the same moment) and skipped for reduced motion.

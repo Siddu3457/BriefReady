@@ -35,7 +35,7 @@ export function CountUp({ value, id }: { value: number; id: string }) {
 
 // Colours chosen so the arc keeps at least 3:1 against the track background in both themes.
 const tone = (ratio: number) =>
-  ratio >= 0.7 ? 'text-emerald-600 dark:text-emerald-300' : ratio >= 0.35 ? 'text-amber-600 dark:text-amber-300' : 'text-rose-600 dark:text-rose-300'
+  ratio >= 0.7 ? 'text-ok' : ratio >= 0.35 ? 'text-warn' : 'text-bad'
 
 export function Meter({ done, total, id, label = 'Brief completeness' }: { done: number; total: number; id: string; label?: string }) {
   const shown = useCountUp(done, id)
@@ -46,14 +46,14 @@ export function Meter({ done, total, id, label = 'Brief completeness' }: { done:
     <div className="flex items-center gap-4">
       <div className="relative size-16 shrink-0">
         <svg aria-hidden="true" viewBox="0 0 64 64" className="size-16 -rotate-90">
-          <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-slate-200 dark:stroke-slate-700" />
+          <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-line" />
           <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" strokeLinecap="round" stroke="currentColor"
             strokeDasharray={c} strokeDashoffset={c * (1 - ratio)} className={`meter-arc ${tone(ratio)}`} />
         </svg>
         <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-sm font-bold">{Math.round(ratio * 100)}%</span>
       </div>
       <div>
-        <p className="text-sm font-semibold">{label}</p>
+        <p className="text-sm font-semibold text-muted">{label}</p>
         <p className="text-sm"><b className="text-2xl tabular-nums">{shown}</b> of {total} key decisions confirmed</p>
       </div>
     </div>

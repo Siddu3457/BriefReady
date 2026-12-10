@@ -7,7 +7,11 @@ Paste a client's project request. BriefReady shows what is **Confirmed**, what i
 **Live demo:** _add the deployed link here_
 **Repository:** _add the public repository link here_
 
-Everything runs in the browser. There is no server, no database and no AI model in the product, and the page makes no third-party requests. Nothing a user pastes is sent anywhere or stored.
+The analysis runs in the browser, with no AI model and no third-party requests. You don't need an account. Nothing a user pastes is sent anywhere or stored, unless they choose to sign in and press **Save**. Accounts are optional: see [Accounts](#accounts-optional).
+
+## Screenshots
+
+_Add screenshots here: Home (light), Review, Brief, Ask, Update, Sign in, My briefs, and one dark-mode screen. Suggested widths: 1280px and 375px._
 
 ## The problem
 
@@ -15,11 +19,13 @@ Requests like "Build a modern website quickly." leave out the pages, features, c
 
 ## How it works
 
-1. **Paste** one request (up to 3,000 characters) or pick an example. A live preview shows the highlights, counts and a completeness meter as you type. Press **Check this request** or Ctrl/⌘ + Enter.
-2. **Check.** Every finding is labelled Confirmed, Unclear or Missing and cites the phrase it is based on. The original message sits beside the review with each cited phrase highlighted (solid underline = Confirmed, dotted = Unclear). Click a finding to scroll to its phrase and make it pulse. A ring shows how many of the 13 key decisions are confirmed.
-3. **Brief.** An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. Anything you type yourself is marked **Added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
+1. **Paste.** The home page is the first step. The box is focused on load. Paste a request (up to 3,000 characters), use **Paste from clipboard**, or **Try an example →**. Then press **Check this request →**, or Ctrl/⌘ + Enter. After a paste, focus moves to that button so Enter submits. On a first visit, two hand-drawn arrows show “1. Paste” and “2. Check”. They appear once per browser.
+2. **Review.** The screen opens with one sentence: “6 of 13 decisions are still open.” The three most important findings come first, with **Show all** for the rest. Every finding is labelled Confirmed, Unclear or Missing, always with an icon and the word, never colour alone, and cites its phrase. The original message sits beside it with each cited phrase highlighted: a solid underline means Confirmed, a dotted one means Unclear. Click a “↳ quote” to scroll to that phrase and outline it. A ring shows how many of the 13 key decisions are confirmed.
+3. **Brief.** An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy it as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. When signed in, **Save to my account** stores it. Anything you type yourself is marked **Added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
 4. **Ask.** Up to 8 questions, ranked by how much each answer changes scope, cost and timeline. Questions quote the client's vague wording ("You said “quickly”. What is the delivery date, and is it fixed?"). Edit or untick questions, choose Email or Chat format, then copy the message, download Markdown or print.
 5. **Update.** Paste the client's reply. Open items that it answers are filled in with quotes from the reply. A before/after card shows each change, with the old and new label and quote, and how far the completeness count moved. When every key decision is confirmed, a short celebration plays (not with reduced motion).
+
+A stepper at the top (Paste → Review → Brief → Ask → Update) shows where you are, and you can click any step you have visited. A sticky bar at the bottom always offers **← Back** and the next outcome, for example **Build my brief →**. The accuracy report lives under **How it works** in the footer.
 
 If the tool missed something, select the words in the original message and confirm them against a decision. The item becomes Confirmed with your own quote.
 
@@ -48,13 +54,18 @@ Read these honestly:
 - The **held-out set** was written after tuning and is the fairer estimate. One rule (hedge words stop at a comma) was fixed after a miss there, so it is not fully unseen. One miss remains: "Let us catch up soon." is read as an unclear deadline.
 - Both sets are small and written by the team. This is not a representative study.
 
-Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same numbers appear live in the app under "How accurate is the analysis?".
+Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same numbers appear live in the app under **How it works** → "How accurate is the analysis?".
 
 ## Architecture
 
 ```
-index.html ─ src/main.tsx ─ src/App.tsx                 UI, state, five steps
-                              ├─ components/AccuracyPanel.tsx   live accuracy report
+index.html ─ src/main.tsx ─ src/App.tsx            shell: top bar, hash routes, footer, theme
+                              ├─ Workspace.tsx      the five steps (home = Paste)
+                              ├─ pages/             AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs)
+                              ├─ components/        Arrow (arrows, guide, idle pulse), Wayfinding (stepper, next bar),
+                              │                     TopBar, HowItWorks (dialog + AccuracyPanel), Meter, Confetti, PrintBrief, Icons
+                              ├─ lib/               router (hash), auth + supabase (optional, lazy-loaded), briefs (CRUD),
+                              │                     snapshot (save/open a brief), toast, validate
                               └─ engine/ (pure TypeScript, no DOM)
                                    ruleEngine.ts       findOne / analyze: existence + support checks, hedge handling
                                    replyLoop.ts        apply a client reply to open findings
@@ -86,30 +97,51 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 58 tests
+npm test           # 61 tests
 npm run build      # type-check and production build into dist/
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
 ```
 
+## Accounts (optional)
+
+BriefReady works fully as a guest. Accounts only add saving. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
+
+1. Create a Supabase project.
+2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` table, turns on Row Level Security so each user can only read and change their own rows, and adds `delete_my_account()`.
+3. In **Authentication → URL Configuration**, set the Site URL to your deployed address and add `http://localhost:5173` to the redirect URLs.
+4. For Google: in **Authentication → Providers → Google**, add a Google OAuth client ID and secret. The callback URL is shown on that page.
+5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, which come from **Project Settings → API**. Use the **anon** key only; never put the `service_role` key in this app. On a host such as Netlify, set the same two variables in its settings.
+6. Restart `npm run dev`.
+
+**Routes** (hash-based, so no rewrite rules are needed): `#/` app, `#/login`, `#/signup`, `#/forgot-password`, `#/reset-password`, `#/check-email`, `#/account`.
+
+**Without the two variables**, the Supabase library is not even included in the build. The app makes no server calls, and the sign-in screens say “Accounts are not set up yet”.
+
+**Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, sign out, and delete their account with all its data.
+
+**Verification status:** we tested the sign-in screens, validation, error messages and the no-keys guest mode locally. We have **not yet** tested sign-up, Google, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check.
+
 ## Tests
 
-`npm test` runs 58 Vitest tests:
+`npm test` runs 61 Vitest tests:
 
 - accuracy thresholds on both answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed);
 - regression tests for each bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
 - reply loop (quotes come from the reply, nothing is downgraded, an unrelated reply changes nothing);
 - question ranking, quoting, channel formats and Markdown export;
-- checklist merging (user edits and removals survive).
+- checklist merging (user edits and removals survive);
+- sign-in form checks and error wording (`src/lib/validate.test.ts`).
 
 ## Accessibility
 
-Target WCAG 2.2 AA. axe-core found no violations on all five steps in light and dark mode. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what was checked, how to repeat it and what was **not** tested (no real screen-reader or assistive-technology user testing yet).
+Target WCAG 2.2 AA. axe-core found no serious or critical issues on Home, all four result steps, Sign in, Sign up, Forgot password, Reset, Check email and Account, in light and dark mode. Status is always shown as colour plus icon plus word. All arrows are decorative (`aria-hidden`). Reduced motion turns off every animation: the arrow slide and pulse, the guide drawing and the confetti. Layout was checked at 375, 768 and 1280px. Lighthouse has not been run yet. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what was checked, how to repeat it and what was **not** tested (no real screen-reader or assistive-technology user testing yet).
 
 ## Responsible design
 
-- **Privacy.** The pasted text is processed in the browser and kept only in memory; it is not stored, logged or sent anywhere. Fonts are bundled with the site, so the page contacts no third party. The only thing saved in the browser is the light/dark choice, and only after the user changes it; otherwise the page follows the computer's setting.
-- **Security.** No backend and no secrets. Input is limited to 3,000 characters, and pasted text is rendered as plain text by React (no `dangerouslySetInnerHTML`).
+- **Privacy: guest mode stores nothing.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
+- **Privacy: saving is opt-in.** Nothing goes to the server until a signed-in user presses **Save**. The save panel says what will be stored. **Also save the original request text** is off by default, so by default only the brief is saved. Users can delete any brief, or their whole account and all its data, from **My briefs**.
+- **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters, and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).
 - **Human oversight.** Every field and question is editable and shows its source phrase. Nothing is sent to the client automatically. Every output carries "Draft for your review, not a contract."
 - **Honesty.** Only the client's words count as Confirmed. Text the user types is labelled as theirs in every output. The app never presents a guess as fact: unresolved fields say "To be confirmed", and the accuracy panel lists known misses and limits.
 
@@ -124,14 +156,15 @@ Target WCAG 2.2 AA. axe-core found no violations on all five steps in light and 
 | Vitest 5 | Tests | MIT |
 | axe-core 4.14 (dev only) | Accessibility audit | MPL-2.0 |
 | tsx (dev only) | Runs `scripts/report.ts` | MIT |
-| Inter, Source Serif 4 (via @fontsource, bundled) | Typefaces | SIL OFL |
+| Inter (via @fontsource, bundled) | Typeface | SIL OFL |
+| @supabase/supabase-js 2 | Optional accounts and saved briefs (loaded only when configured) | MIT |
 
-**No AI model, API, dataset or external service is used by the product.** All analysis is rule-based code in `src/engine` and `src/data`.
+**No AI model, API or dataset is used by the product.** The only external service is Supabase, and only for users who choose to sign in. All analysis is rule-based code in `src/engine` and `src/data`.
 
 **AI-assisted development.** AI tools were used to build this project:
 
 - The first version of the app (the UI skeleton, the rule engine core and the sample rules) was generated by an AI tool. _Team: confirm which tool and when, and keep your commit history consistent with the build-window rules._
-- Later work was done with Claude Code (Anthropic) during Round 2: fixes to the rules, the answer keys, tests, question ranking, Markdown export, the two-pane layout, the editable checklist, the accessibility pass, the accuracy panel and this README. The team reviewed and tested the results.
+- Later work was done with Claude Code (Anthropic) during Round 2: fixes to the rules, the answer keys, tests, question ranking, Markdown export, the two-pane layout, the editable checklist, the accessibility pass, the accuracy panel, this README, and the white/ink/space-gray redesign with the arrow wayfinding, the stepper and the optional Supabase accounts. The team reviewed and tested the results.
 - The Round 1 plan was drafted with an AI assistant (Claude) and reviewed by both team members.
 
 Templates, boilerplate and generated code are not hidden: anything not written by hand was produced by the tools above.

@@ -1,81 +1,120 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-body { margin: 0; font-family: 'Inter', system-ui, sans-serif; }
-h1, h2, h3 { font-family: 'Source Serif 4', Georgia, serif; letter-spacing: -0.01em; }
-:focus-visible { outline: 2px solid #b45309; outline-offset: 2px; }
-.dark :focus-visible { outline-color: #fbbf24; }
-/* 24px minimum target for checkboxes (WCAG 2.2, 2.5.8) */
-input[type='checkbox'] { width: 1.5rem; height: 1.5rem; flex-shrink: 0; accent-color: #b45309; cursor: pointer; }
-.dark input[type='checkbox'] { accent-color: #f59e0b; }
-/* Placeholder text must also reach 4.5:1 */
-::placeholder { color: #64748b; opacity: 1; }
-.dark ::placeholder { color: #94a3b8; }
+/* ---------- Design tokens: white, ink, space gray on a light-gray canvas ---------- */
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-canvas: #F5F5F7;   /* page */
+  --color-surface: #FFFFFF;  /* cards, inputs */
+  --color-raised: #F5F5F7;   /* quiet panels inside cards */
+  --color-ink: #1D1D1F;      /* text, primary buttons */
+  --color-ink-hover: #000000;
+  --color-paper: #FFFFFF;    /* text on ink */
+  --color-muted: #6E6E73;    /* secondary text, icons (4.66:1 on canvas) */
+  --color-line: #D2D2D7;     /* hairlines */
+  --color-field: #8E8E93;    /* form field borders: 3:1 against white */
+  --color-panel: #2C2C2E;
+
+  /* Status: always paired with an icon and a word */
+  --color-ok: #1D7A46;   --color-ok-bg: #E8F5EC;   /* 4.77:1 */
+  --color-warn: #8A5A00; --color-warn-bg: #FFF4DB; /* 5.42:1 */
+  --color-bad: #B42318;  --color-bad-bg: #FDECEA;  /* 5.75:1 */
+}
+
+.dark {
+  --color-canvas: #000000;
+  --color-surface: #1C1C1E;
+  --color-raised: #2C2C2E;
+  --color-ink: #F5F5F7;
+  --color-ink-hover: #FFFFFF;
+  --color-paper: #1D1D1F;
+  --color-muted: #A1A1A6;    /* 6.61:1 on surface, 5.42:1 on raised */
+  --color-line: #3A3A3C;
+  --color-field: #8E8E93;
+  --color-panel: #2C2C2E;
+  --color-ok: #6FD49B;   --color-ok-bg: #132A1D;
+  --color-warn: #F2C36B; --color-warn-bg: #2E2410;
+  --color-bad: #FF8A80;  --color-bad-bg: #3A1714;
+}
+
+html { background: var(--color-canvas); }
+body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1.5; color: var(--color-ink); background: var(--color-canvas); -webkit-font-smoothing: antialiased; }
+@media (min-width: 640px) { body { font-size: 17px; } }
+h1, h2, h3 { letter-spacing: -0.02em; }
+
+/* In the base layer so utilities such as outline-none (on headings that receive focus from code) can override it */
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+  /* 24px minimum target for checkboxes (WCAG 2.2, 2.5.8) */
+  input[type='checkbox'] { width: 1.5rem; height: 1.5rem; flex-shrink: 0; accent-color: var(--color-ink); cursor: pointer; }
+  ::placeholder { color: var(--color-muted); opacity: 1; }
+}
 
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10; }
-  .card { @apply rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900; }
-  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold hover:border-amber-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:border-amber-400; }
-  .primary { @apply border border-amber-600 bg-linear-to-r from-[#14233d] to-[#1e3a5f] text-white; }
-  .field { @apply w-full rounded-lg border border-slate-500 bg-white p-3 font-normal focus:border-amber-700 dark:border-slate-400 dark:bg-slate-800; }
-  .tile { @apply rounded-xl; }
+  .wrap { @apply mx-auto w-full max-w-[1100px] px-4 sm:px-6; }
+  .narrow { @apply mx-auto w-full max-w-[720px] px-4 sm:px-6; }
+  .card { @apply rounded-[20px] border border-line bg-surface p-5 sm:p-8; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); }
+  .dark .card { box-shadow: none; }
+  .panel { @apply rounded-2xl bg-raised p-4 sm:p-5; }
+  /* Buttons: secondary by default, .btn-primary for the one main action, .btn-ghost for text-only */
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2 text-[15px] font-medium text-ink disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primary { @apply border-ink bg-ink text-paper; }
+  .btn-primary:hover:not(:disabled) { @apply border-ink-hover bg-ink-hover; }
+  .btn-ghost { @apply border-transparent bg-transparent px-2; }
+  .btn-ghost:hover:not(:disabled) { @apply underline underline-offset-4; }
+  .btn-sm { @apply min-h-9 rounded-lg px-3 py-1 text-sm; }
+  .field { @apply w-full rounded-xl border border-field bg-surface p-3 text-ink; }
+  .field:focus { @apply border-ink; }
+  .link { @apply cursor-pointer font-medium text-ink underline underline-offset-4 hover:no-underline; }
+  .muted { @apply text-muted; }
+  .pill { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold; }
+  .s-confirmed { @apply bg-ok-bg text-ok; }
+  .s-unclear { @apply bg-warn-bg text-warn; }
+  .s-missing { @apply bg-bad-bg text-bad; }
 }
 
 /* ---------- Motion. Everything below is switched off for people who ask for reduced motion. ---------- */
-.btn, .field, .tile, .lift, .nav-step, .icon-pop, .icon-spin, .progress-fill, mark {
-  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease, width .5s cubic-bezier(.22,1,.36,1);
-}
-.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 16px -6px rgb(15 23 42 / .35); }
-.btn:active:not(:disabled) { transform: translateY(0) scale(.97); box-shadow: none; }
-.primary:hover:not(:disabled) { box-shadow: 0 8px 22px -8px rgb(180 83 9 / .7); }
-.field:hover { border-color: #b45309; }
-.dark .field:hover { border-color: #fbbf24; }
-.field:focus { box-shadow: 0 0 0 4px rgb(245 158 11 / .18); }
+.btn, .field, .tile { transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.tile:hover { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 16px rgba(0,0,0,.06); }
 
-.tile:hover, .lift:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -14px rgb(15 23 42 / .45); }
-mark:hover { filter: brightness(1.05); box-shadow: 0 0 0 2px currentColor; }
+/* Arrows slide 4px in their own direction when their button is hovered or focused */
+.arrow { transition: transform .2s ease; }
+.group:hover .arrow-right, .group:focus-visible .arrow-right { transform: translateX(4px); }
+.group:hover .arrow-left, .group:focus-visible .arrow-left { transform: translateX(-4px); }
 
-/* Icons inside a hovered .group pop; remove buttons spin their cross */
-.group:hover .icon-pop:not(.static) { transform: scale(1.18) rotate(-8deg); }
-.group:hover .icon-spin { transform: rotate(90deg); }
-.group:hover .icon-slide { transform: translateX(3px); }
-.group:hover .icon-slide-back { transform: translateX(-3px); }
-.icon-slide, .icon-slide-back { transition: transform .2s ease; }
+/* The single next-action arrow: a soft pulse after 3 seconds idle, three times at most */
+.idle .arrow-next { animation: nudge 1.6s ease-in-out 3; }
+@keyframes nudge { 50% { transform: translateX(2px) scale(1.08); } }
 
-.nav-step:not(:disabled):hover { background: rgb(245 158 11 / .12); }
+.rise { animation: rise .3s cubic-bezier(.22,1,.36,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
-.rise { animation: rise .35s cubic-bezier(.22,1,.36,1) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+/* First-visit guide arrows draw themselves once */
+.guide-path { stroke-dasharray: 400; stroke-dashoffset: 0; animation: draw 1.1s ease-out .4s both; }
+@keyframes draw { from { stroke-dashoffset: 400; } }
 
-/* Lists come in one after another */
-.stagger > * { animation: rise .4s cubic-bezier(.22,1,.36,1) both; }
-.stagger > *:nth-child(2) { animation-delay: .04s; } .stagger > *:nth-child(3) { animation-delay: .08s; }
-.stagger > *:nth-child(4) { animation-delay: .12s; } .stagger > *:nth-child(5) { animation-delay: .16s; }
-.stagger > *:nth-child(6) { animation-delay: .2s; } .stagger > *:nth-child(7) { animation-delay: .24s; }
-.stagger > *:nth-child(n+8) { animation-delay: .28s; }
+/* Skeleton while a step is being prepared */
+.skeleton { background: linear-gradient(90deg, var(--color-raised) 25%, var(--color-line) 50%, var(--color-raised) 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
 
-/* Hero decoration */
-.float { animation: float 6s ease-in-out infinite; }
-.float-2 { animation: float 7s ease-in-out .8s infinite; }
-.float-3 { animation: float 8s ease-in-out 1.6s infinite; }
-@keyframes float { 50% { transform: translateY(-8px); } }
-.glow { filter: blur(70px); opacity: .45; }
+.toast { animation: rise .3s cubic-bezier(.22,1,.36,1) both; }
 
-/* ---------- Dark mode: calmer, lower-saturation surfaces ---------- */
-html.dark { background: #020617; }
-.dark .glow { opacity: .16; }
-.dark .primary { border-color: rgb(245 158 11 / .45); background-image: linear-gradient(to right, #1e3354, #284670); }
-.dark .primary:hover:not(:disabled) { box-shadow: 0 8px 22px -10px rgb(251 191 36 / .35); }
-.dark .btn:hover:not(:disabled) { box-shadow: 0 6px 16px -8px rgb(0 0 0 / .6); }
-.dark .tile:hover, .dark .lift:hover { box-shadow: 0 12px 24px -14px rgb(0 0 0 / .8); }
-
-/* ---------- Toast ---------- */
-.toast { animation: toast-in .35s cubic-bezier(.22,1,.36,1) both; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.96); } }
-
-/* ---------- Confetti ---------- */
+/* Confetti */
 .confetti { position: absolute; top: -20px; animation-name: confetti-fall; animation-timing-function: cubic-bezier(.25,.6,.5,1); animation-fill-mode: forwards; }
 @keyframes confetti-fall { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: .9; } }
+
+/* Completeness ring */
+.meter-arc { transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1); }
+
+/* "Show the quote": the phrase gets an ink outline (static, so it works without motion) and a short pulse */
+mark { color: inherit; }
+mark.flash { outline: 2px solid var(--color-ink); outline-offset: 2px; animation: flash 1.2s ease-out; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-ink) 18%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+dialog::backdrop { background: rgb(0 0 0 / .4); }
 
 /* ---------- Print / Save as PDF ---------- */
 @page { margin: 16mm; }
@@ -86,13 +125,5 @@ html.dark { background: #020617; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .btn:hover:not(:disabled), .tile:hover, .lift:hover { transform: none; }
+  .btn:hover:not(:disabled), .group:hover .arrow, .group:focus-visible .arrow { transform: none !important; }
 }
-
-/* Completeness ring fills smoothly */
-.meter-arc { transition: stroke-dashoffset .9s cubic-bezier(.22,1,.36,1), color .4s ease; }
-
-/* "Show me the proof": the phrase pulses, and keeps a static outline for a moment so the cue also works without motion */
-mark.flash { outline: 3px solid #f59e0b; outline-offset: 2px; animation: flash 1.2s ease-out; }
-/* Marks stay inline so long phrases can wrap; box-shadow (not transform) works on inline elements */
-@keyframes flash { 0%, 40% { box-shadow: 0 0 0 7px rgb(251 191 36 / .6); } 100% { box-shadow: 0 0 0 0 transparent; } }

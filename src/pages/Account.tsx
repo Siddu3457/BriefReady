@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowButton } from '../components/Arrow'
+import { IconPencil, IconTrash } from '../components/Icons'
+import { useAuth, deleteAccount } from '../lib/auth'
+import { deleteBrief, getBrief, listBriefs, renameBrief, type BriefSummary } from '../lib/briefs'
+import { navigate, rememberReturn } from '../lib/router'
+import { loadWork } from '../lib/snapshot'
+import { useToast } from '../lib/toast'
+import { authMessage } from '../lib/validate'
+
+const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+
+export default function Account() {
+  const { configured, ready, user } = useAuth()
+  const notify = useToast()
+  const h = useRef<HTMLHeadingElement>(null)
+  const [rows, setRows] = useState<BriefSummary[] | null>(null)
+  const [error, setError] = useState('')
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [busy, setBusy] = useState('')
+  const [leaving, setLeaving] = useState(false)
+
+  useEffect(() => { h.current?.focus() }, [ready, user])
+  useEffect(() => {
+    if (!user) return
+    setRows(null)
+    listBriefs().then(setRows).catch(e => { setRows([]); setError(`Could not load your briefs. ${authMessage(e)}`) })
+  }, [user])
+
+  const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">{children}</div>
+
+  if (!configured) return frame(<div className="card space-y-4">
+    <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold tracking-[-0.02em] outline-none">Accounts are not set up yet</h1>
+    <p className="text-muted">Everything works without an account. Your work stays in this browser.</p>
+    <ArrowButton variant="primary" onClick={() => navigate('/')}>Continue as guest</ArrowButton>
+  </div>)
+  if (!ready) return frame(<div className="card space-y-3" aria-busy="true"><div className="skeleton h-8 w-48 rounded-lg" /><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-16 rounded-xl" /></div>)
+  if (!user) return frame(<div className="card space-y-4">
+    <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold tracking-[-0.02em] outline-none">Sign in to see your briefs</h1>
+    <p className="text-muted">Saved briefs live in your account. Checking a request never needs one.</p>
+    <div className="flex flex-wrap gap-2">
+      <ArrowButton variant="primary" onClick={() => { rememberReturn('/account'); navigate('/login') }}>Sign in</ArrowButton>
+      <ArrowButton variant="ghost" onClick={() => navigate('/')}>Continue as guest</ArrowButton>
+    </div>
+  </div>)
+
+  async function open(id: string) {
+    setBusy(id)
+    try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2); navigate('/') }
+    catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
+  }
+  async function rename() {
+    if (!renaming) return
+    setBusy(renaming.id)
+    try { await renameBrief(renaming.id, renaming.title); setRows(r => r?.map(x => x.id === renaming.id ? { ...x, title: renaming.title.trim() || 'Untitled brief' } : x) ?? r); setRenaming(null); notify('Renamed') }
+    catch (e) { setError(`Could not rename. ${authMessage(e)}`) } finally { setBusy('') }
+  }
+  async function remove(id: string) {
+    setBusy(id)
+    try { await deleteBrief(id); setRows(r => r?.filter(x => x.id !== id) ?? r); setConfirmDelete(null); notify('Brief deleted'); h.current?.focus() }
+    catch (e) { setError(`Could not delete. ${authMessage(e)}`) } finally { setBusy('') }
+  }
+  async function removeAccount() {
+    setBusy('account')
+    try { await deleteAccount(); notify('Your account and all saved briefs were deleted'); navigate('/') }
+    catch (e) { setError(`Could not delete your account. ${authMessage(e)}`) } finally { setBusy('') }
+  }
+
+  return frame(<div className="space-y-6">
+    <div>
+      <h1 ref={h} tabIndex={-1} className="text-[32px] font-semibold tracking-[-0.02em] outline-none">My briefs</h1>
+      <p className="mt-1 text-muted">Signed in as {user.email}</p>
+    </div>
+    {error && <p role="alert" className="rounded-xl bg-bad-bg p-3 text-[15px] font-medium text-bad">{error}</p>}
+
+    <section aria-label="Saved briefs" className="card !p-2 sm:!p-3">
+      {rows === null
+        ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14 rounded-xl" /><div className="skeleton h-14 rounded-xl" /></div>
+        : rows.length === 0
+          ? <div className="space-y-3 p-4">
+              <p className="font-medium">No saved briefs yet.</p>
+              <p className="text-[15px] text-muted">Check a request, then press “Save to my account” on the Brief screen.</p>
+              <ArrowButton variant="primary" onClick={() => navigate('/')}>Check a request</ArrowButton>
+            </div>
+          : <ul className="divide-y divide-line">{rows.map(r => <li key={r.id} className="p-3">
+              {renaming?.id === r.id
+                ? <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); rename() }}>
+                    <div className="min-w-0 flex-1"><label htmlFor={`t-${r.id}`} className="text-[14px] font-medium">New title</label>
+                      <input id={`t-${r.id}`} autoFocus className="field mt-1" maxLength={120} value={renaming.title} onChange={e => setRenaming({ id: r.id, title: e.target.value })} /></div>
+                    <button type="submit" className="btn btn-primary" disabled={busy === r.id}>Save</button>
+                    <button type="button" className="btn btn-ghost" onClick={() => setRenaming(null)}>Cancel</button>
+                  </form>
+                : confirmDelete === r.id
+                  ? <div className="flex flex-wrap items-center gap-2">
+                      <p className="flex-1 text-[15px]">Delete “{r.title}”? This can’t be undone.</p>
+                      <button className="btn !border-bad !text-bad" onClick={() => remove(r.id)} disabled={busy === r.id}><IconTrash className="size-4" />Delete</button>
+                      <button className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>Cancel</button>
+                    </div>
+                  : <div className="flex flex-wrap items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{r.title}</p>
+                        <p className="text-[14px] text-muted">{when(r.created_at)}{r.has_original ? ' · includes the original request' : ''}</p>
+                      </div>
+                      <ArrowButton onClick={() => open(r.id)} disabled={busy === r.id} aria-label={`Open ${r.title}`}>{busy === r.id ? 'Opening…' : 'Open'}</ArrowButton>
+                      <button className="btn !px-3" aria-label={`Rename ${r.title}`} onClick={() => setRenaming({ id: r.id, title: r.title })}><IconPencil className="size-4" /></button>
+                      <button className="btn !px-3" aria-label={`Delete ${r.title}`} onClick={() => setConfirmDelete(r.id)}><IconTrash className="size-4" /></button>
+                    </div>}
+            </li>)}</ul>}
+    </section>
+
+    <section aria-labelledby="danger" className="rounded-[20px] border border-line p-5 sm:p-6">
+      <h2 id="danger" className="text-lg font-semibold">Delete my account and all data</h2>
+      <p className="mt-1 text-[15px] text-muted">Removes your sign-in and every saved brief from our database. This can’t be undone.</p>
+      {leaving
+        ? <div className="mt-3 flex flex-wrap gap-2">
+            <button className="btn !border-bad !text-bad" onClick={removeAccount} disabled={busy === 'account'}>{busy === 'account' ? 'Deleting…' : 'Yes, delete everything'}</button>
+            <button className="btn btn-ghost" onClick={() => setLeaving(false)}>Cancel</button>
+          </div>
+        : <button className="btn mt-3" onClick={() => setLeaving(true)}>Delete my account…</button>}
+    </section>
+  </div>)
+}

@@ -1,0 +1,71 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { authConfigured, getSupabase, returnUrl } from './supabase'
+import { navigate, rememberReturn, takeReturn } from './router'
+
+export type User = { id: string; email: string }
+type AuthState = { configured: boolean; ready: boolean; user: User | null }
+
+const Ctx = createContext<AuthState>({ configured: false, ready: true, user: null })
+export const useAuth = () => useContext(Ctx)
+
+const toUser = (u?: { id: string; email?: string } | null): User | null => (u ? { id: u.id, email: u.email ?? '' } : null)
+
+// Guest first: with no Supabase settings this provider does nothing and every screen works.
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>({ configured: authConfigured, ready: !authConfigured, user: null })
+  useEffect(() => {
+    if (!authConfigured) return
+    let stop = () => {}
+    let alive = true
+    getSupabase().then(sb => {
+      const { data } = sb.auth.onAuthStateChange((event, session) => {
+        if (!alive) return
+        setState(s => ({ ...s, ready: true, user: toUser(session?.user) }))
+        if (event === 'PASSWORD_RECOVERY') navigate('/reset-password')
+        else if (event === 'SIGNED_IN' && hasReturn()) navigate(takeReturn())
+        // A sign-in link or Google brings the user back with "?code=": tidy it out of the address bar once used.
+        if (session && new URLSearchParams(window.location.search).has('code')) history.replaceState(null, '', returnUrl() + window.location.hash)
+      })
+      stop = () => data.subscription.unsubscribe()
+    }).catch(() => alive && setState(s => ({ ...s, ready: true })))
+    return () => { alive = false; stop() }
+  }, [])
+  return <Ctx.Provider value={state}>{children}</Ctx.Provider>
+}
+
+function hasReturn() { try { return !!sessionStorage.getItem('briefready-after-auth') } catch { return false } }
+
+// ---------- Actions. Supabase stores the session; this app never stores passwords or tokens itself. ----------
+async function sb() { return getSupabase() }
+function ok<R extends { error: unknown; data: unknown }>(r: R): R['data'] { if (r.error) throw r.error; return r.data }
+
+export async function signInWithPassword(email: string, password: string) {
+  return ok(await (await sb()).auth.signInWithPassword({ email: email.trim(), password }))
+}
+export async function signUp(email: string, password: string) {
+  return ok(await (await sb()).auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: returnUrl() } }))
+}
+export async function signInWithGoogle(back = '/') {
+  rememberReturn(back)
+  return ok(await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnUrl() } }))
+}
+export async function sendMagicLink(email: string) {
+  return ok(await (await sb()).auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: returnUrl() } }))
+}
+export async function sendPasswordReset(email: string) {
+  return ok(await (await sb()).auth.resetPasswordForEmail(email.trim(), { redirectTo: returnUrl() }))
+}
+export async function updatePassword(password: string) {
+  return ok(await (await sb()).auth.updateUser({ password }))
+}
+export async function signOut() {
+  const { error } = await (await sb()).auth.signOut()
+  if (error) throw error
+}
+// Runs the delete_my_account() database function (docs/supabase.sql): removes the user and, by cascade, every saved brief.
+export async function deleteAccount() {
+  const client = await sb()
+  const { error } = await client.rpc('delete_my_account')
+  if (error) throw error
+  await client.auth.signOut({ scope: 'local' })
+}

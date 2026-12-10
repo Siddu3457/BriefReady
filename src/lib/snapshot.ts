@@ -1,0 +1,36 @@
+import type { Finding } from '../engine/ruleEngine'
+import type { Item } from '../engine/checklist'
+
+// Everything needed to reopen a brief. The original request is kept apart, because saving it is a separate choice.
+export type Snapshot = {
+  v: 1
+  found: Finding[]
+  edits: Record<string, string>
+  items: Item[]
+  removed: string[]
+  qEdits: Record<string, string>
+  qOff: Record<string, boolean>
+  chat: boolean
+}
+
+// The workspace registers itself here so other screens can read or load a brief without prop drilling.
+type Bridge = { snapshot: () => { snap: Snapshot; text: string; input: string; step: number } | null; load: (snap: Snapshot, text: string, step?: number) => void }
+let bridge: Bridge | null = null
+export const registerWorkspace = (b: Bridge | null) => { bridge = b }
+export const currentWork = () => bridge?.snapshot() ?? null
+export const loadWork = (snap: Snapshot, text: string, step = 2) => bridge?.load(snap, text, step)
+
+// Google sign-in leaves the page. Keep the work for this tab only, so the brief is still there on return.
+const PENDING = 'briefready-pending'
+export function stashWork() {
+  const w = currentWork()
+  if (!w) return
+  try { sessionStorage.setItem(PENDING, JSON.stringify(w)) } catch { /* storage blocked: the work is lost on redirect */ }
+}
+export function takeStash(): { snap: Snapshot; text: string; input: string; step: number } | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING)
+    sessionStorage.removeItem(PENDING)
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
