@@ -76,7 +76,7 @@ function Shell() {
   if (configured && !ready) return <div className="grid min-h-app place-items-center bg-surface" aria-busy="true"><span className="sr-only">Loading…</span><div className="skeleton h-3 w-40 rounded-full" /></div>
 
   // Sign-in and sign-up screens use the split-screen layout, with no sidebar.
-  if (authPage) return <AuthLayout>{page}</AuthLayout>
+  if (authPage) return <AuthLayout dark={dark} onTheme={toggleTheme}>{page}</AuthLayout>
 
   // Not signed in: the public welcome page.
   if (locked) return (

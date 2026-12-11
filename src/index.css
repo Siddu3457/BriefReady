@@ -121,11 +121,21 @@ mark.hl-unclear { text-decoration-color: var(--color-slate); text-decoration-sty
 .guide-path { stroke-dasharray: 400; stroke-dashoffset: 0; animation: draw 1.1s ease-out .4s both; }
 @keyframes draw { from { stroke-dashoffset: 400; } }
 
-/* Glass look for the sign-in panel: translucent fills, a bright rim and a frosted blur */
-.glass-ball { border-radius: 9999px; background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .30), rgb(255 255 255 / .06) 55%, rgb(111 118 255 / .14)); border: 1px solid rgb(255 255 255 / .28); box-shadow: inset 0 0 22px rgb(255 255 255 / .10), 0 10px 28px rgb(0 0 0 / .35); backdrop-filter: blur(6px); }
-.glass-ball.tint { background: radial-gradient(circle at 30% 25%, rgb(170 176 255 / .55), rgb(51 58 177 / .30) 60%, rgb(51 58 177 / .12)); border-color: rgb(190 195 255 / .35); }
-.glass-bubble { background: rgb(255 255 255 / .09); border: 1px solid rgb(255 255 255 / .22); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 8px 24px rgb(0 0 0 / .3); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.glass-bubble.client { background: rgb(88 96 240 / .38); border-color: rgb(190 195 255 / .38); }
+/* Glass look for the sign-in panel. See-through fills, a soft highlight and rim, and a frosted blur.
+   Light theme: white glass with an indigo rim. Dark theme: faint white and indigo glass. */
+.glass-ball { border-radius: 9999px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .95), rgb(255 255 255 / .30) 55%, rgb(51 58 177 / .10));
+  border: 1px solid rgb(51 58 177 / .22); box-shadow: inset 0 0 22px rgb(255 255 255 / .7), 0 10px 28px rgb(17 17 19 / .10); }
+.glass-ball.tint { background: radial-gradient(circle at 30% 25%, rgb(170 176 255 / .80), rgb(51 58 177 / .20) 60%, rgb(51 58 177 / .08)); border-color: rgb(51 58 177 / .30); }
+.dark .glass-ball { background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / .22), rgb(255 255 255 / .04) 55%, rgb(111 118 255 / .10));
+  border-color: rgb(255 255 255 / .32); box-shadow: inset 0 0 26px rgb(255 255 255 / .13), 0 10px 28px rgb(0 0 0 / .30); }
+.dark .glass-ball.tint { background: radial-gradient(circle at 30% 25%, rgb(170 176 255 / .34), rgb(51 58 177 / .16) 60%, rgb(51 58 177 / .07)); border-color: rgb(190 195 255 / .30); }
+
+.glass-bubble { background: rgb(255 255 255 / .60); border: 1px solid rgb(17 17 19 / .10); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 8px 24px rgb(17 17 19 / .08); }
+.glass-bubble.client { background: rgb(51 58 177 / .14); border-color: rgb(51 58 177 / .30); }
+.dark .glass-bubble { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .20); box-shadow: inset 0 1px 0 rgb(255 255 255 / .26), 0 8px 24px rgb(0 0 0 / .30); }
+.dark .glass-bubble.client { background: rgb(88 96 240 / .30); border-color: rgb(190 195 255 / .36); }
 
 /* Floating bubbles on the sign-in panel: slow, gentle drifting at three speeds */
 .bubble-a { animation: drift 9s ease-in-out infinite; }
