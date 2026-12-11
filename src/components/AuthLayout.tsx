@@ -14,20 +14,30 @@ const POINTS = [
 function BrandPanel() {
   return (
     <section aria-label="About BriefReady" className="relative hidden overflow-hidden bg-[#111113] p-12 text-white lg:flex lg:flex-col">
-      {/* Flat shapes in the app's own colours: a solid indigo disc and a thin grey ring */}
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -right-40 size-[520px] rounded-full bg-[#333AB1]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-20 size-[260px] rounded-full border border-white/15" />
+      {/* Floating bubbles in the app's colours. They drift slowly (not at all with reduced motion) and stay clear of the text. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <span className="bubble-a absolute -right-10 top-[6%] size-44 rounded-full bg-[#333AB1]" />
+        <span className="bubble-b absolute right-[24%] top-[3%] size-6 rounded-full bg-white/90" />
+        <span className="bubble-c absolute right-[8%] top-[34%] size-16 rounded-full border border-white/25" />
+        <span className="bubble-b absolute left-[6%] top-[14%] size-24 rounded-full bg-[#1D1F3F]" />
+        <span className="bubble-c absolute left-[40%] top-[10%] size-3 rounded-full bg-[#333AB1]" />
+        <span className="bubble-a absolute -bottom-10 right-[12%] size-36 rounded-full bg-[#1D1F3F]" />
+        <span className="bubble-c absolute bottom-[8%] right-[4%] size-20 rounded-full bg-[#333AB1]" />
+        <span className="bubble-b absolute bottom-[26%] right-[30%] size-5 rounded-full border border-white/30" />
+        <span className="bubble-a absolute bottom-[36%] right-[10%] size-8 rounded-full bg-white/15" />
+      </div>
 
       <a href="#/" className="relative flex w-fit items-center gap-3 rounded-[12px]">
         <Logo className="size-10" /><span className="serif text-[26px] font-medium leading-none !text-white">BriefReady</span>
       </a>
 
       <div className="relative mt-auto">
-        {/* A decorative preview of what the product shows (hidden from screen readers) */}
-        <div aria-hidden="true" className="mb-10 max-w-[380px] space-y-2.5">
-          {([['Deliverable', '“website”', 'Confirmed', IconConfirmed, 'bg-[#E8F5EC] text-[#1D7A46]'], ['Style', '“modern”', 'Unclear', IconUnclear, 'bg-[#FFF4DB] text-[#8A5A00]'], ['Pages', 'not mentioned', 'Missing', IconMissing, 'bg-[#FDECEA] text-[#B42318]']] as const).map(([n, q, w, Icon, tone]) => (
-            <div key={n} className="flex items-center justify-between gap-4 rounded-[16px] bg-white px-4 py-3 text-[#111113]">
-              <span className="text-[15px]"><b className="font-medium">{n}</b> <span className="text-[#5B5F66]">· {q}</span></span>
+        {/* A small decorative chat showing what the product does (hidden from screen readers) */}
+        <div aria-hidden="true" className="mb-10 max-w-[400px] space-y-3">
+          <div className="bubble-b ml-auto w-fit max-w-[88%] rounded-[22px] rounded-br-[6px] bg-[#333AB1] px-4 py-2.5 text-[15px] text-white">Build a modern website quickly.</div>
+          {([['Deliverable', '“website”', 'Confirmed', IconConfirmed, 'bg-[#E8F5EC] text-[#1D7A46]', 'bubble-a'], ['Style', '“modern”', 'Unclear', IconUnclear, 'bg-[#FFF4DB] text-[#8A5A00]', 'bubble-c ml-6'], ['Pages', 'not mentioned', 'Missing', IconMissing, 'bg-[#FDECEA] text-[#B42318]', 'bubble-b ml-2']] as const).map(([n, q, w, Icon, tone, extra]) => (
+            <div key={n} className={`flex w-fit items-center gap-3 rounded-[22px] rounded-bl-[6px] bg-white py-2 pl-4 pr-2 text-[15px] text-[#111113] ${extra}`}>
+              <span><b className="font-medium">{n}</b> <span className="text-[#5B5F66]">· {q}</span></span>
               <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium ${tone}`}><Icon className="size-4" />{w}</span>
             </div>
           ))}
