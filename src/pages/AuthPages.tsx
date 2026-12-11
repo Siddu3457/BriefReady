@@ -1,9 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Arrow, ArrowButton } from '../components/Arrow'
-import { IconEye, IconEyeOff, IconGoogle, IconMail, IconMissing, IconTick } from '../components/Icons'
-import { useAuth, sendMagicLink, sendPasswordReset, signInWithGoogle, signInWithPassword, signUp, updatePassword } from '../lib/auth'
+import { IconEye, IconEyeOff, IconMail, IconMissing, IconTick } from '../components/Icons'
+import { useAuth, sendMagicLink, sendPasswordReset, signInWithPassword, signUp, updatePassword } from '../lib/auth'
 import { navigate, takeAuthNotice, takeReturn, type Route } from '../lib/router'
-import { stashWork } from '../lib/snapshot'
 import { useToast } from '../lib/toast'
 import { authMessage, emailProblem, MIN_PASSWORD, passwordProblem } from '../lib/validate'
 
@@ -75,19 +74,6 @@ function PasswordField({ value, onChange, error, onBlur, label = 'Password', aut
   )
 }
 
-function GoogleButton({ onError }: { onError: (t: string) => void }) {
-  const [busy, setBusy] = useState(false)
-  async function go() {
-    setBusy(true)
-    stashWork() // the page is about to leave for Google: keep the current brief for this tab
-    try { await signInWithGoogle(takeReturnPeek()) } catch (e) { setBusy(false); onError(authMessage(e)) }
-  }
-  return <button type="button" className="btn w-full" onClick={go} disabled={busy}><IconGoogle />{busy ? 'Opening Google…' : 'Continue with Google'}</button>
-}
-const takeReturnPeek = () => { try { return sessionStorage.getItem('briefready-after-auth') || '/' } catch { return '/' } }
-
-const Divider = () => <div className="my-6 flex items-center gap-3 text-sm text-muted" role="separator"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
-
 let lastEmail = ''
 
 export function LoginPage() {
@@ -119,8 +105,6 @@ export function LoginPage() {
   return (
     <AuthCard title="Sign in" sub="Welcome back. Sign in to use BriefReady and open your saved briefs.">
       <FormError text={error} />
-      <GoogleButton onError={setError} />
-      <Divider />
       <form noValidate onSubmit={submit} className="space-y-4">
         <EmailField value={email} onChange={setEmail} error={eErr} onBlur={() => setTouched(t => ({ ...t, email: true }))} />
         <PasswordField value={password} onChange={setPassword} error={pErr} onBlur={() => setTouched(t => ({ ...t, password: !!email }))} autoComplete="current-password" />
@@ -158,8 +142,6 @@ export function SignupPage() {
   return (
     <AuthCard title="Create your account" sub="Free to start. Turn client messages into clear briefs.">
       <FormError text={error} />
-      <GoogleButton onError={setError} />
-      <Divider />
       <form noValidate onSubmit={submit} className="space-y-4">
         <EmailField value={email} onChange={setEmail} error={eErr} onBlur={() => setTouched(t => ({ ...t, email: true }))} />
         <PasswordField rules value={password} onChange={setPassword} error={pErr} onBlur={() => setTouched(t => ({ ...t, password: !!password }))} autoComplete="new-password" />

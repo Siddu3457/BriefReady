@@ -203,9 +203,8 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 1. Create a Supabase project.
 2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` table, turns on Row Level Security so each user can only read and change their own rows, and adds `delete_my_account()`.
 3. In **Authentication → URL Configuration**, set the Site URL to your deployed address and add `http://localhost:5173` to the redirect URLs.
-4. For Google: in **Authentication → Providers → Google**, add a Google OAuth client ID and secret. The callback URL is shown on that page.
-5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, which come from **Project Settings → API**. Use the **anon** key only; never put the `service_role` key in this app. On a host such as Netlify, set the same two variables in its settings.
-6. Restart `npm run dev`.
+4. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, which come from **Project Settings → API**. Use the **anon** key only; never put the `service_role` key in this app. On a host such as Netlify, set the same two variables in its settings.
+5. Restart `npm run dev`.
 
 **Netlify:**
 1. Go to **Site configuration → Environment variables → Add a variable**. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the same values as above, for all deploy contexts.
@@ -213,7 +212,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 3. In Supabase, go to **Authentication → URL Configuration**. Set **Site URL** to your Netlify address, for example `https://your-site.netlify.app`, and add the same address plus `http://localhost:5173` under **Redirect URLs**.
 4. Sign-in emails such as confirm, magic link and reset use Supabase's built-in mail service, which is rate-limited. For a demo, either confirm test users yourself in **Authentication → Users**, or turn off **Confirm email** under **Authentication → Providers → Email**.
 
-**What is sent where:** the auth service only ever receives an email address and password, or a Google sign-in. Pasted client text is never sent to it. A brief goes to the `briefs` table only when a signed-in user presses **Save**, and the original message goes too only if they tick that box.
+**What is sent where:** the auth service only ever receives an email address and password. Pasted client text is never sent to it. A brief goes to the `briefs` table only when a signed-in user presses **Save**, and the original message goes too only if they tick that box.
 
 **Routes** (hash-based): `#/` the tool, `#/about` how it works, `#/settings` AI models, `#/login`, `#/signup`, `#/forgot-password`, `#/reset-password`, `#/check-email`, `#/account`. `#/app` still works and opens the tool.
 
@@ -221,7 +220,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 
 **Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, sign out, and delete their account with all its data.
 
-**Verification status:** we tested locally: the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. We have **not yet** tested sign-up, Google, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check.
+**Verification status:** we tested locally: the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. We have **not yet** tested sign-up, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check.
 
 ## Tests
 

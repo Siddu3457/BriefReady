@@ -56,10 +56,6 @@ export async function signUp(email: string, password: string) {
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('User already registered')
   return data
 }
-export async function signInWithGoogle(back = '/') {
-  rememberReturn(back)
-  return ok(await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnUrl() } }))
-}
 export async function sendMagicLink(email: string) {
   return ok(await (await sb()).auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: returnUrl() } }))
 }
