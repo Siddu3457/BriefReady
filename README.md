@@ -11,7 +11,14 @@ The main analysis runs in the browser with fixed rules. An optional AI second op
 
 ## Screenshots
 
-_Add screenshots here: Home (light), Review, Brief, Ask, Update, Sign in, My briefs, and one dark-mode screen. Suggested widths: 1280px and 375px._
+| | |
+|---|---|
+| ![Welcome page](docs/screenshots/01-welcome.jpg) **Welcome**, with “Try the demo” | ![Sign up](docs/screenshots/02-sign-up.jpg) **Sign up**, with glass bubbles |
+| ![Paste](docs/screenshots/03-paste.jpg) **Paste** the client’s message | ![Review](docs/screenshots/04-review.jpg) **Review**, with AI second opinion |
+| ![Brief](docs/screenshots/05-brief.jpg) **Brief**, with quick-pick options | ![Ask](docs/screenshots/06-ask.jpg) **Ask**, ranked questions |
+| ![Update](docs/screenshots/07-update.jpg) **Update**, what the reply changed | |
+
+The tool screens were captured with accounts switched off (guest mode) on a 1440px-wide window. Not shown: AI settings, My briefs and the dark theme, which look the same in style.
 
 ## The problem
 
@@ -155,7 +162,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 
 ### Setup
 
-**Sign-in is required to use the tools when accounts are set up.** Visitors who are not signed in see the welcome page and the Sign in and Create account screens. Every tool page (the workspace, AI settings, My briefs) sends them to Sign in, and the workspace does not even load. The AI route (`/api/ai`) also refuses a call that has no valid Supabase sign-in, so the check cannot be bypassed from the browser's address bar. **If the two Supabase variables are not set, accounts are off and the whole app stays open as a guest tool**, which is how it behaves in a fresh checkout. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
+**Sign-in is required to use the tools when accounts are set up, except for a built-in demo.** The welcome page has a **Try the demo** button (`#/demo`) that opens a fixed sample message so a visitor, or a judge, can click through Review, Brief, Ask and Update in seconds without an account. The demo skips AI and saving, and offers sign-up throughout. Visitors who are not signed in see the welcome page and the Sign in and Create account screens. Every tool page (the workspace, AI settings, My briefs) sends them to Sign in, and the workspace does not even load. The AI route (`/api/ai`) also refuses a call that has no valid Supabase sign-in, so the check cannot be bypassed from the browser's address bar. **If the two Supabase variables are not set, accounts are off and the whole app stays open as a guest tool**, which is how it behaves in a fresh checkout. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
 
 1. Create a Supabase project.
 2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` table, turns on Row Level Security so each user can only read and change their own rows, and adds `delete_my_account()`.

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import { aiPolish, aiReview, mergeRuns, modelName, PROVIDER_NAME, providerOf, useAiSettings, type AiStatus, type AiSuggestion, type Run } from '../lib/ai'
 import { ArrowButton } from './Arrow'
@@ -6,6 +6,18 @@ import { IconCopy, IconGear, IconSpark, IconUsers, ProviderIcon } from './Icons'
 
 const WORD: Record<Label, string> = { confirmed: 'Confirmed', unclear: 'Unclear', missing: 'Missing' }
 const short = (ref: string) => `${modelName(ref)} (${PROVIDER_NAME[providerOf(ref)] ?? providerOf(ref)})`
+
+// After a few seconds of waiting, say so: free models can be slow, and there is a way out.
+function useSlow(busy: boolean, ms = 8000) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!busy) { setSlow(false); return }
+    const t = setTimeout(() => setSlow(true), ms)
+    return () => clearTimeout(t)
+  }, [busy, ms])
+  return slow
+}
+const SlowNote = () => <p role="status" className="text-[14px] text-muted">Still working… free models can take up to 30 seconds. You can wait, or pick a faster model in AI settings.</p>
 
 function Off() {
   return <p className="text-[14px] text-muted">AI assist is off on this site. <span className="text-ink">Site owner:</span> add a free key such as <code>GEMINI_API_KEY</code> on the server to switch it on (see the README).</p>
@@ -27,6 +39,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
   const [error, setError] = useState('')
   const [result, setResult] = useState<(ReturnType<typeof mergeRuns> & { forText: string; runs: Run[]; skipped: { model: string; error: string }[] }) | null>(null)
   const [handled, setHandled] = useState<string[]>([])
+  const slow = useSlow(busy)
   if (!status) return null
 
   async function run() {
@@ -49,6 +62,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
         <p className="text-[15px] text-muted">{settings.mode === 'team' ? 'Several AI models read the message and look for anything the rules missed.' : 'An AI model reads the message and looks for anything the rules missed.'} <b className="font-medium text-ink">This sends the client’s message to the AI provider.</b> Every quote is checked against the message, and nothing changes until you accept it.</p>
         {!text && <p className="text-[15px] text-muted">This brief was opened without its original message, so there is nothing to check.</p>}
         {text && <ArrowButton onClick={run} disabled={busy}>{busy ? (settings.mode === 'team' ? 'Asking the team…' : 'Asking the AI…') : result ? 'Ask again' : 'Get a second opinion'}</ArrowButton>}
+        {busy && slow && <SlowNote />}
         <p role="status" className="text-[15px] font-medium text-error empty:hidden">{error}</p>
         {result && result.forText === text && <div className="space-y-3">
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[14px]" aria-label="Models that answered">
@@ -85,6 +99,7 @@ export function AiPolish({ status, questions, format, onCopy }: { status: AiStat
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<{ text: string; model: string; skipped: { model: string; error: string }[] } | null>(null)
+  const slow = useSlow(busy)
   if (!status) return null
   if (!status.enabled) return <div className="flex flex-wrap items-center gap-4"><Off /><SettingsLink /></div>
 
@@ -100,6 +115,7 @@ export function AiPolish({ status, questions, format, onCopy }: { status: AiStat
         <span className="text-[14px] text-muted">Sends these questions (including any quoted client words) to the AI provider.</span>
         <SettingsLink />
       </div>
+      {busy && slow && <SlowNote />}
       <p role="status" className="text-[15px] font-medium text-error empty:hidden">{error}</p>
       {draft && <div className="space-y-3">
         <p className="quiet-label flex-wrap"><ProviderIcon provider={providerOf(draft.model)} className="size-5" />AI draft by {short(draft.model)} · check it before sending</p>

@@ -54,12 +54,16 @@ function Shell() {
   const locked = configured && !user
   const authPage = AUTH_PATHS.includes(route.path)
   const publicHome = route.path === '/' || route.path === '/about'
-  const mustSignIn = ready && locked && !authPage && !publicHome
+  const demoRoute = route.path === '/demo'
+  const mustSignIn = ready && locked && !authPage && !publicHome && !demoRoute
   useEffect(() => {
     if (!mustSignIn) return
     rememberReturn(route.path)
     navigate('/login')
   }, [mustSignIn, route.path])
+
+  // Signed-in users have no use for the demo: send them to the tool.
+  useEffect(() => { if (ready && !locked && demoRoute) navigate('/') }, [ready, locked, demoRoute])
 
   const page = route.path === '/login' ? <LoginPage />
     : route.path === '/signup' ? <SignupPage />
@@ -83,8 +87,8 @@ function Shell() {
     <div className="min-h-app bg-surface text-ink">
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
         className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
-      <PublicBar dark={dark} onTheme={toggleTheme} />
-      <main id="main" tabIndex={-1} className="outline-none">{publicHome && <Landing publicMode />}</main>
+      <PublicBar dark={dark} onTheme={toggleTheme} home={!demoRoute} />
+      <main id="main" tabIndex={-1} className="outline-none">{publicHome && <Landing publicMode />}{demoRoute && <Workspace active demo />}</main>
       <footer className="border-t border-line">
         <div className="wrap flex flex-wrap items-center justify-between gap-3 py-8 text-[14px] text-muted"><span>BriefReady · A draft for your review, not a contract.</span><span>Your messages are processed in your browser.</span></div>
       </footer>

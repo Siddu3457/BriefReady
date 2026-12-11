@@ -15,9 +15,9 @@ import { NextBar, Stepper } from './components/Wayfinding'
 import { IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
-import { rememberReturn } from './lib/router'
+import { navigate, rememberReturn } from './lib/router'
 import { registerWorkspace, takeStash, type Snapshot } from './lib/snapshot'
-import { saveBrief } from './lib/briefs'
+import { getBrief, listBriefs, saveBrief, type BriefSummary } from './lib/briefs'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
@@ -78,7 +78,8 @@ function renderHighlights(text: string, found: Finding[], refs: Map<string, numb
   })
 }
 
-export default function Workspace({ active }: { active: boolean }) {
+// demo: for visitors who are not signed in. It opens on a sample message, and skips AI and saving.
+export default function Workspace({ active, demo = false }: { active: boolean; demo?: boolean }) {
   const notify = useToast()
   const { configured, user } = useAuth()
   const [step, setStep] = useState(0)
@@ -108,6 +109,8 @@ export default function Workspace({ active }: { active: boolean }) {
   const [tipClosed, setTipClosed] = useState(false)
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
+  const [aiPrev, setAiPrev] = useState<Record<string, Finding>>({})
+  const [recent, setRecent] = useState<BriefSummary[]>([])
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -149,12 +152,33 @@ export default function Workspace({ active }: { active: boolean }) {
   const refs = new Map(grouped.flatMap(g => g.list).map((f, i) => [f.key, i + 1]))
 
   // Is AI assist switched on for this site? (Only asks our own server; sends no text.)
-  useEffect(() => { aiStatus().then(setAi) }, [])
+  useEffect(() => { if (!demo) aiStatus().then(setAi) }, [demo])
   // Accepting an AI suggestion: its quote was already checked against the message, so it is the client's own words.
   function acceptAi(s: AiSuggestion) {
     setFound(fs => fs.map(f => f.key === s.key ? { ...f, label: s.to, quote: s.quote, also: undefined, fromReply: false } : f))
     setAiKeys(k => [...k, s.key])
+    setAiPrev(p => (p[s.key] ? p : { ...p, [s.key]: found.find(f => f.key === s.key)! }))
     notify(`${s.name} updated from the AI suggestion`)
+  }
+  // Undo an accepted AI suggestion: put the earlier finding back.
+  function undoAi(key: string) {
+    const prev = aiPrev[key]
+    if (!prev) return
+    setFound(fs => fs.map(f => (f.key === key ? prev : f)))
+    setAiKeys(k => k.filter(x => x !== key))
+    setAiPrev(p => { const n = { ...p }; delete n[key]; return n })
+    notify(`${prev.name} restored`)
+  }
+
+  // Signed-in users see their latest saved briefs under the paste box.
+  useEffect(() => {
+    if (!user || !active || step !== 0 || demo) return
+    let alive = true
+    listBriefs().then(r => alive && setRecent(r.slice(0, 3))).catch(() => alive && setRecent([]))
+    return () => { alive = false }
+  }, [user?.id, active, step, demo])
+  async function openRecent(id: string) {
+    try { const b = await getBrief(id); load(b.brief, b.original_text ?? '', 2) } catch (e) { setNote(`Could not open that brief. ${authMessage(e)}`) }
   }
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
@@ -186,12 +210,14 @@ export default function Workspace({ active }: { active: boolean }) {
       load: (s, t, at) => latest.current.load(s, t, at),
       example: () => { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t) },
     })
+    if (demo) { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t); return () => registerWorkspace(null) }
     const back = takeStash()
     if (back) { if (back.snap.found.length) load(back.snap, back.text, back.step || 2); setInput(back.input) }
     return () => registerWorkspace(null)
   }, [])
 
   const go = (i: number) => {
+    if (demo && i < 1) { navigate('/'); return }
     setStep(i); setReached(r => Math.max(r, i)); setNote('')
     window.scrollTo(0, 0)
   }
@@ -199,7 +225,7 @@ export default function Workspace({ active }: { active: boolean }) {
     if (!t.trim()) { setNote('Paste the client’s message first, or choose a sample below.'); box.current?.focus(); return }
     lastCount.current = 0
     setText(t); setFound(analyze(t)); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setJustPasted(false); setReached(1); setSaving('closed'); setTipClosed(false); setAiKeys([])
+    setJustPasted(false); setReached(1); setSaving('closed'); setTipClosed(false); setAiKeys([]); setAiPrev({})
     go(1)
   }
   const run = () => check(input)
@@ -290,7 +316,7 @@ export default function Workspace({ active }: { active: boolean }) {
   // ---------- Paste: a calm, centred prompt ----------
   if (step === 0) return (
     <div hidden={!active} className={idle ? 'idle' : ''}>
-      <section aria-labelledby="step-title" className="mx-auto flex w-full max-w-[820px] flex-col items-center px-4 pb-16 pt-8 sm:px-8 sm:pt-14">
+      <section aria-labelledby="step-title" className="rise mx-auto flex w-full max-w-[820px] flex-col items-center px-4 pb-16 pt-8 sm:px-8 sm:pt-14">
         <HeroArt className="size-32 sm:size-40" />
         <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
           <span className="text-muted">Hello, what’s the client</span> asking for?
@@ -317,6 +343,17 @@ export default function Workspace({ active }: { active: boolean }) {
           <span className="text-[14px] text-muted">Try a sample:</span>
           {Object.entries(SAMPLES).map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} className="btn btn-sm">{n}</button>)}
         </div>
+        {recent.length > 0 && <div className="mt-8 w-full">
+          <div className="flex items-baseline justify-between gap-3"><h2 className="text-[22px]">Recent briefs</h2><a href="#/account" className="link text-[14px]">View all</a></div>
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[16px] border border-line">
+            {recent.map(r => <li key={r.id}>
+              <button type="button" onClick={() => openRecent(r.id)} className="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left hover:bg-raised">
+                <span className="min-w-0"><span className="block truncate font-medium text-heading">{r.title}</span><span className="text-[13px] text-muted">{new Date(r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
+                <Arrow className="text-muted" />
+              </button>
+            </li>)}
+          </ul>
+        </div>}
         <div className="mt-4 text-center">{statusLine}</div>
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
       </section>
@@ -359,7 +396,7 @@ export default function Workspace({ active }: { active: boolean }) {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <b className="font-semibold text-heading">{f.name}</b>
-                    {aiKeys.includes(f.key) && <span className="quiet-label">Accepted from AI</span>}
+                    {aiKeys.includes(f.key) && <span className="quiet-label">Accepted from AI<button type="button" onClick={() => undoAi(f.key)} className="link inline-flex min-h-6 items-center text-[13px] font-medium normal-case tracking-normal">Undo</button></span>}
                     <span className="sr-only">{STATUS[f.label].word}</span>
                   </div>
                   {f.label === 'missing'
@@ -533,7 +570,7 @@ export default function Workspace({ active }: { active: boolean }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-[15px]">
             <thead><tr className="border-b border-line">
-              <th scope="col" className="quiet-label py-3 pr-4">Decision</th><th scope="col" className="quiet-label py-3 pr-4">Before</th><th scope="col" className="quiet-label py-3">After</th>
+              <th scope="col" className="py-3 pr-4 text-left"><span className="quiet-label">Decision</span></th><th scope="col" className="py-3 pr-4 text-left"><span className="quiet-label">Before</span></th><th scope="col" className="py-3 text-left"><span className="quiet-label">After</span></th>
             </tr></thead>
             <tbody>{changes.map(c => <tr key={c.key} className="border-b border-line align-top">
               <th scope="row" className="py-4 pr-4 font-semibold text-heading">{c.name}</th>
@@ -549,6 +586,10 @@ export default function Workspace({ active }: { active: boolean }) {
   return (
     <div hidden={!active}>
       <div className="wrap space-y-8 pt-6 pb-10 print:hidden">
+        {demo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-raised px-4 py-3 text-[15px]">
+          <p><b className="font-medium text-heading">Demo.</b> You’re looking at a sample message. Create a free account to check your own and use AI.</p>
+          <div className="flex gap-2"><a href="#/signup" className="btn btn-primary btn-sm">Get started free</a><a href="#/login" className="btn btn-sm">Sign in</a></div>
+        </div>}
         <div className="lg:hidden"><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
         <section key={step} aria-labelledby="step-title" className="rise space-y-10">
           {pageTitle(title, sub)}
