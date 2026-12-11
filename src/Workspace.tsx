@@ -349,7 +349,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             {recent.map(r => <li key={r.id}>
               <button type="button" onClick={() => openRecent(r.id)} className="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left hover:bg-raised">
                 <span className="min-w-0"><span className="block truncate font-medium text-heading">{r.title}</span><span className="text-[13px] text-muted">{new Date(r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
-                <Arrow className="text-muted" />
+                <Arrow className="size-[18px] text-muted" />
               </button>
             </li>)}
           </ul>
