@@ -7,26 +7,24 @@ import { stashWork } from '../lib/snapshot'
 import { useToast } from '../lib/toast'
 import { authMessage, emailProblem, MIN_PASSWORD, passwordProblem } from '../lib/validate'
 
-// Shared frame: a centred white card with a very visible way out to guest mode.
-function AuthCard({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+// The form column of the split-screen layout (see components/AuthLayout). Only guest mode (no accounts set up) offers a way around sign-in.
+function AuthCard({ title, sub, children, guest = false }: { title: string; sub?: string; children: ReactNode; guest?: boolean }) {
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { h.current?.focus() }, [title])
   return (
-    <div className="mx-auto w-full max-w-[460px] px-4 py-12 sm:py-20">
-      <div className="card">
-        <a href="#/app" className="group mb-6 inline-flex min-h-11 items-center gap-1.5 rounded-[10px] text-[15px] font-semibold text-ink hover:underline hover:underline-offset-4">Continue as guest<Arrow /></a>
-        <h1 ref={h} tabIndex={-1} className="text-[40px] outline-none">{title}</h1>
-        {sub && <p className="mt-2 text-muted">{sub}</p>}
-        <div className="mt-6">{children}</div>
-      </div>
+    <div className="w-full max-w-[420px]">
+      {guest && <a href="#/" className="group mb-6 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-heading hover:underline hover:underline-offset-4">Continue as guest<Arrow /></a>}
+      <h1 ref={h} tabIndex={-1} className="text-[40px] outline-none sm:text-[44px]">{title}</h1>
+      {sub && <p className="mt-2 text-[17px] text-muted">{sub}</p>}
+      <div className="mt-8">{children}</div>
     </div>
   )
 }
 
 function NotSetUp() {
   return (
-    <AuthCard title="Accounts are not set up yet" sub="Everything works without an account. Your work stays in this browser.">
-      <ArrowButton variant="primary" className="w-full" onClick={() => navigate('/app')}>Continue as guest</ArrowButton>
+    <AuthCard guest title="Accounts are not set up yet" sub="Everything works without an account. Your work stays in this browser.">
+      <ArrowButton variant="primary" className="w-full" onClick={() => navigate('/')}>Continue as guest</ArrowButton>
       <p className="mt-6 border-t border-line pt-4 text-[14px] text-muted">For the site owner: add <code className="text-ink">VITE_SUPABASE_URL</code> and <code className="text-ink">VITE_SUPABASE_ANON_KEY</code> (in <code className="text-ink">.env.local</code>, or in Netlify’s environment variables), then rebuild. See the README.</p>
     </AuthCard>
   )
@@ -119,7 +117,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthCard title="Sign in" sub="Save briefs and open them later. You don’t need an account to use BriefReady.">
+    <AuthCard title="Sign in" sub="Welcome back. Sign in to use BriefReady and open your saved briefs.">
       <FormError text={error} />
       <GoogleButton onError={setError} />
       <Divider />
@@ -127,10 +125,9 @@ export function LoginPage() {
         <EmailField value={email} onChange={setEmail} error={eErr} onBlur={() => setTouched(t => ({ ...t, email: true }))} />
         <PasswordField value={password} onChange={setPassword} error={pErr} onBlur={() => setTouched(t => ({ ...t, password: !!email }))} autoComplete="current-password" />
         <div className="flex justify-end"><a href="#/forgot-password" className="link text-[14px]">Forgot password?</a></div>
-        <button type="submit" className="btn btn-primary w-full" disabled={!!busy}>{busy === 'password' ? 'Signing in…' : 'Sign in'}</button>
+        <button type="submit" className="btn btn-primary group min-h-12 w-full text-base" disabled={!!busy}>{busy === 'password' ? 'Signing in…' : <>Sign in<Arrow /></>}</button>
         <button type="button" className="btn w-full" onClick={magic} disabled={!!busy}><IconMail className="size-4" />{busy === 'magic' ? 'Sending link…' : 'Email me a sign-in link instead'}</button>
       </form>
-      <p className="mt-6 text-center text-[15px] text-muted">New here? <a href="#/signup" className="link">Create an account</a></p>
     </AuthCard>
   )
 }
@@ -159,16 +156,15 @@ export function SignupPage() {
   }
 
   return (
-    <AuthCard title="Create your account" sub="Free. Only needed if you want to save briefs.">
+    <AuthCard title="Create your account" sub="Free to start. Turn client messages into clear briefs.">
       <FormError text={error} />
       <GoogleButton onError={setError} />
       <Divider />
       <form noValidate onSubmit={submit} className="space-y-4">
         <EmailField value={email} onChange={setEmail} error={eErr} onBlur={() => setTouched(t => ({ ...t, email: true }))} />
         <PasswordField rules value={password} onChange={setPassword} error={pErr} onBlur={() => setTouched(t => ({ ...t, password: !!password }))} autoComplete="new-password" />
-        <button type="submit" className="btn btn-primary w-full" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+        <button type="submit" className="btn btn-primary group min-h-12 w-full text-base" disabled={busy}>{busy ? 'Creating account…' : <>Create account<Arrow /></>}</button>
       </form>
-      <p className="mt-6 text-center text-[15px] text-muted">Already have an account? <a href="#/login" className="link">Sign in</a></p>
     </AuthCard>
   )
 }

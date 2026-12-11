@@ -41,6 +41,8 @@ If the tool missed something, select the words in the original message and confi
 
 The interface follows the calm, centred “ask anything” style of the Dribbble shot [Agentic - AI experience](https://dribbble.com/shots/27385153-Agentic-AI-experience) by Azmir Sheikh: a light grey frame, a white sidebar, a two-tone greeting and a floating input card. It is used as inspiration for layout and mood only. The text, icons, illustration and code are our own, and the font is the free Outfit family. The palette is light grey, white, near-black and one indigo accent, with a matching dark theme.
 
+**Sign-in design.** The split-screen sign-up and sign-in layout (a glowing brand panel beside a clean form) is inspired by the Dribbble shot [Sign Up Page Design | SaaS Registration Screen UI](https://dribbble.com/shots/27857544-Sign-Up-Page-Design-SaaS-Registration-Screen-UI) by Rangan Mohanta Dibosh. The layout idea is the only thing used; the text, icons and styling are our own.
+
 ## Accuracy
 
 Measured against requests we labelled by hand. A **gap** is a decision the request leaves Unclear or Missing; it is **caught** when the tool does not call it Confirmed.
@@ -65,8 +67,8 @@ Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same 
 ```
 index.html ─ src/main.tsx ─ src/App.tsx            shell: top bar, hash routes, footer, theme
                               ├─ Workspace.tsx      the five steps (home = Paste)
-                              ├─ pages/             Landing.tsx (hero, how it works, what you get, privacy), AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs)
-                              ├─ components/        Arrow (arrows, idle pulse), Wayfinding (step bar, next bar), Sidebar (steps, tools, account),
+                              ├─ pages/             Landing.tsx (the public welcome page, also How it works), AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs)
+                              ├─ components/        Arrow (arrows, idle pulse), Wayfinding (step bar, next bar), Sidebar (steps, tools, account), PublicBar and AuthLayout (welcome bar, split-screen sign-in),
                               │                     HeroArt (original SVG), HowItWorks (method dialog + AccuracyPanel), Meter, Confetti, PrintBrief, Icons
                               ├─ lib/               router (hash), auth + supabase (optional, lazy-loaded), briefs (CRUD),
                               │                     snapshot (save/open a brief), toast, validate
@@ -153,7 +155,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 
 ### Setup
 
-BriefReady works fully as a guest. Accounts only add saving. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
+**Sign-in is required to use the tools when accounts are set up.** Visitors who are not signed in see the welcome page and the Sign in and Create account screens. Every tool page (the workspace, AI settings, My briefs) sends them to Sign in, and the workspace does not even load. The AI route (`/api/ai`) also refuses a call that has no valid Supabase sign-in, so the check cannot be bypassed from the browser's address bar. **If the two Supabase variables are not set, accounts are off and the whole app stays open as a guest tool**, which is how it behaves in a fresh checkout. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
 
 1. Create a Supabase project.
 2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` table, turns on Row Level Security so each user can only read and change their own rows, and adds `delete_my_account()`.
@@ -196,7 +198,7 @@ Target WCAG 2.2 AA. axe-core found no serious or critical issues on Paste, all f
 ## Responsible design
 
 - **Privacy: AI is opt-in.** The rules run in the browser. Text goes to an AI provider only when the user presses **Get a second opinion** or **Polish with AI**, and each button says so. Our server passes it through without storing or logging it.
-- **Privacy: guest mode stores nothing.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
+- **Privacy: the tool stores nothing by itself.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
 - **Privacy: saving is opt-in.** Nothing goes to the server until a signed-in user presses **Save**. The save panel says what will be stored. **Also save the original request text** is off by default, so by default only the brief is saved. Users can delete any brief, or their whole account and all its data, from **My briefs**.
 - **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters, and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).
 - **Human oversight.** Every field and question is editable and shows its source phrase. Nothing is sent to the client automatically. Every output carries "Draft for your review, not a contract."

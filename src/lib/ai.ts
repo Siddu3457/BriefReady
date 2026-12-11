@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
+import { authConfigured, getSupabase } from './supabase'
 
 // Optional AI assist through our own /api/ai route. Keys live on the server; the browser never sees them.
 // Nothing is sent until the user presses an AI button, and every quote an AI returns is checked against the message.
@@ -66,6 +67,15 @@ export function bestTeam(models: ModelInfo[]): string[] {
 }
 
 // ---------- Calls ----------
+// With accounts set up the server only answers signed-in users, so each call carries the Supabase access token.
+async function authHeaders(): Promise<Record<string, string>> {
+  if (!authConfigured) return {}
+  try {
+    const { data } = await (await getSupabase()).auth.getSession()
+    return data.session?.access_token ? { authorization: `Bearer ${data.session.access_token}` } : {}
+  } catch { return {} }
+}
+
 export async function aiStatus(): Promise<AiStatus> {
   const off: AiStatus = { enabled: false, model: null, auto: [], providers: [] }
   try {
@@ -76,8 +86,8 @@ export async function aiStatus(): Promise<AiStatus> {
   } catch { return off }
 }
 export async function aiModels(): Promise<{ models: ModelInfo[]; errors: Record<string, string> }> {
-  const r = await fetch('/api/ai?list=1')
-  if (!r.ok) throw new Error('Could not load the model list.')
+  const r = await fetch('/api/ai?list=1', { headers: await authHeaders() })
+  if (!r.ok) throw new Error(r.status === 401 ? 'Sign in to see the model list.' : 'Could not load the model list.')
   return r.json()
 }
 
@@ -85,7 +95,7 @@ type Reply = { model?: string; result?: unknown; runs?: Run[]; skipped?: { model
 async function post(payload: object): Promise<Reply> {
   let r: Response
   try {
-    r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+    r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json', ...(await authHeaders()) }, body: JSON.stringify(payload) })
   } catch { throw new Error('Could not reach the AI service. Check your connection and try again.') }
   const j = await r.json().catch(() => ({})) as Reply
   if (!r.ok) throw new Error(j.error ?? 'The AI service did not answer. Try again.')

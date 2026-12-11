@@ -8,7 +8,7 @@ export default async (req: Request): Promise<Response> => {
     try { body = await req.json() } catch { return Response.json({ error: 'Send JSON.' }, { status: 400 }) }
   }
   const e = process.env
-  const keys = { GEMINI_API_KEY: e.GEMINI_API_KEY, GEMINI_MODEL: e.GEMINI_MODEL, GROQ_API_KEY: e.GROQ_API_KEY, GROQ_MODEL: e.GROQ_MODEL, OPENROUTER_API_KEY: e.OPENROUTER_API_KEY, OPENROUTER_MODEL: e.OPENROUTER_MODEL }
-  const r = await handleAi(req.method, body, keys, fetch, new URL(req.url).search.slice(1))
+  const keys = { GEMINI_API_KEY: e.GEMINI_API_KEY, GEMINI_MODEL: e.GEMINI_MODEL, GROQ_API_KEY: e.GROQ_API_KEY, GROQ_MODEL: e.GROQ_MODEL, OPENROUTER_API_KEY: e.OPENROUTER_API_KEY, OPENROUTER_MODEL: e.OPENROUTER_MODEL, VITE_SUPABASE_URL: e.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: e.VITE_SUPABASE_ANON_KEY }
+  const r = await handleAi(req.method, body, keys, fetch, new URL(req.url).search.slice(1), (req.headers.get('authorization') ?? '').replace(/^Bearer /i, '') || undefined)
   return Response.json(r.json, { status: r.status, headers: { 'cache-control': 'no-store' } })
 }

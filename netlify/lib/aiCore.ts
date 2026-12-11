@@ -11,6 +11,8 @@ export type AiEnv = {
   GEMINI_API_KEY?: string; GEMINI_MODEL?: string
   GROQ_API_KEY?: string; GROQ_MODEL?: string
   OPENROUTER_API_KEY?: string; OPENROUTER_MODEL?: string
+  // When both are set, AI calls need a valid Supabase sign-in (the same project the website signs users into).
+  VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string
 }
 export type AiReply = { status: number; json: unknown }
 export type ProviderId = 'gemini' | 'groq' | 'openrouter'
@@ -197,13 +199,26 @@ export async function listModels(env: AiEnv, fetchImpl: typeof fetch = fetch) {
   return data
 }
 
+// ---------- Who may call the route ----------
+// With accounts set up, only signed-in users may use AI: the browser sends its Supabase access token, and Supabase confirms it.
+export async function isSignedIn(token: string | undefined, env: AiEnv, fetchImpl: typeof fetch): Promise<boolean> {
+  if (!token) return false
+  try {
+    const r = await fetchImpl(`${env.VITE_SUPABASE_URL!.replace(/\/$/, '')}/auth/v1/user`, { headers: { apikey: env.VITE_SUPABASE_ANON_KEY!, authorization: `Bearer ${token}` } })
+    return r.ok
+  } catch { return false }
+}
+export const needsSignIn = (env: AiEnv) => !!(env.VITE_SUPABASE_URL?.trim() && env.VITE_SUPABASE_ANON_KEY?.trim())
+
 // ---------- The route ----------
 const err = (status: number, error: string): AiReply => ({ status, json: { error } })
 
-export async function handleAi(method: string, body: unknown, env: AiEnv, fetchImpl: typeof fetch = fetch, query = ''): Promise<AiReply> {
+export async function handleAi(method: string, body: unknown, env: AiEnv, fetchImpl: typeof fetch = fetch, query = '', token?: string): Promise<AiReply> {
   const on = configured(env)
+  const wantsList = method === 'GET' && new URLSearchParams(query).get('list') === '1'
+  if ((method === 'POST' || wantsList) && needsSignIn(env) && !(await isSignedIn(token, env, fetchImpl))) return err(401, 'Sign in to use AI assist.')
   if (method === 'GET') {
-    if (new URLSearchParams(query).get('list') === '1') return { status: 200, json: on.length ? await listModels(env, fetchImpl) : { models: [], errors: {} } }
+    if (wantsList) return { status: 200, json: on.length ? await listModels(env, fetchImpl) : { models: [], errors: {} } }
     return { status: 200, json: {
       enabled: on.length > 0,
       model: on.length ? primaryRefs(env)[0] : null,

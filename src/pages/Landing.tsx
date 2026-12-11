@@ -18,7 +18,8 @@ const GETS = [
   ['A record of every change', 'Before and after, for every item a reply resolves, so nothing is quietly assumed.'],
 ]
 
-export default function Landing({ active }: { active: boolean }) {
+// publicMode: shown to visitors who are not signed in, where the buttons lead to sign-up and sign-in.
+export default function Landing({ active = true, publicMode = false }: { active?: boolean; publicMode?: boolean }) {
   const h1 = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
   useEffect(() => { if (!active) return; if (first.current) { first.current = false; return } h1.current?.focus() }, [active])
@@ -35,10 +36,17 @@ export default function Landing({ active }: { active: boolean }) {
           </h1>
           <p className="mt-6 max-w-[34rem] text-[18px] text-muted sm:text-[19px]">See what the client decided, what is still vague and what to ask, with their own words as proof.</p>
           <div className="mt-10 flex flex-wrap gap-4">
-            <ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/')}>Start a brief</ArrowButton>
-            <ArrowButton variant="accent" className="min-h-12 px-7 text-base" onClick={() => { startExample(); navigate('/') }}>See an example</ArrowButton>
+            {publicMode
+              ? <>
+                  <ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/signup')}>Get started free</ArrowButton>
+                  <ArrowButton variant="accent" className="min-h-12 px-7 text-base" onClick={() => navigate('/login')}>Sign in</ArrowButton>
+                </>
+              : <>
+                  <ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/')}>Start a brief</ArrowButton>
+                  <ArrowButton variant="accent" className="min-h-12 px-7 text-base" onClick={() => { startExample(); navigate('/') }}>See an example</ArrowButton>
+                </>}
           </div>
-          <p className="mt-6 text-[14px] text-muted">No account needed. Runs in your browser.</p>
+          <p className="mt-6 text-[14px] text-muted">{publicMode ? 'Free to start. Your messages are processed in your browser.' : 'Runs in your browser.'}</p>
         </div>
         <div className="hidden lg:col-span-5 lg:block">
           <HeroArt className="ml-auto w-full max-w-[440px]" />
@@ -108,7 +116,7 @@ export default function Landing({ active }: { active: boolean }) {
       {/* Closing call to action */}
       <section className="wrap py-20 text-center sm:py-28">
         <h2 className="mx-auto max-w-2xl text-[40px] sm:text-[52px]">Start with the next message you receive.</h2>
-        <div className="mt-10 flex justify-center"><ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/')}>Start a brief</ArrowButton></div>
+        <div className="mt-10 flex justify-center"><ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate(publicMode ? '/signup' : '/')}>{publicMode ? 'Get started free' : 'Start a brief'}</ArrowButton></div>
       </section>
     </div>
   )

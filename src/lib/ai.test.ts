@@ -130,3 +130,17 @@ describe('server route', () => {
     expect(parseJson('not json')).toBeNull()
   })
 })
+
+describe('AI needs a sign-in when accounts are set up', () => {
+  const env = { GEMINI_API_KEY: 'g', VITE_SUPABASE_URL: 'https://p.supabase.co', VITE_SUPABASE_ANON_KEY: 'anon' }
+  const supabase = (ok: boolean) => (async (url: string) => (url.includes('/auth/v1/user') ? json({}, ok ? 200 : 401) : geminiSays({ message: 'Hi' }))) as unknown as typeof fetch
+  it('refuses a call with no token, or a token Supabase rejects', async () => {
+    expect((await handleAi('POST', { task: 'polish', questions: ['Budget?'] }, env, supabase(true))).status).toBe(401)
+    expect((await handleAi('POST', { task: 'polish', questions: ['Budget?'] }, env, supabase(false), '', 'bad-token')).status).toBe(401)
+    expect((await handleAi('GET', null, env, supabase(true), 'list=1')).status).toBe(401)
+  })
+  it('lets a signed-in user through, and keeps the plain status public', async () => {
+    expect((await handleAi('POST', { task: 'polish', questions: ['Budget?'] }, env, supabase(true), '', 'good-token')).status).toBe(200)
+    expect((await handleAi('GET', null, env, supabase(false))).status).toBe(200)
+  })
+})

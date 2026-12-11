@@ -12,8 +12,8 @@ export default defineConfig(({ mode }) => {
     for await (const chunk of req) { raw += chunk; if (raw.length > 20_000) break }
     let body: unknown = null
     try { body = raw ? JSON.parse(raw) : null } catch { body = null }
-    const keys = { GEMINI_API_KEY: env.GEMINI_API_KEY, GEMINI_MODEL: env.GEMINI_MODEL, GROQ_API_KEY: env.GROQ_API_KEY, GROQ_MODEL: env.GROQ_MODEL, OPENROUTER_API_KEY: env.OPENROUTER_API_KEY, OPENROUTER_MODEL: env.OPENROUTER_MODEL }
-    const r = await handleAi(req.method ?? 'GET', body, keys, fetch, (req.url ?? '').split('?')[1] ?? '')
+    const keys = { GEMINI_API_KEY: env.GEMINI_API_KEY, GEMINI_MODEL: env.GEMINI_MODEL, GROQ_API_KEY: env.GROQ_API_KEY, GROQ_MODEL: env.GROQ_MODEL, OPENROUTER_API_KEY: env.OPENROUTER_API_KEY, OPENROUTER_MODEL: env.OPENROUTER_MODEL, VITE_SUPABASE_URL: env.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: env.VITE_SUPABASE_ANON_KEY }
+    const r = await handleAi(req.method ?? 'GET', body, keys, fetch, (req.url ?? '').split('?')[1] ?? '', String(req.headers.authorization ?? '').replace(/^Bearer /i, '') || undefined)
     res.statusCode = r.status
     res.setHeader('content-type', 'application/json')
     res.setHeader('cache-control', 'no-store')

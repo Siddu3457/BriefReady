@@ -6,11 +6,14 @@ import Account from './pages/Account'
 import AiSettings from './pages/AiSettings'
 import { CheckEmailPage, ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages'
 import { IconMenu, IconX, Logo } from './components/Icons'
-import { AuthProvider } from './lib/auth'
-import { useRoute } from './lib/router'
+import AuthLayout from './components/AuthLayout'
+import PublicBar from './components/PublicBar'
+import { AuthProvider, useAuth } from './lib/auth'
+import { navigate, rememberReturn, useRoute } from './lib/router'
 import { ToastProvider } from './lib/toast'
 
 const THEME_KEY = 'briefready-theme'
+const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/check-email']
 
 // Light or dark: the user's saved choice if there is one, otherwise the computer's setting.
 function initialDark(): boolean {
@@ -20,6 +23,7 @@ function initialDark(): boolean {
 
 function Shell() {
   const route = useRoute()
+  const { configured, ready, user } = useAuth()
   const [dark, setDark] = useState(initialDark)
   const [drawer, setDrawer] = useState(false)
   const menuBtn = useRef<HTMLButtonElement>(null)
@@ -46,6 +50,17 @@ function Shell() {
   useEffect(() => { if (drawer) drawerRef.current?.querySelector<HTMLElement>('button:not(:disabled), a')?.focus() }, [drawer])
   const closeDrawer = () => { setDrawer(false); menuBtn.current?.focus() }
 
+  // When accounts are set up, the tools need a sign-in. Visitors who are not signed in see the welcome page and the sign-in screens.
+  const locked = configured && !user
+  const authPage = AUTH_PATHS.includes(route.path)
+  const publicHome = route.path === '/' || route.path === '/about'
+  const mustSignIn = ready && locked && !authPage && !publicHome
+  useEffect(() => {
+    if (!mustSignIn) return
+    rememberReturn(route.path)
+    navigate('/login')
+  }, [mustSignIn, route.path])
+
   const page = route.path === '/login' ? <LoginPage />
     : route.path === '/signup' ? <SignupPage />
     : route.path === '/forgot-password' ? <ForgotPage />
@@ -56,6 +71,25 @@ function Shell() {
     : null
   const about = route.path === '/about'
   const inApp = !page && !about
+
+  // Checking the saved session: a calm blank screen, so the page does not flash the wrong thing.
+  if (configured && !ready) return <div className="grid min-h-screen place-items-center bg-surface" aria-busy="true"><span className="sr-only">Loading…</span><div className="skeleton h-3 w-40 rounded-full" /></div>
+
+  // Sign-in and sign-up screens use the split-screen layout, with no sidebar.
+  if (authPage) return <AuthLayout>{page}</AuthLayout>
+
+  // Not signed in: the public welcome page.
+  if (locked) return (
+    <div className="min-h-screen bg-surface text-ink">
+      <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
+        className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
+      <PublicBar dark={dark} onTheme={toggleTheme} />
+      <main id="main" tabIndex={-1} className="outline-none">{publicHome && <Landing publicMode />}</main>
+      <footer className="border-t border-line">
+        <div className="wrap flex flex-wrap items-center justify-between gap-3 py-8 text-[14px] text-muted"><span>BriefReady · A draft for your review, not a contract.</span><span>Your messages are processed in your browser.</span></div>
+      </footer>
+    </div>
+  )
 
   return (
     <div className="min-h-screen bg-canvas text-ink lg:p-4">
@@ -81,7 +115,7 @@ function Shell() {
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
             {/* The workspace stays mounted while other screens show, so a brief survives a trip to Settings or Sign in */}
             <Workspace active={inApp} />
-            <Landing active={about} />
+            {about && <Landing />}
             {page}
           </main>
         </div>
