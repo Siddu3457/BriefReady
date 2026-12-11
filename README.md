@@ -4,8 +4,8 @@ Paste a client's project request. BriefReady shows what is **Confirmed**, what i
 
 > Team **No Guess Work** (Dinakaran S, Siddhartha) · CodeEncoders · Round 2: The Build
 
-**Live demo:** _add the deployed link here_
-**Repository:** _add the public repository link here_
+**Live demo:** _TEAM TO FILL IN after deploying (the Vercel link)_
+**Repository:** _TEAM TO FILL IN (the public GitHub link)_
 
 The main analysis runs in the browser with fixed rules. An optional AI second opinion and message polish use Google Gemini through a server-side function, only when you press them. You don't need an account. Nothing a user pastes is sent anywhere or stored, unless they choose to sign in and press **Save**. Accounts are optional: see [Accounts](#accounts-optional).
 
@@ -86,6 +86,8 @@ index.html ─ src/main.tsx ─ src/App.tsx            shell: top bar, hash rout
                                    checklist.ts        merge Confirmed items into the user's editable checklist
                                    exportMarkdown.ts   Markdown output
                                    evaluate.ts         accuracy metrics for the answer keys
+server/vercel.ts, api/ai.js   the AI route on Vercel (api/ai.js is the committed bundle)
+netlify/                     the same route on Netlify (functions/ai.mts) and the shared logic (lib/aiCore.ts)
 src/data/
   decisionsAndRules.ts   13 decisions + deliverable + style: regexes, questions, sample requests
   answerKey.ts           26 hand-labelled requests (tuning)
@@ -110,7 +112,7 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 61 tests
+npm test           # 80 tests
 npm run build      # type-check and production build into dist/
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
@@ -142,11 +144,45 @@ Gemini is Google's hosted model, not open source. Many Groq and OpenRouter model
 - **Review → AI second opinion.** A suggestion is kept only if its quote appears **word for word** in the client's message, the same rule the engine follows. Dropped answers are counted. Nothing changes until you press **Accept**, and accepted items are marked “Accepted from AI”.
 - **Ask → Polish with AI.** This writes a friendlier email or chat message as a separate draft you can edit, copy or discard, and names the model that wrote it. The prompt forbids adding prices, dates or promises.
 
-**How keys are kept safe.** The browser calls `/api/ai` on our own site. On Netlify that is `netlify/functions/ai.mts`, and with `npm run dev` it is Vite middleware. Both use `netlify/lib/aiCore.ts` and read the keys on the server. The keys have no `VITE_` prefix, so they never reach the bundle, and status replies never include them. The server limits input size, accepts only free models from connected providers, never logs the text, and treats the client's message as data, not instructions.
+**How keys are kept safe.** The browser calls `/api/ai` on our own site. On Vercel that is `api/ai.js`, on Netlify it is `netlify/functions/ai.mts`, and with `npm run dev` it is Vite middleware. Both use `netlify/lib/aiCore.ts` and read the keys on the server. The keys have no `VITE_` prefix, so they never reach the bundle, and status replies never include them. The server limits input size, accepts only free models from connected providers, never logs the text, and treats the client's message as data, not instructions.
 
-**Setup.** Add any of the keys to `.env.local` (git-ignored) and restart `npm run dev`. On Netlify, add them under **Site configuration → Environment variables**, then use **Clear cache and deploy site**. With no keys, the AI panels say “AI assist is off on this site” and everything else works.
+**Setup.** Add any of the keys to `.env.local` (git-ignored) and restart `npm run dev`. On Vercel or Netlify, add them as environment variables, then redeploy (see [Deploy on Vercel](#deploy-on-vercel)). `GEMINI_MODEL` is optional and changes the model. With no keys, the AI panels say “AI assist is off on this site” and everything else works.
 
-**Known limits.** There is no per-user rate limit, so anyone with the link can spend the free quotas. Free tiers may let providers use what you send to improve their models, so check each provider's terms before using real client messages. The ranking is a heuristic, not a benchmark. Tests use faked provider replies (`src/lib/ai.test.ts`), and the browser check used faked model lists and answers. We have **not** run it against the live provider APIs, because that needs your keys.
+**How well does it work? (measured).** We ran the second opinion against hand-labelled messages and compared it with the rules: [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md) (current prompt) and [docs/AI_EVALUATION_run1.md](docs/AI_EVALUATION_run1.md) (first prompt). Run it yourself with `npm run eval:ai` (about one request per message, so it uses your key's quota). Summary of the current run, on the points a client actually stated:
+
+| Messages | Rules right | AI alone right | Rules + AI right | AI fixes / breaks |
+|---|---|---|---|---|
+| 15 **new, messy** messages (words for numbers, Hinglish, voice-note style, negations, rambling emails) | 70% | 96% | **100%** | 14 / 1 |
+| 34 clean messages the rules were tuned on | 100% | 92–93% | 99–100% | 0 / 9 |
+
+What this means, plainly:
+- **On messy messages the AI helps a lot**, because the rules are word patterns and miss unusual phrasing. It fixed 14 wrong rule results and broke 1.
+- **On clean messages it can only hurt**, because the rules are already right there. It raised 9 false alarms (it claimed something was present that the client never mentioned). That is why it only *suggests*: each suggestion shows its quote and waits for **Accept**, and an accepted one can be undone.
+- Every quote the AI gives must appear word for word in the message, or it is dropped (0 were dropped in these runs). The check does not yet verify that a quote really *supports* its label, which is where the false alarms come from.
+
+Honest limits of this evidence: the messy set is small (15) and its labels were written by one author (the project's AI assistant), not an independent person. **The prompt was improved after the first run, using the same messages**, so the second run's numbers are optimistic. The first run, with a generic prompt, gave 74% → 95% on the messy set with 18 false alarms on the clean sets. The model fell back to the lighter Gemini Flash-Lite in these runs because the main model timed out, and 2 requests failed and were excluded. Answers vary from run to run. Groq and OpenRouter were not run live.
+
+**Known limits.** There is no per-user rate limit, so anyone with the link can spend the free quotas. Free tiers may let providers use what you send to improve their models, so check each provider's terms before using real client messages. The ranking is a heuristic, not a benchmark. Unit tests use faked provider replies (`src/lib/ai.test.ts`). The evaluation above, and a manual check of Gemini's model list, ran against the live Gemini API. Groq and OpenRouter have **not** been run live.
+
+## Deploy on Vercel
+
+The site is a static Vite app plus one small serverless function for the AI route, so it deploys on Vercel as it is.
+
+1. Push the project to a GitHub repository (`.env.local` is git-ignored, so no keys are uploaded).
+2. On [vercel.com](https://vercel.com), choose **Add New → Project**, import the repository, and keep the detected settings (Framework: Vite, Build command: `npm run build`, Output: `dist`).
+3. Before deploying, open **Environment Variables** and add (for Production, Preview and Development):
+
+   | Name | Value |
+   |---|---|
+   | `VITE_SUPABASE_URL` | your Supabase Project URL |
+   | `VITE_SUPABASE_ANON_KEY` | your Supabase publishable (anon) key |
+   | `GEMINI_API_KEY` | your Google AI Studio key (optional; add `GROQ_API_KEY` or `OPENROUTER_API_KEY` for more models) |
+
+4. Click **Deploy**. Changing an environment variable later needs a **Redeploy**, because the two `VITE_` values are baked in at build time.
+5. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to your Vercel address (for example `https://briefready.vercel.app`) and add the same address, plus `http://localhost:5173`, under **Redirect URLs**.
+6. Open the live site. Check that Sign up works, that **Try the demo** works while signed out, and that **Get a second opinion** works while signed in.
+
+How the AI route works on Vercel: `api/ai.js` is a bundled copy of `server/vercel.ts` and `netlify/lib/aiCore.ts`, committed to the repository so the deploy does not depend on build order. If you change `aiCore.ts` or `server/vercel.ts`, run `npm run build:api` and commit the new `api/ai.js`. `vercel.json` gives it up to 60 seconds, because free AI models can be slow. The Netlify version (`netlify/functions/ai.mts`, `netlify.toml`) still works if you prefer Netlify.
 
 ## Accounts (optional)
 
@@ -181,7 +217,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 
 **Routes** (hash-based): `#/` the tool, `#/about` how it works, `#/settings` AI models, `#/login`, `#/signup`, `#/forgot-password`, `#/reset-password`, `#/check-email`, `#/account`. `#/app` still works and opens the tool.
 
-**Without the two variables**, the Supabase library is not even included in the build. The app makes no server calls, and the sign-in screens say “Accounts are not set up yet”.
+**Without the two variables**, the Supabase library is not even included in the build. The app makes no account calls, and the sign-in screens say “Accounts are not set up yet”.
 
 **Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, sign out, and delete their account with all its data.
 
@@ -189,7 +225,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 
 ## Tests
 
-`npm test` runs 61 Vitest tests:
+`npm test` runs 80 Vitest tests:
 
 - accuracy thresholds on both answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed);
 - regression tests for each bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
@@ -229,8 +265,8 @@ Target WCAG 2.2 AA. axe-core found no serious or critical issues on Paste, all f
 
 **AI-assisted development.** AI tools were used to build this project:
 
-- The first version of the app (the UI skeleton, the rule engine core and the sample rules) was generated by an AI tool. _Team: confirm which tool and when, and keep your commit history consistent with the build-window rules._
-- Later work was done with Claude Code (Anthropic) during Round 2: fixes to the rules, the answer keys, tests, question ranking, Markdown export, the two-pane layout, the editable checklist, the accessibility pass, the accuracy panel, this README, and the white/ink/space-gray redesign with the arrow wayfinding, the stepper and the optional Supabase accounts. The team reviewed and tested the results.
+- The first version of the app (the UI skeleton, the rule engine core and the sample rules) was generated by an AI tool. _TEAM TO FILL IN: the tool's name and the date it was used._
+- Later work was done with Claude Code (Anthropic) during Round 2: fixes to the rules, the answer keys, tests, question ranking, Markdown export, the checklist, the accessibility pass, the accuracy panel, two full visual redesigns, the Supabase sign-in and saved briefs, the optional AI second opinion and message polish with its evaluation, the Vercel and Netlify routes, the demo mode, and this README. The team reviewed and tested the results. The Dribbble inspirations are credited in [Design](#design).
 - The Round 1 plan was drafted with an AI assistant (Claude) and reviewed by both team members.
 
 Templates, boilerplate and generated code are not hidden: anything not written by hand was produced by the tools above.
@@ -246,8 +282,8 @@ Templates, boilerplate and generated code are not hidden: anything not written b
 | Character limit and clear loading, empty, error and success states | Character limit and status messages done. There is no loading state because analysis is instant. |
 | Two panes: request beside the review | Done on desktop; stacked on phones |
 | Accessibility: text and icons as well as colour, keyboard, contrast | Done and audited with axe. No screen-reader test yet. |
-| Optional opt-in AI layer, masking of emails, phones, links and amounts | **Not built.** Our cut line removed it first. The product is rules-only. |
-| Rate limiting, server-side key | Not applicable without a server or AI layer. |
+| Optional opt-in AI layer, masking of emails, phones, links and amounts | AI layer **built** (optional, server-side, opt-in; see [AI assist](#ai-assist-optional-free-models) and [its evaluation](docs/AI_EVALUATION.md)). **Masking of personal details is not built**: the message goes to the AI provider as typed, so the screen says so before each use. |
+| Rate limiting, server-side key | Server-side key **done** (keys never reach the browser, and AI calls need a sign-in). **Rate limiting is not built.** |
 | "A finding that fails the existence check is discarded and never shown as Missing" | Differs: such a finding is shown as Missing, so every decision keeps a row. It is never shown as Confirmed. |
 | Test with 5+ users; chatbot comparison | **Not done yet.** See below. |
 | Deployed link and public repository | _To do_ |
@@ -268,12 +304,13 @@ These need real people and cannot be generated:
 - It does not understand the whole request. It checks 13 standard decisions plus deliverable and style, and does not catch contradictions between sentences.
 - Highlights are by exact phrase. A phrase repeated in the request is highlighted everywhere.
 - Accuracy numbers come from small, team-written sets.
+- The AI second opinion can raise false alarms on clean messages and is slower than the rules (see [its evaluation](docs/AI_EVALUATION.md)). It only suggests; you accept or dismiss each item.
 
 ## Roadmap
 
 1. Larger and independently written answer keys; report accuracy per decision.
 2. Screen-reader and assistive-technology user testing.
-3. Optional, opt-in AI suggestions that can only propose findings and must pass the same two checks, with masking of personal details.
+3. Masking of personal details before anything goes to an AI provider, per-user rate limits on the AI route, and a stricter AI check that also verifies a quote actually supports its label.
 4. More languages (starting with Hindi), and import from email and chat exports.
 5. Save and compare briefs across versions of a request.
 
@@ -281,7 +318,7 @@ These need real people and cannot be generated:
 
 | Member | Role in the plan | What they actually did |
 |---|---|---|
-| Dinakaran S | Research and front end | _Fill in: specific files, features, research and tests you personally did._ |
-| Siddhartha | Analysis engine and back end | _Fill in: specific files, features, research and tests you personally did._ |
+| Dinakaran S | Research and front end | _TEAM TO FILL IN: specific files, features, research and tests you personally did._ |
+| Siddhartha | Analysis engine and back end | _TEAM TO FILL IN: specific files, features, research and tests you personally did._ |
 
 Judges may ask any team member to explain any part of the code. Both members should be able to walk through `ruleEngine.ts`, `replyLoop.ts` and `questions.ts`.

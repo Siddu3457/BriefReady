@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import { authConfigured, getSupabase } from './supabase'
+import { checkAiFindings, type AiSuggestion } from './aiCheck'
+export type { AiSuggestion } from './aiCheck'
 
 // Optional AI assist through our own /api/ai route. Keys live on the server; the browser never sees them.
 // Nothing is sent until the user presses an AI button, and every quote an AI returns is checked against the message.
@@ -10,7 +12,6 @@ export type ProviderInfo = { id: ProviderId; name: string; connected: boolean; k
 export type AiStatus = { enabled: boolean; model: string | null; auto: string[]; providers: ProviderInfo[] }
 export type ModelInfo = { id: string; provider: ProviderId; label: string; context?: number }
 export type Run = { model: string; ok: boolean; result?: unknown; error?: string }
-export type AiSuggestion = { key: string; name: string; from: Label; to: Label; quote: string; note: string; votes: number; models: string[] }
 
 // ---------- Settings, kept in this browser only ----------
 export type AiMode = 'auto' | 'choose' | 'team'
@@ -124,32 +125,8 @@ export async function aiPolish(questions: string[], format: 'email' | 'chat', s:
 }
 
 // ---------- Checking answers ----------
-// Strip quotation marks or trailing punctuation a model may add around a phrase.
-const clean = (q: string) => q.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').replace(/[.,;:!?]+$/, '').trim()
-
-// The same rule the engine follows: a quote counts only if it is really in the client's message.
-export function checkAiFindings(text: string, raw: unknown, current: Finding[]): { suggestions: AiSuggestion[]; dropped: number } {
-  const list = (raw as { findings?: unknown })?.findings
-  if (!Array.isArray(list)) return { suggestions: [], dropped: 0 }
-  const byKey = new Map(current.map(f => [f.key, f]))
-  const seen = new Set<string>()
-  const suggestions: AiSuggestion[] = []
-  let dropped = 0
-  for (const item of list) {
-    const { key, label, quote, note } = (item ?? {}) as { key?: unknown; label?: unknown; quote?: unknown; note?: unknown }
-    if (typeof key !== 'string' || seen.has(key)) continue
-    const f = byKey.get(key)
-    if (!f || (label !== 'confirmed' && label !== 'unclear' && label !== 'missing')) continue
-    seen.add(key)
-    if (label === 'missing') continue
-    const q = typeof quote === 'string' ? clean(quote) : ''
-    if (!q || !text.includes(q)) { dropped++; continue }
-    // Only report what changes the review: a gap the AI can prove is stated, or a confirmed point it finds vague.
-    const useful = (label === 'confirmed' && f.label !== 'confirmed') || (label === 'unclear' && f.label === 'missing') || (label === 'unclear' && f.label === 'confirmed' && q !== f.quote)
-    if (useful) suggestions.push({ key, name: f.name, from: f.label, to: label, quote: q, note: typeof note === 'string' ? note.slice(0, 240) : '', votes: 1, models: [] })
-  }
-  return { suggestions, dropped }
-}
+// The quote check lives in aiCheck.ts (pure code, so scripts and tests can use it without the browser).
+export { checkAiFindings } from './aiCheck'
 
 // Several AIs working together: each answer is checked on its own, then suggestions are combined by how many
 // models agree on the same decision and label. With "agree only", a suggestion needs more than half the models.

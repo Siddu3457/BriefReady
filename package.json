@@ -8,7 +8,9 @@
     "test": "vitest run",
     "accuracy": "tsx scripts/report.ts",
     "accuracy:holdout": "tsx scripts/report.ts holdout",
-    "summarise": "tsx scripts/summarise-tests.ts"
+    "summarise": "tsx scripts/summarise-tests.ts",
+    "eval:ai": "tsx scripts/ai-eval.ts",
+    "build:api": "esbuild server/vercel.ts --bundle --platform=node --format=esm --target=node18 --outfile=api/ai.js"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",

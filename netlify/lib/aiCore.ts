@@ -53,17 +53,37 @@ export const primaryRefs = (env: AiEnv) => configured(env).map(p => `${p}:${defa
 export const autoRefs = (env: AiEnv) => [...new Set([...primaryRefs(env), ...configured(env).filter(p => PROVIDERS[p].backup).map(p => `${p}:${PROVIDERS[p].backup}`)])]
 
 // ---------- Prompts ----------
-const DECISIONS = RULES.map(r => `- ${r.key}: ${r.name}`).join('\n')
+// The same definitions the rules use, so the AI and the rules mean the same thing by each decision.
+const MEANING: Record<string, string> = {
+  deliverable: 'what is being made (website, app, logo, poster, video, brochure...)',
+  style: 'the look and feel. Generic words (modern, clean, simple, minimal, professional, catchy, nice, premium, sick, vibe) are "unclear". "confirmed" only for a concrete direction, such as named colours, a reference site or a specific theme',
+  pages: 'how many pages, or which pages or screens. A number or a list of pages is "confirmed"; "around five" or "maybe 6" is "unclear". Saying "website" alone says nothing about pages',
+  features: 'specific things the product must do (booking, login, payments, search, gallery, ordering...). Things the client says they do NOT want do not count',
+  deadline: 'a date or time limit (a date, "in 2 weeks", "by Friday", "next month"). "ASAP", "soon", "quickly" or a hedged date is "unclear"',
+  budget: 'a concrete amount of money. A hedged amount ("around", "about", "cheap", "not sure yet", "no fixed budget") is "unclear"',
+  done: 'the client\'s own test for when the work is finished ("it is done when...")',
+  content: 'who provides the text, photos or footage ("we will send", "I will provide"). Undecided is "unclear"',
+  revisions: 'how many rounds of changes are included. "maybe 2" is "unclear"',
+  approvals: 'who signs off or must approve the work',
+  brand: 'brand assets the client already has (logo, colours, brand guidelines)',
+  hosting: 'hosting or domain arrangements (who hosts, an existing domain or host)',
+  mobile: 'the client asks for it to work well on phones (mobile friendly, responsive). Building a mobile APP is NOT the same thing',
+  maintenance: 'support or upkeep after launch',
+  accessibility: 'accessibility standards or needs (WCAG, screen readers)',
+}
+const DECISIONS = RULES.map(r => `- ${r.key} (${r.name}): ${MEANING[r.key] ?? r.name}`).join('\n')
+
 const REVIEW_PROMPT = `You review a client's project request for a freelancer.
 For each decision below, decide one label:
 - "confirmed": the message clearly states it.
-- "unclear": it is mentioned but vague or hedged (for example "quickly", "modern", "around", "maybe").
+- "unclear": it is mentioned but vague or hedged.
 - "missing": it is not mentioned.
 
-Decisions (key: name):
+Decisions (key (name): what counts):
 ${DECISIONS}
 
 Rules:
+- Be conservative. If the message does not clearly address a decision, answer "missing". Do not stretch a phrase to fit a decision it does not really answer.
 - "quote" must be copied character for character from the message, at most 12 words. Never paraphrase, translate or invent.
 - For "missing", the quote is "".
 - "note" is one short, plain sentence explaining the label.
