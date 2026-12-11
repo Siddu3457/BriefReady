@@ -17,7 +17,7 @@ import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
 import { registerWorkspace, takeStash, type Snapshot } from './lib/snapshot'
-import { getBrief, listBriefs, saveBrief, type BriefSummary } from './lib/briefs'
+import { saveBrief } from './lib/briefs'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
@@ -110,7 +110,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
   const [aiPrev, setAiPrev] = useState<Record<string, Finding>>({})
-  const [recent, setRecent] = useState<BriefSummary[]>([])
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -168,17 +167,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setAiKeys(k => k.filter(x => x !== key))
     setAiPrev(p => { const n = { ...p }; delete n[key]; return n })
     notify(`${prev.name} restored`)
-  }
-
-  // Signed-in users see their latest saved briefs under the paste box.
-  useEffect(() => {
-    if (!user || !active || step !== 0 || demo) return
-    let alive = true
-    listBriefs().then(r => alive && setRecent(r.slice(0, 3))).catch(() => alive && setRecent([]))
-    return () => { alive = false }
-  }, [user?.id, active, step, demo])
-  async function openRecent(id: string) {
-    try { const b = await getBrief(id); load(b.brief, b.original_text ?? '', 2) } catch (e) { setNote(`Could not open that brief. ${authMessage(e)}`) }
   }
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
@@ -343,17 +331,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <span className="text-[14px] text-muted">Try a sample:</span>
           {Object.entries(SAMPLES).map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} className="btn btn-sm">{n}</button>)}
         </div>
-        {recent.length > 0 && <div className="mt-8 w-full">
-          <div className="flex items-baseline justify-between gap-3"><h2 className="text-[22px]">Recent briefs</h2><a href="#/account" className="link text-[14px]">View all</a></div>
-          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[16px] border border-line">
-            {recent.map(r => <li key={r.id}>
-              <button type="button" onClick={() => openRecent(r.id)} className="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left hover:bg-raised">
-                <span className="min-w-0"><span className="block truncate font-medium text-heading">{r.title}</span><span className="text-[13px] text-muted">{new Date(r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span></span>
-                <Arrow className="size-[18px] text-muted" />
-              </button>
-            </li>)}
-          </ul>
-        </div>}
         <div className="mt-4 text-center">{statusLine}</div>
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
       </section>
