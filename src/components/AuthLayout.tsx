@@ -11,11 +11,11 @@ const POINTS = [
   { Icon: IconShield, title: 'Yours to keep', text: 'Briefs are saved to your account only if you choose.' },
 ]
 
-// Status labels: the app's soft colours in light mode, translucent tints in dark mode.
+// Status labels in the app's own indigo and greys: solid, outlined and dashed, so they differ by shape and icon as well as by word.
 const CHAT = [
-  { name: 'Deliverable', quote: '“website”', word: 'Confirmed', Icon: IconConfirmed, tone: 'bg-[#E8F5EC] text-[#1D7A46] dark:bg-[#6FD49B]/15 dark:text-[#8FE8B4]' },
-  { name: 'Style', quote: '“modern”', word: 'Unclear', Icon: IconUnclear, tone: 'bg-[#FFF4DB] text-[#8A5A00] dark:bg-[#F2C36B]/15 dark:text-[#F7D07E]' },
-  { name: 'Pages', quote: 'not mentioned', word: 'Missing', Icon: IconMissing, tone: 'bg-[#FDECEA] text-[#B42318] dark:bg-[#FF8A80]/15 dark:text-[#FFA8A0]' },
+  { name: 'Deliverable', quote: '“website”', word: 'Confirmed', Icon: IconConfirmed, tone: 'border border-transparent bg-[#333AB1] text-white dark:bg-[#9DA3FF] dark:text-[#111113]' },
+  { name: 'Style', quote: '“modern”', word: 'Unclear', Icon: IconUnclear, tone: 'border border-[#333AB1]/60 text-[#333AB1] dark:border-[#9DA3FF]/60 dark:text-[#9DA3FF]' },
+  { name: 'Pages', quote: 'not mentioned', word: 'Missing', Icon: IconMissing, tone: 'border border-dashed border-[#111113]/35 text-muted dark:border-white/35' },
 ]
 
 function BrandPanel() {
