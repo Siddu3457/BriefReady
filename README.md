@@ -318,7 +318,7 @@ These need real people and cannot be generated:
 
 | Member | Role in the plan | What they actually did |
 |---|---|---|
-| Dinakaran S | Research and front end (as planned in Round 1) | Team member. His own contribution is for him to describe in his own words; it is not written for him here. |
+| Dinakaran S | Research and front end (as planned in Round 1) | Helped throughout: made some edits to the work and suggested adding the optional AI second opinion, which became the AI feature described in section 5. |
 | Siddhartha | Analysis engine and back end (as planned in Round 1) | Directed and carried out the whole Round 2 build with Claude Code: product decisions, design choices, testing in the browser, the Supabase, Gemini and Vercel set-up, the GitHub repository and this submission. Claude Code wrote most of the implementation code at his direction. |
 
 Judges may ask any team member to explain any part of the code. Both members should be able to walk through `ruleEngine.ts`, `replyLoop.ts` and `questions.ts`.
