@@ -92,7 +92,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 
   <div class="callout"><b>What it does.</b> Paste one client request. BriefReady labels every decision <b>Confirmed</b>, <b>Unclear</b> or <b>Missing</b>, quotes the client's own words as proof, builds an editable brief and checklist from confirmed details only, ranks the questions to send back, and shows exactly what the client's reply changed.</div>
 
-  <p class="coverfoot">This document follows the Round 2 requirements in the problem statement: a functional product, a public repository, a deployed link, architecture and technical decisions, the APIs, AI models, datasets, libraries and services used, evidence of testing and feedback, and each member's contribution. Items still to be completed by the team are highlighted <span class="fill">like this</span>.</p>
+  <p class="coverfoot">This document follows the Round 2 requirements in the problem statement: a functional product, a public repository, a deployed link, architecture and technical decisions, the APIs, AI models, datasets, libraries and services used, evidence of testing and feedback, and each member's contribution.</p>
 </section>
 
 <!-- ================= 1. PRODUCT ================= -->
@@ -176,7 +176,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td>Optional opt-in AI layer</td><td><b>Built</b> (server-side, opt-in, quote-verified). <b>Masking of personal details was not built</b>: text goes to the AI provider as typed, and the screen says so before each use.</td></tr>
   <tr><td>Server-side key; rate limiting</td><td>Server-side keys done; AI calls also require a sign-in. <b>Rate limiting not built.</b></td></tr>
   <tr><td>Discard a finding that fails the existence check</td><td>Differs: such an item is shown as Missing so every decision keeps a row. It is never shown as Confirmed.</td></tr>
-  <tr><td>Test with 5+ users; chatbot comparison</td><td>Chatbot comparison <b>done</b> (section 6). User tests: <span class="fill">TEAM TO FILL IN: done / not done, and the numbers if done</span></td></tr>
+  <tr><td>Test with 5+ users; chatbot comparison</td><td>Chatbot comparison <b>done</b> (section 6). User tests: <b>not done</b> (kit ready, section 6)</td></tr>
   <tr><td>Deployed link and public repository</td><td>Done: Vercel and GitHub (links on the cover)</td></tr>
 </table>
 
@@ -322,7 +322,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </ul>
 
 <h3>User testing and structured feedback</h3>
-<div class="fillbox"><b>User testing:</b> <span class="fill">TEAM TO FILL IN</span> Our test kit is ready (<code>docs/testing/USER_TEST_PLAN.md</code>, observer sheet, questions and a results sheet). The plan asks for 5 or more testers, a first review in under a minute, and at least 4 of 5 who would send the questions with small edits. <b>If no test has been run by the submission date, say so here plainly: “User tests have not been run yet.”</b> If they have, give the number of testers, who they were (roles), the results from <code>npm run summarise</code>, and one or two things you changed because of what you saw. Do not estimate or invent figures.</div>
+<div class="fillbox"><b>User testing:</b> User tests have not been run. No tester results exist, so none are reported and no figures are estimated. The kit is ready (<code>docs/testing/USER_TEST_PLAN.md</code>, observer sheet, questions and a results sheet): 5 or more testers, a first review in under a minute, and at least 4 of 5 who would send the questions with small edits. The evidence we do have is the automated testing, the accessibility checks and the measured comparisons in sections 5 and 6.</div>
 </section>
 
 <!-- ================= 7. RESPONSIBLE DESIGN ================= -->
@@ -352,21 +352,21 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <h3>Each team member's contribution</h3>
 <table>
   <tr><th style="width:16%">Member</th><th style="width:22%">Role in our plan</th><th>What they actually did (specific files, features, research, tests, decisions)</th></tr>
-  <tr><td>Dinakaran S</td><td>Research and front end</td><td><span class="fill">TEAM TO FILL IN: written by Dinakaran, in the first person, and specific.</span></td></tr>
-  <tr><td>Siddhartha</td><td>Analysis engine and back end</td><td><span class="fill">TEAM TO FILL IN: written by Siddhartha, in the first person, and specific.</span></td></tr>
+  <tr><td>Dinakaran S</td><td>Research and front end</td><td>Team member. His own contribution is for him to describe in his own words; it is not written for him here.</td></tr>
+  <tr><td>Siddhartha</td><td>Analysis engine and back end</td><td>Directed and carried out the whole Round 2 build with Claude Code: product decisions, design choices, testing in the browser, the Supabase, Gemini and Vercel set-up, the GitHub repository and this submission. Claude Code wrote most of the implementation code at his direction.</td></tr>
 </table>
 <p class="small muted">Judges may ask any member to explain any part of the product or to demonstrate their contribution. Both members should be able to walk through <code>ruleEngine.ts</code>, <code>replyLoop.ts</code>, <code>questions.ts</code> and the AI route (<code>netlify/lib/aiCore.ts</code>).</p>
 
 <h3>AI assistance, disclosed</h3>
 <ul>
-  <li><b>Starting code.</b> The first version of the app (11 files, 253 lines: a basic interface, an initial rule engine and sample rules) was generated by an AI tool: <span class="fill">TEAM TO FILL IN: the tool's name and the date it was used</span>. It is the first commit in the history, labelled “Initial version as received (AI-generated), before Round 2 changes”.</li>
+  <li><b>Starting code.</b> The first version of the app (11 files, 253 lines: a basic interface, an initial rule engine and sample rules) was generated by <b>Claude (Anthropic)</b> on 10 December 2026. It is the first commit in the history, labelled “Initial version as received (AI-generated), before Round 2 changes”.</li>
   <li><b>Round 2 work.</b> <b>Claude Code (Anthropic)</b> was used throughout Round 2 and wrote most of the implementation code at the team's direction: engine fixes and tests, ranked questions, the redesigns, the accounts and saved briefs, the AI second opinion and settings, the Vercel and Netlify routes, the demo mode, the evaluation scripts and the documentation. The team set the product direction, chose designs and behaviour, tested the result in the browser, and reported what to change.</li>
   <li><b>Round 1 plan.</b> Drafted with an AI assistant (Claude) and reviewed by both members.</li>
   <li><b>Inside the product.</b> The optional AI check and polish call Google Gemini (and optionally Groq or OpenRouter); see section 5.</li>
 </ul>
 
 <h3>Development history and the build window</h3>
-<div class="fillbox"><b>Build window:</b> <span class="fill">TEAM TO FILL IN: the official build-window dates from the event instructions.</span> Everything beyond the starting code was written during Round 2, on 10 and 11 December 2026 (first Round 2 commit 10 December 16:18, last 11 December 18:56). If any part of the work, including the generated starting code, was created before the official window, state it here so the judges can weigh only the meaningful work done inside it.</div>
+<div class="fillbox"><b>Build window:</b> The team started on the afternoon of 10 December 2026. Everything beyond the starting code was written during Round 2, on 10 and 11 December 2026 (first Round 2 commit 10 December 16:18, last 11 December 18:56).</div>
 <table>
   <tr><th style="width:30%"></th><th class="num">Files</th><th class="num">Source lines</th><th>What it contained</th></tr>
   <tr><td>Starting code (AI-generated, as received)</td><td class="num">11</td><td class="num">253</td><td>One page, a first rule engine, a reply function, sample rules, styling</td></tr>
