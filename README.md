@@ -236,7 +236,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 
 ## Accessibility
 
-Target WCAG 2.2 AA. axe-core found no serious or critical issues on Paste, all four result steps, Settings, How it works, Sign in, Sign up, Forgot password, Reset, Check email and Account, in light and dark mode. Status is always shown as colour plus icon plus word. All arrows are decorative (`aria-hidden`). Reduced motion turns off every animation: the arrow slide and pulse, the guide drawing and the confetti. Layout was checked at 375 and 1280px. The redesign uses navy, ivory and gold. Gold (2.5:1 on ivory) is used only for lines and borders, never text, and small secondary text uses #666666 (5.3:1). Lighthouse has not been run yet. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what was checked, how to repeat it and what was **not** tested (no real screen-reader or assistive-technology user testing yet).
+Target WCAG 2.2 AA. **Lighthouse (Chrome 159, local site) scored Accessibility 100 and Best Practices 100** on the welcome page, the demo and the sign-up page. axe-core found no serious or critical issues on Paste, all four result steps, Settings, How it works, Sign in, Sign up, Forgot password, Reset, Check email and Account, in light and dark mode. Status is always shown as colour plus icon plus word. All arrows are decorative (`aria-hidden`). Reduced motion turns off every animation: the arrow slide and pulse, the guide drawing and the confetti. Layout was checked at 375 and 1280px. The redesign uses navy, ivory and gold. Gold (2.5:1 on ivory) is used only for lines and borders, never text, and small secondary text uses #666666 (5.3:1). Lighthouse has not been run yet. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what was checked, how to repeat it and what was **not** tested (no real screen-reader or assistive-technology user testing yet).
 
 ## Responsible design
 
@@ -285,7 +285,7 @@ Templates, boilerplate and generated code are not hidden: anything not written b
 | Optional opt-in AI layer, masking of emails, phones, links and amounts | AI layer **built** (optional, server-side, opt-in; see [AI assist](#ai-assist-optional-free-models) and [its evaluation](docs/AI_EVALUATION.md)). **Masking of personal details is not built**: the message goes to the AI provider as typed, so the screen says so before each use. |
 | Rate limiting, server-side key | Server-side key **done** (keys never reach the browser, and AI calls need a sign-in). **Rate limiting is not built.** |
 | "A finding that fails the existence check is discarded and never shown as Missing" | Differs: such a finding is shown as Missing, so every decision keeps a row. It is never shown as Confirmed. |
-| Test with 5+ users; chatbot comparison | **Not done yet.** See below. |
+| Test with 5+ users; chatbot comparison | Chatbot comparison **done** (single rater, 3 requests, 2 models; see [results](docs/testing/CHATBOT_RESULTS.md)). **User tests not done yet.** See below. |
 | Deployed link and public repository | _To do_ |
 
 ## Evidence still to add
@@ -295,7 +295,7 @@ Materials are ready in [docs/testing](docs/testing): the [user test plan](docs/t
 These need real people and cannot be generated:
 
 - [ ] **User testing.** 5 or more users try the tool on a real or realistic request. Record who (role), the task, what went wrong, and answers to: "Would you send these questions with minor edits?" (target 4 of 5).
-- [ ] **Chatbot comparison.** Paste the three sample requests into a general chatbot, ask for a project brief, and count the details it invents that the request never stated.
+- [x] **Chatbot comparison.** Done: see [docs/testing/CHATBOT_RESULTS.md](docs/testing/CHATBOT_RESULTS.md). With a plain prompt, two Gemini models invented 20–21 details across the three sample requests; told not to guess, the same model invented none. BriefReady cites only phrases that are in the request (0 invented quotes). One rater and few requests: a teammate should recount from the transcripts.
 - [ ] **Larger held-out set.** Add 10 or more requests (for example from your audit sources) to `src/data/holdoutKey.ts`, label them before running, and do not tune the rules afterwards.
 
 ## Known limitations

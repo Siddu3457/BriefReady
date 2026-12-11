@@ -49,8 +49,10 @@ export function summariseChatbots(rows: Record<string, string>[]): string[] {
     const per = mine.map(r => { const a = nums([r], 'invented_rater1'), b = nums([r], 'invented_rater2'); return mean([...a, ...b]) }).filter(x => !isNaN(x))
     out.push(`  ${bot}: ${f(per.reduce((a, b) => a + b, 0))} invented details over ${mine.length} request${mine.length === 1 ? '' : 's'} (mean ${f(mean(per))} per request, range ${per.length ? Math.min(...per) + '-' + Math.max(...per) : 'n/a'}), ${nums(mine, 'flagged_assumptions').reduce((a, b) => a + b, 0)} flagged assumptions`)
   }
-  const inv = nums(rows, 'briefready_invented_quotes')
-  out.push(`  BriefReady on the same requests: ${inv.reduce((a, b) => a + b, 0)} invented quotes; ${nums(rows, 'briefready_confirmed').reduce((a, b) => a + b, 0)} Confirmed items and ${nums(rows, 'briefready_tbc').reduce((a, b) => a + b, 0)} fields left "To be confirmed" (counted once per chatbot row, so use one chatbot's rows for this line)`)
+  // BriefReady's numbers are the same on every row of a request, so count each request once.
+  const once = [...new Map(rows.map(r => [r.sample, r])).values()]
+  const inv = nums(once, 'briefready_invented_quotes')
+  out.push(`  BriefReady on the same ${once.length} request${once.length === 1 ? '' : 's'}: ${inv.reduce((a, b) => a + b, 0)} invented quotes; ${nums(once, 'briefready_confirmed').reduce((a, b) => a + b, 0)} Confirmed items and ${nums(once, 'briefready_tbc').reduce((a, b) => a + b, 0)} fields left "To be confirmed"`)
   return out
 }
 

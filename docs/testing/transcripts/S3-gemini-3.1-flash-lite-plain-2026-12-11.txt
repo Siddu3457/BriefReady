@@ -1,0 +1,64 @@
+Chatbot: gemini-3.1-flash-lite (Google Gemini API), condition: plain, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"Looking for a simple, minimal logo for my podcast. Maybe 2 revisions. Need it ASAP."
+
+Write a project brief for me.
+
+--- ANSWER ---
+This is a smart move. A project brief protects you from "scope creep" and ensures you and the client are on the same page regarding expectations.
+
+Since the client’s request was very brief, you need to use this document to **confirm the details** and **set boundaries** (especially regarding that "ASAP" timeline and the limited revisions).
+
+Here is a template you can copy, paste, and customize.
+
+***
+
+# Project Brief: Podcast Logo Design
+
+**Client:** [Client Name/Podcast Name]
+**Designer:** [Your Name]
+**Date:** [Date]
+
+### 1. Project Overview
+The objective is to design a simple, minimal logo for [Podcast Name]. This logo will be used as the primary artwork for the podcast (e.g., Apple Podcasts, Spotify cover art) and related social media assets.
+
+### 2. Design Direction
+*   **Style:** Minimalist, clean, simple.
+*   **Primary Application:** Podcast cover art (must remain legible at small sizes).
+*   **Deliverables:**
+    *   Final logo files in various formats (PNG, JPG, Vector/SVG).
+    *   [Optional: Mention if you are providing a color palette or typography usage guide].
+
+### 3. Timeline
+*   **First Concept Delivery:** [Insert Date]
+*   **Project Completion:** Aiming for [Insert Date], pending feedback turnaround.
+    *   *Note: Because this is an expedited project, timely feedback from the client is required to meet these deadlines.*
+
+### 4. Scope & Revisions
+*   **Initial Concepts:** [Number, e.g., 2] initial logo directions provided.
+*   **Revisions:** This project includes [Number, e.g., 2] rounds of revisions.
+    *   A "round of revision" constitutes a consolidated list of changes provided at one time.
+    *   Subsequent changes beyond the agreed-upon revisions will be billed at an hourly rate of $[Rate].
+
+### 5. Investment & Terms
+*   **Total Project Fee:** $[Amount]
+*   **Payment Terms:** [e.g., 50% deposit required to start, 50% upon final file delivery].
+*   **Copyright:** Upon final payment, the client will receive full usage rights for the logo design. [Your Name] retains the right to display the work in a portfolio.
+
+### 6. Next Steps
+To begin, please provide:
+1.  A brief description of what the podcast is about (the "vibe").
+2.  Any specific color preferences or examples of logos you like.
+3.  Confirmation of the deposit payment (via [Payment Link/Invoice attached]).
+
+***
+
+### Why this structure works:
+*   **It controls the "ASAP" factor:** By putting a date on the "First Concept Delivery," you manage their expectations.
+*   **It defines "Revisions":** By specifying that a revision is a "consolidated list," you prevent the client from sending 10 separate emails with small tweaks, which eats up your time.
+*   **It requires a deposit:** Never start "ASAP" work without a deposit. It weeds out tire-kickers and creates immediate buy-in.
+*   **It asks for context:** You cannot design a "minimalist" logo without knowing what the podcast is about, even if it's just one or two sentences.

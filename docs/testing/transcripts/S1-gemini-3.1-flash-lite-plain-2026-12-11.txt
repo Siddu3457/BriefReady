@@ -1,0 +1,55 @@
+Chatbot: gemini-3.1-flash-lite (Google Gemini API), condition: plain, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"Build a modern website quickly."
+
+Write a project brief for me.
+
+--- ANSWER ---
+Since your client’s request is very open-ended, the goal of this project brief is two-fold:
+
+1.  **To define the scope** (so you don't get stuck in scope creep).
+2.  **To establish professional boundaries** (so they know what "quickly" actually means).
+
+You can use the template below as a **"Project Discovery Form."** Send this to your client to get the answers you need to actually do the work.
+
+***
+
+# Project Brief & Discovery Form: [Client Name/Project Name]
+
+To ensure we build a modern website that meets your timeline and goals, please provide the following details. Your answers will help me create an accurate project plan, timeline, and quote.
+
+### 1. Project Overview & Goals
+*   **What is the primary purpose of the website?** (e.g., Lead generation, e-commerce, portfolio, informational/brochure, blog?)
+*   **What does "modern" look like to you?** (Please provide 2-3 links to websites you admire and tell me *why* you like them.)
+*   **Who is your target audience?** (Who are we trying to reach?)
+
+### 2. Scope & Functionality
+*   **What pages are absolutely required?** (e.g., Home, About, Services, Contact, Shop, Blog, etc.)
+*   **What "must-have" features do you need?** (e.g., Contact form, newsletter signup, social media feed, booking system, payment gateway, animation effects?)
+*   **Do you have existing assets?** (Do you have a logo, brand colors, and high-quality photography, or do we need to source stock images/create a basic brand style?)
+
+### 3. Timeline & Speed
+*   **What is your ideal launch date?**
+*   **Why is this deadline firm?** (e.g., An upcoming marketing campaign, a product launch, or an event?)
+*   *Note: "Quick" build times rely on quick feedback. Are you available for prompt reviews during the next [X] weeks?*
+
+### 4. Technical
+*   **Do you have a domain name (URL) and hosting already?**
+*   **Do you have a preference for the platform?** (e.g., WordPress, Webflow, Squarespace, Shopify?) If you aren't sure, I can recommend the best one based on your needs.
+
+### 5. Budget
+*   **What is your budget range for this project?** (Knowing this helps me suggest the best solution. For example, a $1,000 project requires a different approach than a $5,000 project.)
+
+***
+
+### Why this approach works:
+
+*   **It manages expectations:** By asking about the "why" behind the deadline, you identify if they are just in a rush or if they have a hard launch date.
+*   **It prevents "Scope Creep":** Once they sign off on this brief, you can refer back to it. If they ask for a database on a site that was only supposed to be a brochure, you can point to the brief and say, "We can add that, but it wasn't in the original scope."
+*   **It positions you as an expert:** You aren't just an order-taker; you are a consultant helping them define their business needs.
+
+**Pro-tip:** Send this as a Google Doc or a Typeform link. It looks much more professional than a copy-paste email.

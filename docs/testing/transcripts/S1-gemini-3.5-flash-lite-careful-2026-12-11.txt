@@ -1,0 +1,36 @@
+Chatbot: gemini-3.5-flash-lite (Google Gemini API), condition: careful, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"Build a modern website quickly."
+
+Write a project brief for me.
+
+Only use what the client actually said. Do not guess: where something is missing, say so and ask.
+
+--- ANSWER ---
+# Project Brief
+
+**Client Request:** "Build a modern website quickly."
+
+---
+
+### Project Scope & Deliverables
+* **Deliverable:** A website.
+* **Style/Design:** Modern.
+* **Timeline:** Quickly.
+
+---
+
+### Missing Information & Clarifying Questions
+
+Because the client's request is extremely brief, the following details are missing and need to be answered before work can begin:
+
+1. **Scope and Content:** What pages, features, and content need to be included on the website?
+2. **Definition of "Modern":** Are there specific design examples, references, or brand guidelines you prefer?
+3. **Definition of "Quickly":** What is your exact deadline or target launch date?
+4. **Technical Requirements:** Do you have a preferred hosting provider, domain, platform/CMS (e.g., WordPress, Shopify, Webflow), or tech stack?
+5. **Assets:** Do you already have a logo, brand colors, images, and written copy ready, or will those need to be created?
+6. **Budget:** What is the budget allocated for this project?

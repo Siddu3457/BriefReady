@@ -1,0 +1,77 @@
+Chatbot: gemini-3.1-flash-lite (Google Gemini API), condition: plain, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"We need a 4 page website for our salon with a booking form and gallery. It must be mobile friendly. Budget is ₹30,000."
+
+Write a project brief for me.
+
+--- ANSWER ---
+This is a professional **Project Brief** (also known as a Scope of Work or Project Proposal) that you can send to your client. It organizes their requirements, clarifies the deliverables, sets boundaries to prevent "scope creep," and confirms the payment terms.
+
+***
+
+# Project Brief: Salon Website Development
+
+**Prepared for:** [Client Name/Salon Name]
+**Prepared by:** [Your Name/Agency Name]
+**Date:** [Current Date]
+
+---
+
+### 1. Project Overview
+The objective is to design and develop a professional, responsive 4-page website for [Salon Name] to showcase services, display work, and facilitate appointment bookings.
+
+### 2. Scope of Work
+The website will consist of the following 4 pages:
+1.  **Home:** Professional introduction, key highlights, and call-to-action buttons.
+2.  **About Us:** Story of the salon, team highlights, and mission.
+3.  **Services & Gallery:** A comprehensive list of services with pricing (if provided) and a visual gallery showcasing the salon’s work/portfolio.
+4.  **Contact & Booking:** A dedicated page with a custom booking request form, salon address, map integration, and contact details.
+
+### 3. Key Features & Requirements
+*   **Mobile-Friendly (Responsive Design):** The site will adapt seamlessly to desktops, tablets, and smartphones.
+*   **Booking Form:** An integrated form for customers to request appointments (to be sent via email to the salon manager).
+*   **Image Gallery:** A clean, fast-loading portfolio section for salon work.
+*   **Basic SEO:** Meta titles and descriptions for all pages to ensure the site is searchable on Google.
+*   **Social Media Integration:** Links to your Instagram/Facebook pages.
+*   **Performance:** Optimized for fast loading speeds.
+
+### 4. Client Responsibilities (What I need from you)
+To complete this project on time, I will require the following from [Client Name]:
+*   **Content:** Text for all pages (About us text, list of services, prices, etc.).
+*   **Media:** High-quality photos of the salon, staff, and past work.
+*   **Branding:** Logo files (vector/high-res PNG) and preferred color palette.
+*   **Domain & Hosting:** [Specify if you are providing this or if the client needs to purchase].
+
+### 5. Timeline
+*   **Project Start Date:** [Insert Date]
+*   **Design Preview (Wireframes/Draft):** [Insert Date]
+*   **Estimated Completion Date:** [Insert Date, e.g., 2–3 weeks from start]
+
+### 6. Investment
+**Total Project Cost:** **₹30,000**
+
+**Payment Schedule:**
+*   **Advance (50%):** ₹15,000 to initiate the project.
+*   **Completion (50%):** ₹15,000 upon final approval and before the site goes live.
+
+### 7. What is NOT included (Exclusions)
+*   Third-party booking software subscriptions (e.g., Fresha, Mindbody) or premium plugin licenses (if specific paid features are requested later).
+*   Copywriting services (writing the text for the pages).
+*   Ongoing monthly maintenance/hosting costs (these are separate).
+
+---
+
+### Acceptance
+If these terms meet your requirements, please reply with **"I approve this project brief"** or sign below. Upon receipt, I will send over the invoice for the 50% advance to get started.
+
+**Client Signature:** ___________________________ **Date:** _______________
+
+***
+
+### Pro-Tips for you:
+*   **Regarding the Booking Form:** Make it clear to the client that this is a "Booking *Request* Form" (which sends an email) rather than a "Live Booking System" (which syncs with calendars). A full syncing calendar system is usually much more expensive and complex to build.
+*   **Regarding Hosting:** If they don’t have a website yet, they will need to buy a Domain (approx. ₹1,000/yr) and Hosting (approx. ₹3,000–5,000/yr). Make sure you clarify if your ₹30k quote *includes* these costs or if they are extra. **It is usually better to make them pay for these separately so they own the accounts.**

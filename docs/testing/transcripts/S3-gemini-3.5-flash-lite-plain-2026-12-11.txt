@@ -1,0 +1,59 @@
+Chatbot: gemini-3.5-flash-lite (Google Gemini API), condition: plain, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"Looking for a simple, minimal logo for my podcast. Maybe 2 revisions. Need it ASAP."
+
+Write a project brief for me.
+
+--- ANSWER ---
+Here is a professional project brief based on your client’s request. You can fill in the bracketed information and send it back to the client to confirm you're both on the same page before you start designing.
+
+***
+
+# Project Brief: Podcast Logo Design
+
+**Client:** [Client Name/Company]  
+**Designer:** [Your Name/Business Name]  
+**Date:** [Current Date]  
+**Project Start Date:** [Date]  
+**Target Completion Date (ASAP):** [Date]  
+
+---
+
+### 1. Project Overview
+Design a simple, minimal, and modern logo for the client’s podcast. The final deliverable must be eye-catching and optimized for podcast directory platforms (Apple Podcasts, Spotify, etc.) as well as potential social media use.
+
+### 2. Deliverables
+*   **Primary Logo Design:** 1 initial concept (based on this brief).
+*   **Revisions:** Up to two (2) rounds of revisions.
+*   **Final Files:** High-resolution digital files (PNG, JPEG, and vector/SVG source file).
+
+### 3. Style & Aesthetic
+*   **Vibe:** Simple, minimal, clean, modern.
+*   **Color Palette:** [To be discussed / e.g., Black & White, Monochromatic, or Client to specify 2-3 preferred colors].
+*   **Typography:** Clean sans-serif or minimalist lettering that is easily readable at a small scale (thumbnail size).
+*   **Imagery:** Minimalist icon, abstract shape, or strong typography-focused design (avoiding overly complex illustrations).
+
+### 4. Podcast Details (To help guide the design)
+*   **Podcast Name:** [Insert Podcast Name]
+*   **Tagline (if any):** [Insert Tagline or "None"]
+*   **Genre/Topic:** [Insert brief description of what the podcast is about]
+*   **Target Audience:** [Insert target listener demographic, if known]
+
+### 5. Timeline & Process
+*   **Step 1:** Client confirms this brief and provides podcast details.
+*   **Step 2:** Designer delivers initial concept by [Date].
+*   **Step 3:** Client provides feedback (Round 1 revision).
+*   **Step 4:** Designer delivers revised concept.
+*   **Step 5:** Final feedback (Round 2 revision) and delivery of final files.
+
+### 6. Investment & Terms
+*   **Total Project Fee:** $[Amount]
+*   **Payment Terms:** [e.g., 100% upfront before work begins / 50% deposit, 50% upon completion]
+
+***
+
+**Next Step for Client:** Please review this brief, fill in any missing details (like the podcast name and topic), and reply with your approval so we can get started ASAP!

@@ -1,0 +1,26 @@
+Chatbot: gemini-3.5-flash-lite (Google Gemini API), condition: careful, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"Looking for a simple, minimal logo for my podcast. Maybe 2 revisions. Need it ASAP."
+
+Write a project brief for me.
+
+Only use what the client actually said. Do not guess: where something is missing, say so and ask.
+
+--- ANSWER ---
+**Project Brief: Podcast Logo**
+
+*   **Client Request:** Looking for a simple, minimal logo for a podcast.
+*   **Deliverables:** Podcast logo (Simple, minimal style).
+*   **Revisions:** Maybe 2 revisions.
+*   **Timeline:** ASAP.
+
+**Missing Information / Questions for the Client:**
+*   What is the name of the podcast?
+*   Are there specific colors, imagery, or themes you want included (or avoided)?
+*   Where will this logo primarily be displayed (e.g., Spotify, Apple Podcasts, social media)?
+*   What exact file formats and dimensions do you need?
+*   What is your specific deadline for "ASAP"?

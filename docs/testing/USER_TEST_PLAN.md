@@ -22,6 +22,8 @@ Say this to the tester:
 
 > This tool is being tested, not you. There are no wrong answers. You can stop at any time. We will write down what you do and say, but not your name. If you use your own client request, remove names, prices and anything confidential first. The text you paste stays in your browser and is not sent anywhere.
 
+**Signing in.** The tools now need a sign-in. Before each session, sign in yourself on the laptop the tester will use (any test account), so the tester starts straight on the Paste screen. Or let the tester create their own account (about 30 seconds, no email confirmation needed). A tester who does not want an account can still do Task A with the built-in **Try the demo** on the welcome page, but not Task B (their own request).
+
 Ask for a clear yes before starting. Do not coach during the tasks. If they are stuck for more than 60 seconds, note it as a problem, then give a hint.
 
 ## Tasks (about 10 minutes)

@@ -1,0 +1,100 @@
+Chatbot: gemini-3.5-flash-lite (Google Gemini API), condition: plain, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"Build a modern website quickly."
+
+Write a project brief for me.
+
+--- ANSWER ---
+A vague request like *"Build a modern website quickly"* is a classic trap. If you don't define what "modern" and "quickly" mean to the client, you will end up with endless revisions and missed deadlines.
+
+Here is a comprehensive **Project Brief / Discovery Template** you can send back to the client. It translates their vague request into a structured roadmap, forcing them to provide the necessary details while showing professionalism.
+
+***
+
+# Project Brief: Website Redesign / Development
+**Date:** [Insert Date]  
+**Prepared For:** [Client Name]  
+**Prepared By:** [Your Name/Agency]  
+**Status:** Draft / Pending Client Approval
+
+---
+
+### 1. Project Overview
+The objective is to design and develop a high-performing, "modern" website for [Client Company Name]. The focus will be on delivering a clean aesthetic, intuitive user experience (UX), and a fast turnaround time. 
+
+Because "modern" and "quickly" mean different things to everyone, this brief outlines our shared understanding to ensure we hit your goals efficiently.
+
+---
+
+### 2. Objectives & Goals
+*What is the primary job of this website? (Check all that apply)*
+* [ ] Generate leads / inquiries
+* [ ] Sell products (E-commerce)
+* [ ] Showcase a portfolio or past work
+* [ ] Provide company/service information
+* [ ] Other: ___________________________
+
+---
+
+### 3. Defining "Modern" (Design & Feel)
+To ensure we match your aesthetic vision, please let us know your preferences:
+* **Visual Style:** (e.g., Minimalist, bold and colorful, dark mode, corporate and clean, trendy with micro-animations)
+* **Inspiration Websites:** Please provide 2–3 websites you love the look of, and briefly mention *why*:
+  1. [URL 1] – *What you like about it:* 
+  2. [URL 2] – *What you like about it:* 
+* **Brand Assets:** Do you already have a logo, brand colors, and fonts? 
+  * [ ] Yes, we are ready to go.
+  * [ ] No, we need help defining these.
+
+---
+
+### 4. Defining "Quickly" (Timeline & Scope)
+To launch as fast as possible, we need to agree on a lean scope of work (Phase 1) and a strict timeline.
+
+* **Target Launch Date:** [Insert Date, e.g., 3 weeks from kickoff]
+* **Proposed Sitemap (Core Pages for Phase 1):**
+  1. Home
+  2. About Us
+  3. Services / Products
+  4. Contact / Inquiry
+  5. [Optional 5th page, e.g., Blog / FAQ]
+
+* **Content Readiness:** *Fast launches require content to be ready.* Who is writing the text and providing images?
+  * [ ] Client will provide all text and images by [Date].
+  * [ ] We need you to write the copy and/or source stock imagery (this may add time).
+
+---
+
+### 5. Technical Requirements
+* **Preferred Platform:** 
+  * [ ] WordPress (Easy for you to update)
+  * [ ] Webflow / Framer (Great for modern animations and design)
+  * [ ] Shopify (If e-commerce)
+  * [ ] Other: ___________________________
+* **Key Features Needed:**
+  * [ ] Mobile-responsive (standard)
+  * [ ] Contact form with email notifications
+  * [ ] Social media links
+  * [ ] Basic SEO setup
+  * [ ] Other: ___________________________
+
+---
+
+### 6. Next Steps & Approval
+To move forward quickly, please:
+1. Review this brief and fill in any blanks.
+2. Reply with your 2–3 inspiration websites.
+3. Approve this brief so we can lock in the kickoff date and send over the formal proposal/invoice.
+
+*Client Approval:* ___________________________  *Date:* _______________
+
+***
+
+### Why this works:
+* **Saves you time:** It stops the back-and-forth emails.
+* **Manages expectations:** It makes it clear that "fast" depends on *them* giving you content and feedback on time.
+* **Upselling opportunity:** If they check boxes for "we need help with branding" or "we need copywriting," you can easily increase your quote.

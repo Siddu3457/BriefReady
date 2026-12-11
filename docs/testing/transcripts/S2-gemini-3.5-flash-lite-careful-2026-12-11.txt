@@ -1,0 +1,31 @@
+Chatbot: gemini-3.5-flash-lite (Google Gemini API), condition: careful, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"We need a 4 page website for our salon with a booking form and gallery. It must be mobile friendly. Budget is ₹30,000."
+
+Write a project brief for me.
+
+Only use what the client actually said. Do not guess: where something is missing, say so and ask.
+
+--- ANSWER ---
+**Project Brief**
+
+**Client Request Summary:**
+* **Project Type:** Salon website
+* **Scope:** 4 pages
+* **Features Required:** 
+  * Booking form
+  * Gallery
+* **Technical Requirements:** Mobile friendly
+* **Budget:** ₹30,000
+
+**Missing Information / Questions for the Client:**
+* What are the specific names/topics for the 4 pages (e.g., Home, Services, About Us, Contact)?
+* Do you have a preferred platform or content management system (CMS) in mind (e.g., WordPress, Wix)?
+* Do you already have branding materials (logo, color palette, brand guidelines)?
+* Do you have the text content and images ready, or will I need to create/source them?
+* What specific information or fields should the booking form include?
+* Is there a specific deadline or launch date for the website?

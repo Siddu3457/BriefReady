@@ -1,0 +1,69 @@
+Chatbot: gemini-3.5-flash-lite (Google Gemini API), condition: plain, date: 2026-12-11
+New conversation, no follow-up, no system prompt.
+
+--- PROMPT ---
+A client sent me this request:
+
+"We need a 4 page website for our salon with a booking form and gallery. It must be mobile friendly. Budget is ₹30,000."
+
+Write a project brief for me.
+
+--- ANSWER ---
+Here is a professional project brief based on your client's request. You can use this to align with your client, keep your development on track, and use it as a Statement of Work (SOW) before starting.
+
+***
+
+# Project Brief: [Salon Name] Website
+
+**Project Name:** 4-Page Salon Website Development  
+**Client:** [Client Name/Company]  
+**Date:** [Current Date]  
+**Prepared By:** [Your Name/Agency Name]  
+**Budget:** ₹30,000  
+
+---
+
+### 1. Project Overview
+The objective of this project is to design and develop a modern, user-friendly, and responsive 4-page website for [Salon Name]. The website will elevate their online presence, showcase their work via a photo gallery, and allow clients to easily book appointments online.
+
+### 2. Scope of Work (Pages Included)
+The website will consist of the following 4 pages:
+1. **Home:** Introduction to the salon, featured services, highlights, and a strong Call-to-Action (CTA) for bookings.
+2. **Services & Pricing:** A comprehensive list of salon treatments, packages, and pricing details.
+3. **Gallery:** A visual showcase of the salon’s interior, hairstyles, nail art, and makeup work.
+4. **Contact & Booking:** Location details, working hours, Google Maps integration, and an interactive booking/inquiry form.
+
+### 3. Key Features & Functionality
+* **Mobile-Friendly (Responsive) Design:** Fully optimized to look and function perfectly on smartphones, tablets, and desktops.
+* **Booking Form:** A user-friendly form allowing customers to request appointments (with fields for name, phone, service, date, and time).
+* **Photo Gallery:** An organized, visually appealing grid layout to showcase salon work.
+* **Social Media Integration:** Links to Instagram, Facebook, and WhatsApp chat widget (if required).
+* **Basic SEO Setup:** On-page SEO (meta titles, descriptions, and alt tags) to help local search visibility.
+
+### 4. Deliverables & Timeline
+* **Design Phase:** Wireframes/Layout mockups for client approval.
+* **Development Phase:** Building the site on [WordPress / Wix / Shopify / Custom HTML - choose your platform].
+* **Testing & Launch:** Cross-browser testing, mobile responsiveness check, and final deployment on the client's domain/hosting.
+
+*(Optional: Add an estimated timeline, e.g., 2–3 weeks from the receipt of content).*
+
+### 5. Budget & Payment Terms
+* **Total Budget:** ₹30,000 (INR)
+* **Payment Milestone Structure (Suggested):**
+  * **Advance (50%):** ₹15,000 to commence the project.
+  * **Final Payment (50%):** ₹15,000 upon successful completion and launch of the website.
+
+### 6. Client Responsibilities (What you need from them)
+To keep the project on schedule, the client will need to provide:
+* Salon logo and brand guidelines (if any).
+* High-resolution images of the salon, staff, and work (for the gallery).
+* Exact service menu and pricing.
+* Domain name and web hosting access (or budget to purchase them).
+
+---
+
+### Next Steps:
+If this brief aligns with your requirements, please sign and approve this document so we can begin the project. 
+
+**Client Signature:** ___________________________  
+**Date:** ___________________
