@@ -34,16 +34,21 @@ export const IconUsers = (p: P) => <Svg {...p}><circle cx="9" cy="8" r="3.5" /><
 // Provider marks: generic shapes drawn for this app (not the providers' logos), each on a small navy tile.
 export function ProviderIcon({ provider, className = 'size-8' }: { provider: string; className?: string }) {
   const shape = provider === 'gemini'
-    ? <path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z" className="fill-gold" />
+    ? <path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z" className="fill-accent" />
     : provider === 'groq'
-      ? <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" className="fill-gold" />
-      : <><circle cx="6" cy="18" r="2" className="fill-gold" /><circle cx="18" cy="6" r="2" className="fill-gold" /><circle cx="18" cy="18" r="2" className="fill-gold" /><path d="M6 16V9a3 3 0 0 1 3-3h7M8 18h8" fill="none" strokeWidth="1.8" strokeLinecap="round" className="stroke-on-primary" /></>
+      ? <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" className="fill-accent" />
+      : <><circle cx="6" cy="18" r="2" className="fill-accent" /><circle cx="18" cy="6" r="2" className="fill-accent" /><circle cx="18" cy="18" r="2" className="fill-accent" /><path d="M6 16V9a3 3 0 0 1 3-3h7M8 18h8" fill="none" strokeWidth="1.8" strokeLinecap="round" className="stroke-on-primary" /></>
   return (
-    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-[4px] bg-primary ${className}`}>
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-[16px] bg-primary ${className}`}>
       <svg viewBox="0 0 24 24" className="size-[62%]">{shape}</svg>
     </span>
   )
 }
+export const IconDoc = (p: P) => <Svg {...p}><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></Svg>
+export const IconChat = (p: P) => <Svg {...p}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" /><path d="M10 9.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2M12 15.5h.01" /></Svg>
+export const IconRefresh = (p: P) => <Svg {...p}><path d="M20 11A8 8 0 0 0 5.3 7M4 13a8 8 0 0 0 14.7 4" /><path d="M4 4v4h4M20 20v-4h-4" /></Svg>
+export const IconInfo = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>
+export const IconSend = (p: P) => <Svg {...p}><path d="M12 19V5M6 11l6-6 6 6" /></Svg>
 export const IconMenu = (p: P) => <Svg {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Svg>
 export const IconChevronDown = (p: P) => <Svg {...p}><path d="m6 9 6 6 6-6" /></Svg>
 export const IconTick = (p: P) => <Svg {...p}><path d="m5 12 5 5 9-10" /></Svg>
@@ -58,12 +63,12 @@ export const IconGoogle = ({ className = 'size-5' }: P) => (
   </svg>
 )
 
-// The BriefReady mark: a document on a navy square with a gold rule. Same drawing as public/favicon.svg.
+// The BriefReady mark: a document on a navy square with a accent rule. Same drawing as public/favicon.svg.
 export const Logo = ({ className = 'size-8' }: P) => (
   <svg aria-hidden="true" focusable="false" viewBox="0 0 64 64" className={className}>
     <rect width="64" height="64" rx="4" className="fill-primary" />
     <path d="M22 14h14l8 8v28H22z" fill="none" strokeWidth="2.5" strokeLinejoin="round" className="stroke-on-primary" />
     <path d="M36 14v8h8" fill="none" strokeWidth="2.5" strokeLinejoin="round" className="stroke-on-primary" />
-    <path d="M27 40h12" strokeWidth="2.5" strokeLinecap="round" className="stroke-gold" />
+    <path d="M27 40h12" strokeWidth="2.5" strokeLinecap="round" className="stroke-accent" />
   </svg>
 )

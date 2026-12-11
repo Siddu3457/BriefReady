@@ -7,12 +7,12 @@ export default function HowItWorks() {
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <>
-      <button type="button" className="link text-[14px] font-normal" onClick={() => dialog.current?.showModal()}>Method and accuracy</button>
-      <dialog ref={dialog} aria-labelledby="method-title" className="m-auto max-h-[88vh] w-[min(760px,calc(100%-2rem))] overflow-y-auto rounded-[4px] border border-line bg-surface p-6 text-ink sm:p-8"
+      <button type="button" className="cursor-pointer text-[15px] text-ink hover:underline hover:underline-offset-4" onClick={() => dialog.current?.showModal()}>Method and accuracy</button>
+      <dialog ref={dialog} aria-labelledby="method-title" className="m-auto max-h-[88vh] w-[min(760px,calc(100%-2rem))] overflow-y-auto rounded-[16px] border border-line bg-surface p-6 text-ink sm:p-8"
         onClick={e => { if (e.target === dialog.current) dialog.current?.close() }}>
         <div className="flex items-start justify-between gap-4">
           <h2 id="method-title" className="text-[36px]">Method and accuracy</h2>
-          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="grid size-11 cursor-pointer place-items-center rounded-[2px] text-muted hover:text-heading"><IconX /></button>
+          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="grid size-11 cursor-pointer place-items-center rounded-[10px] text-muted hover:text-heading"><IconX /></button>
         </div>
         <ol className="mt-4 list-decimal space-y-2 pl-5 text-[16px]">
           <li><b>Paste</b> the client’s message.</li>

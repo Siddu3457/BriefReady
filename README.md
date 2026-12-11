@@ -19,13 +19,13 @@ Requests like "Build a modern website quickly." leave out the pages, features, c
 
 ## How it works
 
-1. **Paste.** The landing page (`#/`) explains the product. **Start a brief** opens the tool (`#/app`), and **See an example** checks a sample straight away. Paste a request (up to 3,000 characters), use **Paste from clipboard**, or pick a sample from the quiet links. Then press **Check this request →**, or Ctrl/⌘ + Enter. After a paste, focus moves to that button so Enter submits.
+1. **Paste.** The home page (`#/`) is the tool. A calm greeting, “Hello, what’s the client asking for?”, sits above one floating box. Paste a message (up to 3,000 characters), use **Paste from clipboard**, or pick a sample. Then press **Check this request →**, or Ctrl/⌘ + Enter. After a paste, focus moves to that button so Enter submits.
 2. **Review.** The screen opens with one sentence, such as “8 of 13 decisions are still open.”, then three summary figures. Below them, the findings are grouped as Confirmed, Unclear and Missing, each with its quoted proof. A slim bar across the top shows progress, and opens to show the client’s message. In the message, Confirmed phrases have a thin gold underline and Unclear phrases a thin dotted slate underline. They are tinted only on hover or focus. Each phrase has a small reference number that jumps to its finding. Click a “↳ quote” to open the message and outline that phrase.
 3. **Brief.** Fields are grouped, Confirmed first and then Needs confirming and Not yet stated, in two columns on desktop and one on mobile. Quiet text labels replace coloured badges. An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy it as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. When signed in, **Save to my account** stores it. Anything you type yourself is marked **Added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
 4. **Ask.** Up to 8 questions, ranked by how much each answer changes scope, cost and timeline. Questions quote the client's vague wording ("You said “quickly”. What is the delivery date, and is it fixed?"). Edit or untick questions, choose Email or Chat format, then copy the message, download Markdown or print.
 5. **Update.** Paste the client's reply. Open items that it answers are filled in with quotes from the reply. A before/after card shows each change, with the old and new label and quote, and how far the completeness count moved. When every key decision is confirmed, a short celebration plays (not with reduced motion).
 
-A slim numbered step indicator (1 Paste → 2 Review → 3 Brief → 4 Ask → 5 Update) shows where you are, and you can click any step you have visited. A sticky bar at the bottom always offers **← Back** and the next outcome, for example **Build my brief →**. The accuracy report lives under **Method and accuracy** in the footer.
+A left sidebar lists the five steps (1 Paste → 2 Review → 3 Brief → 4 Ask → 5 Update) and shows where you are. You can click any step you have visited. On phones it becomes a menu, and a slim step bar appears above each result. A sticky bar at the bottom always offers **← Back** and the next outcome, for example **Build my brief →**. The accuracy report lives under **Method and accuracy** in the sidebar, and the explainer page under **How it works** (`#/about`).
 
 If the tool missed something, select the words in the original message and confirm them against a decision. The item becomes Confirmed with your own quote.
 
@@ -36,6 +36,10 @@ If the tool missed something, select the words in the original message and confi
 | 1 | Verified-evidence engine | Every finding must pass two checks: the quoted phrase exists in the request, and a rule supports the label. A hand-labelled answer key measures accuracy. | 34 labelled requests, `npm test`, live panel in the app (see [Accuracy](#accuracy)). |
 | 2 | Client-reply loop | A pasted reply resolves open items with quotes from the reply. Confirmed items are never downgraded. A change log lists every change. | `src/engine/replyLoop.ts`, tests in `engine.test.ts`, example reply in the app. |
 | 3 | Ranked, channel-ready questions | Each decision has a 0–3 effect on scope, cost and timeline. Unclear items rank above the same item when Missing. Output formatted for email or chat. | `src/engine/questions.ts`, 18 tests (ranking, quoting, formats, export). User test target (4 of 5 testers would send them with minor edits) is **not yet measured**. |
+
+## Design
+
+The interface follows the calm, centred “ask anything” style of the Dribbble shot [Agentic - AI experience](https://dribbble.com/shots/27385153-Agentic-AI-experience) by Azmir Sheikh: a light grey frame, a white sidebar, a two-tone greeting and a floating input card. It is used as inspiration for layout and mood only. The text, icons, illustration and code are our own, and the font is the free Outfit family. The palette is light grey, white, near-black and one indigo accent, with a matching dark theme.
 
 ## Accuracy
 
@@ -62,8 +66,8 @@ Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same 
 index.html ─ src/main.tsx ─ src/App.tsx            shell: top bar, hash routes, footer, theme
                               ├─ Workspace.tsx      the five steps (home = Paste)
                               ├─ pages/             Landing.tsx (hero, how it works, what you get, privacy), AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs)
-                              ├─ components/        Arrow (arrows, guide, idle pulse), Wayfinding (stepper, next bar),
-                              │                     TopBar (nav + mobile menu), HeroArt (original SVG), HowItWorks (method dialog + AccuracyPanel), Meter, Confetti, PrintBrief, Icons
+                              ├─ components/        Arrow (arrows, idle pulse), Wayfinding (step bar, next bar), Sidebar (steps, tools, account),
+                              │                     HeroArt (original SVG), HowItWorks (method dialog + AccuracyPanel), Meter, Confetti, PrintBrief, Icons
                               ├─ lib/               router (hash), auth + supabase (optional, lazy-loaded), briefs (CRUD),
                               │                     snapshot (save/open a brief), toast, validate
                               └─ engine/ (pure TypeScript, no DOM)
@@ -166,7 +170,7 @@ BriefReady works fully as a guest. Accounts only add saving. Sign-in uses [Supab
 
 **What is sent where:** the auth service only ever receives an email address and password, or a Google sign-in. Pasted client text is never sent to it. A brief goes to the `briefs` table only when a signed-in user presses **Save**, and the original message goes too only if they tick that box.
 
-**Routes** (hash-based): `#/` landing page, `#/app` the tool, `#/login`, `#/signup`, `#/forgot-password`, `#/reset-password`, `#/check-email`, `#/account`.
+**Routes** (hash-based): `#/` the tool, `#/about` how it works, `#/settings` AI models, `#/login`, `#/signup`, `#/forgot-password`, `#/reset-password`, `#/check-email`, `#/account`. `#/app` still works and opens the tool.
 
 **Without the two variables**, the Supabase library is not even included in the build. The app makes no server calls, and the sign-in screens say “Accounts are not set up yet”.
 
@@ -187,7 +191,7 @@ BriefReady works fully as a guest. Accounts only add saving. Sign-in uses [Supab
 
 ## Accessibility
 
-Target WCAG 2.2 AA. axe-core found no serious or critical issues on Home, all four result steps, Sign in, Sign up, Forgot password, Reset, Check email and Account, in light and dark mode. Status is always shown as colour plus icon plus word. All arrows are decorative (`aria-hidden`). Reduced motion turns off every animation: the arrow slide and pulse, the guide drawing and the confetti. Layout was checked at 375 and 1280px. The redesign uses navy, ivory and gold. Gold (2.5:1 on ivory) is used only for lines and borders, never text, and small secondary text uses #666666 (5.3:1). Lighthouse has not been run yet. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what was checked, how to repeat it and what was **not** tested (no real screen-reader or assistive-technology user testing yet).
+Target WCAG 2.2 AA. axe-core found no serious or critical issues on Paste, all four result steps, Settings, How it works, Sign in, Sign up, Forgot password, Reset, Check email and Account, in light and dark mode. Status is always shown as colour plus icon plus word. All arrows are decorative (`aria-hidden`). Reduced motion turns off every animation: the arrow slide and pulse, the guide drawing and the confetti. Layout was checked at 375 and 1280px. The redesign uses navy, ivory and gold. Gold (2.5:1 on ivory) is used only for lines and borders, never text, and small secondary text uses #666666 (5.3:1). Lighthouse has not been run yet. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what was checked, how to repeat it and what was **not** tested (no real screen-reader or assistive-technology user testing yet).
 
 ## Responsible design
 
@@ -209,7 +213,7 @@ Target WCAG 2.2 AA. axe-core found no serious or critical issues on Home, all fo
 | Vitest 5 | Tests | MIT |
 | axe-core 4.14 (dev only) | Accessibility audit | MPL-2.0 |
 | tsx (dev only) | Runs `scripts/report.ts` | MIT |
-| Inter and Cormorant Garamond (via @fontsource, bundled) | Typefaces (body, headings) | SIL OFL |
+| Inter and Outfit (via @fontsource, bundled) | Typefaces (body, headings) | SIL OFL |
 | @supabase/supabase-js 2 | Optional accounts and saved briefs (loaded only when configured) | MIT |
 
 **AI used by the product:** optional free models from Google Gemini, Groq and OpenRouter, server-side, and run only when the user presses an AI button; see [AI assist](#ai-assist-optional-free-models). The other external service is Supabase, for users who choose to sign in. All analysis is rule-based code in `src/engine` and `src/data`.

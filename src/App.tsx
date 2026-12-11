@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Workspace from './Workspace'
 import Landing from './pages/Landing'
-import { Logo } from './components/Icons'
-import TopBar, { goToSection } from './components/TopBar'
-import HowItWorks from './components/HowItWorks'
+import Sidebar from './components/Sidebar'
 import Account from './pages/Account'
 import AiSettings from './pages/AiSettings'
 import { CheckEmailPage, ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages'
+import { IconMenu, IconX, Logo } from './components/Icons'
 import { AuthProvider } from './lib/auth'
 import { useRoute } from './lib/router'
 import { ToastProvider } from './lib/toast'
@@ -22,6 +21,9 @@ function initialDark(): boolean {
 function Shell() {
   const route = useRoute()
   const [dark, setDark] = useState(initialDark)
+  const [drawer, setDrawer] = useState(false)
+  const menuBtn = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -39,6 +41,11 @@ function Shell() {
     try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light') } catch { /* storage blocked: still works for this visit */ }
   }
 
+  // Mobile drawer: focus moves in, Escape closes and focus returns to the menu button.
+  useEffect(() => { setDrawer(false) }, [route.path])
+  useEffect(() => { if (drawer) drawerRef.current?.querySelector<HTMLElement>('button:not(:disabled), a')?.focus() }, [drawer])
+  const closeDrawer = () => { setDrawer(false); menuBtn.current?.focus() }
+
   const page = route.path === '/login' ? <LoginPage />
     : route.path === '/signup' ? <SignupPage />
     : route.path === '/forgot-password' ? <ForgotPage />
@@ -47,29 +54,46 @@ function Shell() {
     : route.path === '/account' ? <Account />
     : route.path === '/settings' ? <AiSettings />
     : null
-  const inApp = route.path === '/app'
-  const home = !page && !inApp
+  const about = route.path === '/about'
+  const inApp = !page && !about
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="min-h-screen bg-canvas text-ink lg:p-4">
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
-        className="sr-only z-50 rounded-[2px] bg-primary px-4 py-2 font-semibold text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
-      <TopBar dark={dark} onTheme={toggleTheme} path={route.path} />
-      <main id="main" tabIndex={-1} className="flex-1 outline-none">
-        {/* The workspace stays mounted while other screens show, so a brief survives a trip to Sign in */}
-        <Landing active={home} />
-        <Workspace active={inApp} />
-        {page}
-      </main>
-      <footer className={`border-t border-line print:hidden ${inApp ? 'pb-24' : ''}`}>
-        <div className="wrap flex flex-wrap items-center justify-between gap-6 py-10 text-[14px] text-muted">
-          <span className="flex items-center gap-3"><Logo className="size-6" /><span>BriefReady · A draft for your review, not a contract.</span></span>
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-6">
-            <button type="button" className="link text-[14px] font-normal" onClick={() => goToSection('privacy')}>Privacy</button>
-            <HowItWorks />
-          </nav>
+        className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
+
+      <div className="mx-auto flex min-h-screen max-w-[1480px] bg-surface lg:min-h-[calc(100vh-2rem)] lg:rounded-[28px] lg:border lg:border-line">
+        {/* Desktop sidebar */}
+        <aside aria-label="Sidebar" className="hidden w-[272px] shrink-0 border-r border-line bg-side print:hidden lg:block lg:rounded-l-[28px]">
+          <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+            <Sidebar dark={dark} onTheme={toggleTheme} path={route.path} onNavigate={() => {}} />
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Mobile top bar */}
+          <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-surface px-4 print:hidden lg:hidden">
+            <a href="#/" className="flex items-center gap-2.5"><Logo className="size-8" /><span className="serif text-[20px] font-medium leading-none">BriefReady</span></a>
+            <button ref={menuBtn} type="button" aria-label="Open menu" aria-expanded={drawer} aria-controls="mobile-drawer" onClick={() => setDrawer(true)}
+              className="grid size-11 cursor-pointer place-items-center rounded-full text-heading"><IconMenu className="size-6" /></button>
+          </header>
+
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+            {/* The workspace stays mounted while other screens show, so a brief survives a trip to Settings or Sign in */}
+            <Workspace active={inApp} />
+            <Landing active={about} />
+            {page}
+          </main>
         </div>
-      </footer>
+      </div>
+
+      {drawer && <div className="fixed inset-0 z-50 lg:hidden print:hidden" onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); closeDrawer() } }}>
+        <button type="button" aria-label="Close menu" className="absolute inset-0 cursor-default bg-black/40" onClick={closeDrawer} />
+        <div ref={drawerRef} id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[300px] max-w-[88vw] flex-col overflow-y-auto bg-side">
+          <button type="button" aria-label="Close menu" onClick={closeDrawer} className="absolute right-2 top-2 z-10 grid size-11 cursor-pointer place-items-center rounded-full text-muted hover:text-heading"><IconX className="size-5" /></button>
+          <Sidebar dark={dark} onTheme={toggleTheme} path={route.path} onNavigate={() => setDrawer(false)} />
+        </div>
+      </div>}
     </div>
   )
 }

@@ -1,38 +1,23 @@
-// An original line drawing of a classical facade, made for BriefReady (no third-party image, no licence needed).
-// Inline SVG: about 3 KB, self-hosted, sharp at any size, and it follows the light and dark theme.
-const COLS = [0, 1, 2, 3, 4, 5].map(i => 122 + i * 46)
-
+// An original illustration made for BriefReady: a soft client message with two highlighted phrases and a spark.
+// Inline SVG (no image file), so it is sharp at any size and follows the light and dark theme.
 export default function HeroArt({ className = '' }: { className?: string }) {
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 480 540" className={className} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {/* Survey grid */}
-      <g className="stroke-line" strokeWidth="1">
-        {[60, 140, 220, 300, 380, 460].map(y => <path key={y} d={`M20 ${y}H460`} />)}
-        {[40, 120, 200, 280, 360, 440].map(x => <path key={x} d={`M${x} 20V520`} />)}
-      </g>
-      {/* Arch behind the portico */}
-      <path d="M70 500V230a170 170 0 0 1 340 0v270" className="stroke-line" strokeWidth="1.5" />
-      <path d="M92 500V236a148 148 0 0 1 296 0v264" className="stroke-gold" strokeWidth="1" opacity=".7" />
-      {/* Pediment and oculus */}
-      <path d="M104 196 240 124l136 72z" className="stroke-heading" strokeWidth="1.5" />
-      <path d="M134 188 240 136l106 52" className="stroke-gold" strokeWidth="1" />
-      <circle cx="240" cy="168" r="11" className="stroke-heading" strokeWidth="1.25" />
-      {/* Entablature */}
-      <path d="M104 196h272v26H104zM104 208h272" className="stroke-heading" strokeWidth="1.25" />
-      {/* Columns with capitals, bases and fluting */}
-      <g className="stroke-heading" strokeWidth="1.25">
-        {COLS.map(x => (
-          <g key={x}>
-            <path d={`M${x - 12} 222h24v8h-24zM${x - 9} 230h18v196h-18zM${x - 12} 426h24v8h-24z`} />
-            <path d={`M${x - 3} 236v184M${x + 3} 236v184`} strokeWidth=".75" opacity=".55" />
-          </g>
-        ))}
-      </g>
-      {/* Steps */}
-      <path d="M92 434h296v14H92zM80 448h320v14H80zM68 462h344v14H68z" className="stroke-heading" strokeWidth="1.25" />
-      {/* Ground line and a gold measure, like an architect's scale bar */}
-      <path d="M30 476h420" className="stroke-heading" strokeWidth="1" />
-      <path d="M300 506h120M300 500v12M330 502v8M360 500v12M390 502v8M420 500v12" className="stroke-gold" strokeWidth="1.25" />
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 200 200" className={className} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cx="100" cy="176" rx="62" ry="9" className="fill-line" opacity=".7" />
+      {/* Back sheet */}
+      <rect x="52" y="30" width="96" height="128" rx="16" className="fill-raised stroke-line" strokeWidth="1.5" transform="rotate(-6 100 94)" />
+      {/* Front sheet */}
+      <rect x="48" y="26" width="104" height="136" rx="18" className="fill-surface stroke-line" strokeWidth="1.5" />
+      {/* Lines of a message, two highlighted */}
+      <path d="M66 56h44M66 74h68M66 92h30M66 110h58M66 128h40" className="stroke-line" strokeWidth="6" />
+      <path d="M100 74h34" className="stroke-accent" strokeWidth="6" opacity=".9" />
+      <path d="M66 110h34" className="stroke-slate" strokeWidth="6" strokeDasharray="1 9" />
+      {/* Tick badge */}
+      <circle cx="140" cy="140" r="17" className="fill-primary" />
+      <path d="m132 140 6 6 11-12" className="stroke-on-primary" strokeWidth="3.4" />
+      {/* Spark */}
+      <path d="M160 36c.9 6.4 4.6 10.1 11 11-6.4.9-10.1 4.6-11 11-.9-6.4-4.6-10.1-11-11 6.4-.9 10.1-4.6 11-11z" className="fill-accent" />
+      <path d="M40 150c.5 3.2 2.3 5 5.5 5.5-3.2.5-5 2.3-5.5 5.5-.5-3.2-2.3-5-5.5-5.5 3.2-.5 5-2.3 5.5-5.5z" className="fill-accent" opacity=".7" />
     </svg>
   )
 }

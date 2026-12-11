@@ -8,7 +8,9 @@ import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
 import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
-import { Arrow, ArrowButton, GuideArrow, useIdle } from './components/Arrow'
+import { Arrow, ArrowButton, useIdle } from './components/Arrow'
+import HeroArt from './components/HeroArt'
+import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
 import { IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
@@ -28,7 +30,7 @@ const LIMIT = 3000
 
 // Status is never colour alone: each has its own icon shape and its word.
 export const STATUS: Record<Label, { word: string; Icon: (p: { className?: string }) => JSX.Element; tone: string; group: string; help: string }> = {
-  confirmed: { word: 'Confirmed', Icon: IconConfirmed, tone: 'text-gold', group: 'Confirmed by the client', help: 'Stated clearly, in the client’s words' },
+  confirmed: { word: 'Confirmed', Icon: IconConfirmed, tone: 'text-accent', group: 'Confirmed by the client', help: 'Stated clearly, in the client’s words' },
   unclear: { word: 'Unclear', Icon: IconUnclear, tone: 'text-slate', group: 'Needs confirming', help: 'Mentioned, but too vague to build from' },
   missing: { word: 'Missing', Icon: IconMissing, tone: 'text-muted', group: 'Not yet stated', help: 'Never mentioned. Needs your answer' },
 }
@@ -115,6 +117,8 @@ export default function Workspace({ active }: { active: boolean }) {
   const lastCount = useRef(0)
   const idle = useIdle(3000)
   const hasResult = found.length > 0
+  const goRef = useRef<(i: number) => void>(() => {})
+  const stableGo = useRef((i: number) => goRef.current(i)).current
 
   // Each step replaces the content on screen, so move focus to its heading; keyboard and screen-reader users land on the new step.
   useEffect(() => { if (first.current) { first.current = false; return } heading.current?.focus() }, [step])
@@ -199,6 +203,8 @@ export default function Workspace({ active }: { active: boolean }) {
     go(1)
   }
   const run = () => check(input)
+  goRef.current = go
+  useEffect(() => { publishNav({ step, reached, has: hasResult, go: stableGo }) }, [step, reached, hasResult, stableGo])
   function hideGuide() { if (guide) { setGuide(false); try { localStorage.setItem(GUIDE_KEY, '1') } catch { /* ignore */ } } }
   function onType(v: string) { setInput(v); if (v.trim()) hideGuide(); if (!v.trim()) setJustPasted(false); if (note) setNote('') }
   // After a real paste, offer "Check now" and move focus to the main button so Enter submits.
@@ -281,48 +287,39 @@ export default function Workspace({ active }: { active: boolean }) {
     </div>
   )
 
-  // ---------- Paste ----------
+  // ---------- Paste: a calm, centred prompt ----------
   if (step === 0) return (
     <div hidden={!active} className={idle ? 'idle' : ''}>
-      <div className="wrap pt-6 pb-40 sm:pb-24">
-        <Stepper names={STEPS} step={0} reached={reached} onGo={go} />
-        <section className="narrow !px-0 pt-12 sm:pt-16">
-          {pageTitle('Paste the client’s message')}
-          <div className="relative mt-10">
-            {guide && <>
-              <GuideArrow label="1. Paste" className="absolute right-full top-[-20px] mr-2 hidden xl:flex" />
-              <GuideArrow label="2. Check" flip className="absolute left-full bottom-[-96px] ml-2 hidden xl:flex" />
-            </>}
-            <label htmlFor="request" className="sr-only">Client’s message</label>
-            <textarea id="request" ref={box} autoFocus={active} rows={9} maxLength={LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
-              className="field block min-h-[240px] resize-y !p-5 text-[17px] leading-[1.7]"
-              placeholder="Paste the client’s message here…"
-              value={input} onChange={e => onType(e.target.value)} onPaste={e => afterPaste(e.clipboardData.getData('text'))}
-              onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); run() } }} />
-            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] text-muted">
-              {typeof navigator.clipboard?.readText === 'function' &&
-                <button type="button" onClick={pasteClipboard} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-heading underline decoration-gold underline-offset-4 hover:decoration-2"><IconPaste className="size-4" />Paste from clipboard</button>}
-              {justPasted && input.trim() && <button type="button" onClick={run} className="group inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-medium text-heading">Check now<Arrow /></button>}
-              <span className="hidden md:inline">{SHORTCUT} to check</span>
-              <span id="request-count" className="ml-auto tabular-nums">{input.length.toLocaleString()} / 3,000</span>
-            </div>
-          </div>
+      <section aria-labelledby="step-title" className="mx-auto flex w-full max-w-[820px] flex-col items-center px-4 pb-16 pt-8 sm:px-8 sm:pt-14">
+        <HeroArt className="size-32 sm:size-40" />
+        <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
+          <span className="text-muted">Hello, what’s the client</span> asking for?
+        </h1>
 
-          <div className="mt-8 flex flex-wrap items-start justify-between gap-6 border-t border-line pt-6">
-            <div className="text-[15px]">
-              <p className="text-muted">Or try a sample:</p>
-              <ul className="mt-1 flex flex-wrap gap-x-5">
-                {Object.entries(SAMPLES).map(([n, s]) => <li key={n}><button type="button" onClick={() => pickSample(s)} className="min-h-11 cursor-pointer text-heading underline decoration-line underline-offset-4 hover:decoration-gold">{n}</button></li>)}
-              </ul>
-            </div>
-            <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-line max-sm:bg-canvas max-sm:p-3">
-              <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} className="min-h-12 w-full px-7 text-base">Check this request</ArrowButton>
-            </div>
+        <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
+          <label htmlFor="request" className="sr-only">Client’s message</label>
+          <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
+            className="block min-h-[150px] w-full resize-none bg-transparent p-3 text-[17px] leading-[1.7] text-ink outline-none"
+            placeholder="Paste the client’s message here…"
+            value={input} onChange={e => onType(e.target.value)} onPaste={e => afterPaste(e.clipboardData.getData('text'))}
+            onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); run() } }} />
+          <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
+            {typeof navigator.clipboard?.readText === 'function' &&
+              <button type="button" onClick={pasteClipboard} className="btn btn-sm"><IconPaste className="size-4" />Paste from clipboard</button>}
+            {justPasted && input.trim() && <button type="button" onClick={run} className="group inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-tint px-4 text-[14px] font-medium text-heading">Check now<Arrow /></button>}
+            <span className="hidden px-1 text-[13px] text-muted md:inline">{SHORTCUT} to check</span>
+            <span id="request-count" className="ml-auto px-2 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / 3,000</span>
+            <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} className="min-h-11 px-6">Check this request</ArrowButton>
           </div>
-          <div className="mt-4">{statusLine}</div>
-          <p className="mt-6 flex items-center gap-2 text-[14px] text-muted"><IconShield className="size-4" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
-        </section>
-      </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Sample messages">
+          <span className="text-[14px] text-muted">Try a sample:</span>
+          {Object.entries(SAMPLES).map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} className="btn btn-sm">{n}</button>)}
+        </div>
+        <div className="mt-4 text-center">{statusLine}</div>
+        <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
+      </section>
     </div>
   )
 
@@ -392,9 +389,9 @@ export default function Workspace({ active }: { active: boolean }) {
     title = 'Your project brief'
     sub = 'Only the client’s own words are filled in. Type over anything to change it.'
     body = <>
-      {configured && !user && !tipClosed && <div className="flex items-center justify-between gap-3 border-l-2 border-gold bg-surface py-2 pl-4 pr-1 text-[15px]">
+      {configured && !user && !tipClosed && <div className="flex items-center justify-between gap-3 border-l-2 border-accent bg-surface py-2 pl-4 pr-1 text-[15px]">
         <a href="#/login" onClick={() => rememberReturn('/app')} className="group inline-flex items-center gap-1.5 font-medium text-heading">Want to keep this? Sign in to save it<Arrow /></a>
-        <button type="button" aria-label="Dismiss tip" onClick={() => setTipClosed(true)} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[2px] text-muted hover:text-heading"><IconX className="size-4" /></button>
+        <button type="button" aria-label="Dismiss tip" onClick={() => setTipClosed(true)} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted hover:text-heading"><IconX className="size-4" /></button>
       </div>}
       {LABELS.map(l => {
         const list = found.filter(f => f.label === l)
@@ -418,7 +415,7 @@ export default function Workspace({ active }: { active: boolean }) {
                     const multi = FIELD_OPTIONS[f.key].multi
                     const on = isPicked(shownField(f), o, multi)
                     return <button key={o} type="button" aria-pressed={on} onClick={() => setEdits(e => ({ ...e, [f.key]: pickOption(e[f.key] ?? clientWords(f), o, multi) }))}
-                      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[2px] border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-gold'}`}>
+                      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-accent'}`}>
                       {on && <IconTick className="size-3.5" />}{o}
                     </button>
                   })}
@@ -515,10 +512,10 @@ export default function Workspace({ active }: { active: boolean }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <ArrowButton variant={changes?.length ? 'secondary' : 'primary'} onClick={update}>Update my brief</ArrowButton>
-        <button className="min-h-11 cursor-pointer text-[15px] text-heading underline decoration-gold underline-offset-4" onClick={() => setReply(SAMPLE_REPLY)}>Use example reply</button>
+        <button className="min-h-11 cursor-pointer text-[15px] text-heading underline decoration-accent underline-offset-4" onClick={() => setReply(SAMPLE_REPLY)}>Use example reply</button>
         <span className="text-[14px] text-muted">or press {SHORTCUT}</span>
       </div>
-      {conflicts.length > 0 && <div className="rise space-y-3 border-l-2 border-gold bg-surface p-5">
+      {conflicts.length > 0 && <div className="rise space-y-3 border-l-2 border-accent bg-surface p-5">
         <h2 className="text-[26px]">The reply answers something you had filled in</h2>
         <ul className="space-y-4">{conflicts.map(c => <li key={c.key} className="text-[15px]">
           <p><b>{c.name}:</b> you wrote “{c.yours}”, the client said “{c.client}”.</p>
@@ -551,8 +548,8 @@ export default function Workspace({ active }: { active: boolean }) {
 
   return (
     <div hidden={!active}>
-      <div className="wrap space-y-8 pt-6 pb-32 print:hidden">
-        <Stepper names={STEPS} step={step} reached={reached} onGo={go} />
+      <div className="wrap space-y-8 pt-6 pb-10 print:hidden">
+        <div className="lg:hidden"><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
         <section key={step} aria-labelledby="step-title" className="rise space-y-10">
           {pageTitle(title, sub)}
           {body}

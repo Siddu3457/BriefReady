@@ -10,7 +10,7 @@ const short = (ref: string) => `${modelName(ref)} (${PROVIDER_NAME[providerOf(re
 function Off() {
   return <p className="text-[14px] text-muted">AI assist is off on this site. <span className="text-ink">Site owner:</span> add a free key such as <code>GEMINI_API_KEY</code> on the server to switch it on (see the README).</p>
 }
-const SettingsLink = () => <a href="#/settings" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-heading underline decoration-gold underline-offset-4"><IconGear className="size-4" />AI settings</a>
+const SettingsLink = () => <a href="#/settings" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-heading underline decoration-accent underline-offset-4"><IconGear className="size-4" />AI settings</a>
 
 function ModeLine({ status }: { status: AiStatus }) {
   const [s] = useAiSettings()
@@ -42,7 +42,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
   return (
     <section aria-labelledby="ai-review-title" className="panel space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="ai-review-title" className="flex items-center gap-2 text-[26px]"><IconSpark className="size-5 text-gold" />AI second opinion</h2>
+        <h2 id="ai-review-title" className="flex items-center gap-2 text-[26px]"><IconSpark className="size-5 text-accent" />AI second opinion</h2>
         <div className="flex flex-wrap items-center gap-4">{status.enabled && <ModeLine status={status} />}<SettingsLink /></div>
       </div>
       {!status.enabled ? <Off /> : <>
@@ -96,7 +96,7 @@ export function AiPolish({ status, questions, format, onCopy }: { status: AiStat
   return (
     <div className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-center gap-4">
-        <button className="btn" onClick={run} disabled={busy || !questions.length}><IconSpark className="size-4 text-gold" />{busy ? 'Polishing…' : draft ? 'Polish again' : 'Polish with AI'}</button>
+        <button className="btn" onClick={run} disabled={busy || !questions.length}><IconSpark className="size-4 text-accent" />{busy ? 'Polishing…' : draft ? 'Polish again' : 'Polish with AI'}</button>
         <span className="text-[14px] text-muted">Sends these questions (including any quoted client words) to the AI provider.</span>
         <SettingsLink />
       </div>

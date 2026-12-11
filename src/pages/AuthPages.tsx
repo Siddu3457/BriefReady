@@ -14,7 +14,7 @@ function AuthCard({ title, sub, children }: { title: string; sub?: string; child
   return (
     <div className="mx-auto w-full max-w-[460px] px-4 py-12 sm:py-20">
       <div className="card">
-        <a href="#/app" className="group mb-6 inline-flex min-h-11 items-center gap-1.5 rounded-[2px] text-[15px] font-semibold text-ink hover:underline hover:underline-offset-4">Continue as guest<Arrow /></a>
+        <a href="#/app" className="group mb-6 inline-flex min-h-11 items-center gap-1.5 rounded-[10px] text-[15px] font-semibold text-ink hover:underline hover:underline-offset-4">Continue as guest<Arrow /></a>
         <h1 ref={h} tabIndex={-1} className="text-[40px] outline-none">{title}</h1>
         {sub && <p className="mt-2 text-muted">{sub}</p>}
         <div className="mt-6">{children}</div>
@@ -37,7 +37,7 @@ function FieldError({ id, text }: { id: string; text: string | null }) {
 }
 
 function FormError({ text }: { text: string }) {
-  return text ? <p role="alert" className="mb-4 flex items-start gap-2 rounded-[4px] border border-error bg-surface p-3 text-[15px] font-medium text-error"><IconMissing className="mt-0.5 size-5 shrink-0" />{text}</p> : null
+  return text ? <p role="alert" className="mb-4 flex items-start gap-2 rounded-[16px] border border-error bg-surface p-3 text-[15px] font-medium text-error"><IconMissing className="mt-0.5 size-5 shrink-0" />{text}</p> : null
 }
 
 function EmailField({ value, onChange, error, onBlur }: { value: string; onChange: (v: string) => void; error: string | null; onBlur: () => void }) {
@@ -64,7 +64,7 @@ function PasswordField({ value, onChange, error, onBlur, label = 'Password', aut
         <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} className="field pr-14" value={value} onChange={e => onChange(e.target.value)} onBlur={onBlur}
           aria-invalid={!!error} aria-describedby={[rules ? `${id}-rules` : '', error ? `${id}-err` : ''].join(' ').trim() || undefined} />
         <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
-          className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-[2px] text-muted hover:text-ink">
+          className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-[10px] text-muted hover:text-ink">
           {show ? <IconEyeOff className="size-5" /> : <IconEye className="size-5" />}
         </button>
       </div>
@@ -208,7 +208,7 @@ export function ResetPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   if (!configured) return <NotSetUp />
-  if (!ready) return <AuthCard title="Checking your link…"><div className="skeleton h-11 rounded-[4px]" /></AuthCard>
+  if (!ready) return <AuthCard title="Checking your link…"><div className="skeleton h-11 rounded-[16px]" /></AuthCard>
   if (!user) return (
     <AuthCard title="This link has expired" sub="Reset links work once and only for a short time.">
       <ArrowButton variant="primary" className="w-full" onClick={() => navigate('/forgot-password')}>Send a new link</ArrowButton>

@@ -35,8 +35,8 @@ export default function Landing({ active }: { active: boolean }) {
           </h1>
           <p className="mt-6 max-w-[34rem] text-[18px] text-muted sm:text-[19px]">See what the client decided, what is still vague and what to ask, with their own words as proof.</p>
           <div className="mt-10 flex flex-wrap gap-4">
-            <ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/app')}>Start a brief</ArrowButton>
-            <ArrowButton variant="gold" className="min-h-12 px-7 text-base" onClick={() => { startExample(); navigate('/app') }}>See an example</ArrowButton>
+            <ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/')}>Start a brief</ArrowButton>
+            <ArrowButton variant="accent" className="min-h-12 px-7 text-base" onClick={() => { startExample(); navigate('/') }}>See an example</ArrowButton>
           </div>
           <p className="mt-6 text-[14px] text-muted">No account needed. Runs in your browser.</p>
         </div>
@@ -96,7 +96,7 @@ export default function Landing({ active }: { active: boolean }) {
               ['No trackers', 'No analytics, no advertising scripts and no fonts from third parties.'],
               ['Saving is your choice', 'Accounts are optional. A brief is stored only when you sign in and press Save, and the original message only if you tick the box.'],
             ].map(([t, d]) => (
-              <li key={t} className="border-t border-gold/60 pt-4">
+              <li key={t} className="border-t border-accent/60 pt-4">
                 <h3 className="font-sans text-[17px] font-semibold tracking-normal !text-on-band">{t}</h3>
                 <p className="mt-1 text-on-band/85">{d}</p>
               </li>
@@ -108,7 +108,7 @@ export default function Landing({ active }: { active: boolean }) {
       {/* Closing call to action */}
       <section className="wrap py-20 text-center sm:py-28">
         <h2 className="mx-auto max-w-2xl text-[40px] sm:text-[52px]">Start with the next message you receive.</h2>
-        <div className="mt-10 flex justify-center"><ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/app')}>Start a brief</ArrowButton></div>
+        <div className="mt-10 flex justify-center"><ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/')}>Start a brief</ArrowButton></div>
       </section>
     </div>
   )

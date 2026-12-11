@@ -77,14 +77,14 @@ export default function AiSettings() {
       {/* Providers */}
       <section aria-labelledby="prov-title" className="space-y-4">
         <h2 id="prov-title" className="border-b border-heading pb-3 text-[30px]">Providers</h2>
-        {!status ? <div className="skeleton h-24 rounded-[4px]" aria-busy="true" /> :
+        {!status ? <div className="skeleton h-24 rounded-[16px]" aria-busy="true" /> :
           <ul className="grid gap-4 md:grid-cols-3">{status.providers.map(p => (
-            <li key={p.id} className="flex gap-3 rounded-[4px] border border-line bg-surface p-4">
+            <li key={p.id} className="flex gap-3 rounded-[16px] border border-line bg-surface p-4">
               <ProviderIcon provider={p.id} />
               <div className="min-w-0">
                 <p className="font-semibold text-heading">{p.name}</p>
                 {p.connected
-                  ? <p className="quiet-label mt-1"><IconTick className="size-3.5 text-gold" />Connected</p>
+                  ? <p className="quiet-label mt-1"><IconTick className="size-3.5 text-accent" />Connected</p>
                   : <p className="mt-1 text-[14px] text-muted">Not connected. Add <code className="text-ink">{p.keyVar}</code> on the server. <a className="link text-[14px]" href={p.signup} target="_blank" rel="noreferrer">Get a free key<span className="sr-only"> (opens in a new tab)</span></a></p>}
                 {errors[p.id] && <p className="mt-1 text-[14px] text-error">{errors[p.id]}</p>}
               </div>
@@ -98,12 +98,12 @@ export default function AiSettings() {
         <section aria-labelledby="mode-title" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-heading pb-3">
             <h2 id="mode-title" className="text-[30px]">How AI is used</h2>
-            <button type="button" className="btn btn-gold btn-sm" onClick={useBest} disabled={!models?.length}><IconStar className="size-4" />Use best suggestions</button>
+            <button type="button" className="btn btn-accent btn-sm" onClick={useBest} disabled={!models?.length}><IconStar className="size-4" />Use best suggestions</button>
           </div>
           <fieldset>
             <legend className="sr-only">AI mode</legend>
             <div className="grid gap-3 md:grid-cols-3">{MODES.map(m => (
-              <label key={m.id} className={`flex cursor-pointer gap-3 rounded-[4px] border bg-surface p-4 ${settings.mode === m.id ? 'border-heading' : 'border-line hover:border-gold'}`}>
+              <label key={m.id} className={`flex cursor-pointer gap-3 rounded-[16px] border bg-surface p-4 ${settings.mode === m.id ? 'border-heading' : 'border-line hover:border-accent'}`}>
                 <input type="radio" name="ai-mode" className="mt-1 size-5 shrink-0 accent-[var(--color-primary)]" checked={settings.mode === m.id} onChange={() => setMode(m.id)} />
                 <span><span className="block font-semibold text-heading">{m.id === 'team' && <IconUsers className="mr-1.5 inline size-4" />}{m.title}</span><span className="mt-1 block text-[14px] text-muted">{m.text}</span></span>
               </label>
@@ -115,7 +115,7 @@ export default function AiSettings() {
             <ModelSelect id="pick-polish" label="Polishing the client message" value={settings.polish} models={models} best={bestPolish} onChange={v => save({ ...settings, polish: v })} />
           </div>}
 
-          {settings.mode === 'team' && <div className="space-y-3 rounded-[4px] border border-line bg-surface p-4">
+          {settings.mode === 'team' && <div className="space-y-3 rounded-[16px] border border-line bg-surface p-4">
             <p className="text-[15px]"><b className="font-semibold text-heading">Team ({team.length} of {MAX_TEAM}):</b> {team.length ? team.map(t => `${modelName(t)} (${PROVIDER_NAME[providerOf(t)]})`).join(', ') : 'none yet. Tick models in the list below, or use the best suggestions.'}</p>
             <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={settings.agreeOnly} onChange={e => save({ ...settings, agreeOnly: e.target.checked })} />Only show suggestions most of the team agrees on</label>
             <p className="text-[14px] text-muted">Models from different providers make the best team: they make different mistakes, so agreement means more. Polishing the message uses the single best model.</p>
@@ -134,7 +134,7 @@ export default function AiSettings() {
             <p className="text-[14px] text-muted">Live from each connected provider. Only free models are listed.</p>
           </div>
           {loadError && <p role="alert" className="text-error">{loadError}</p>}
-          {models === null ? <div className="space-y-2" aria-busy="true"><div className="skeleton h-14 rounded-[4px]" /><div className="skeleton h-14 rounded-[4px]" /></div>
+          {models === null ? <div className="space-y-2" aria-busy="true"><div className="skeleton h-14 rounded-[16px]" /><div className="skeleton h-14 rounded-[16px]" /></div>
             : <ul className="divide-y divide-line border-y border-line">{shown.map(m => {
                 const inTeam = team.includes(m.id)
                 return (
@@ -145,8 +145,8 @@ export default function AiSettings() {
                       <p className="truncate text-[13px] text-muted">{PROVIDER_NAME[m.provider]} · {modelName(m.id)}{m.context ? ` · ${Math.round(m.context / 1000)}k context` : ''}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      {m.id === bestReview && <span className="quiet-label"><IconStar className="size-3.5 text-gold" />Best for review</span>}
-                      {m.id === bestPolish && <span className="quiet-label"><IconStar className="size-3.5 text-gold" />Best for writing</span>}
+                      {m.id === bestReview && <span className="quiet-label"><IconStar className="size-3.5 text-accent" />Best for review</span>}
+                      {m.id === bestPolish && <span className="quiet-label"><IconStar className="size-3.5 text-accent" />Best for writing</span>}
                       {settings.mode === 'choose' && <>
                         <button type="button" className="btn btn-sm" aria-pressed={settings.review === m.id} onClick={() => save({ ...settings, review: settings.review === m.id ? null : m.id })}>{settings.review === m.id ? '✓ Review' : 'Use for review'}</button>
                         <button type="button" className="btn btn-sm" aria-pressed={settings.polish === m.id} onClick={() => save({ ...settings, polish: settings.polish === m.id ? null : m.id })}>{settings.polish === m.id ? '✓ Writing' : 'Use for writing'}</button>
@@ -160,7 +160,7 @@ export default function AiSettings() {
         </section>
       </>}
 
-      <section aria-labelledby="ai-privacy" className="border-l-2 border-gold bg-surface p-5">
+      <section aria-labelledby="ai-privacy" className="border-l-2 border-accent bg-surface p-5">
         <h2 id="ai-privacy" className="text-[24px]">What is sent</h2>
         <p className="mt-2 text-[15px] text-muted">Nothing goes to any AI until you press an AI button. The client’s message (for a second opinion) or your questions (for polishing) then go to the chosen provider through our server, which holds the keys and stores nothing. Every quote an AI returns is checked against the message before you see it. Free tiers may let the provider use what you send to improve its models, so check their terms before using real client messages.</p>
       </section>

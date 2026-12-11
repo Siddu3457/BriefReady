@@ -1,7 +1,7 @@
 import { ArrowButton, useIdle } from './Arrow'
 import { IconTick } from './Icons'
 
-// A slim, numbered step indicator. The current step is navy with a gold rule under it; visited steps show a tick
+// A slim, numbered step indicator. The current step is black with an indigo rule under it; visited steps show a tick
 // and can be clicked to go back; later steps are muted.
 export function Stepper({ names, step, reached, onGo }: { names: string[]; step: number; reached: number; onGo: (i: number) => void }) {
   return (
@@ -19,7 +19,7 @@ export function Stepper({ names, step, reached, onGo }: { names: string[]; step:
           return (
             <li key={n} className="flex">
               {current
-                ? <span aria-current="step" className={`${base} border-gold font-semibold text-heading`}>{inner}<span className="sr-only">, step {i + 1} of {names.length}</span></span>
+                ? <span aria-current="step" className={`${base} border-accent font-semibold text-heading`}>{inner}<span className="sr-only">, step {i + 1} of {names.length}</span></span>
                 : done
                   ? <button type="button" onClick={() => onGo(i)} className={`${base} cursor-pointer border-transparent text-ink hover:border-line`}>{inner}<span className="sr-only"> (done, go back)</span></button>
                   : <span className={`${base} border-transparent text-muted`}>{inner}<span className="sr-only"> (not started)</span></span>}
@@ -36,12 +36,12 @@ export function Stepper({ names, step, reached, onGo }: { names: string[]; step:
 export function NextBar({ onBack, next, nextName, onNext, quiet = false }: { onBack: () => void; next?: string; nextName?: string; onNext?: () => void; quiet?: boolean }) {
   const idle = useIdle(3000)
   return (
-    <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas print:hidden ${idle ? 'idle' : ''}`}>
+    <div className={`sticky bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur print:hidden ${idle ? 'idle' : ''}`}>
       <div className="wrap flex min-h-[72px] items-center justify-between gap-4 py-3">
         <ArrowButton back variant="ghost" onClick={onBack}>Back</ArrowButton>
         {next && onNext && <div className="flex items-center gap-4">
           {nextName && <span className="hidden text-[14px] text-muted sm:inline">Next: {nextName}</span>}
-          <ArrowButton variant={quiet ? 'gold' : 'primary'} next={!quiet} onClick={onNext} className="min-h-12 px-6 text-base">{next}</ArrowButton>
+          <ArrowButton variant={quiet ? 'accent' : 'primary'} next={!quiet} onClick={onNext} className="min-h-12 px-6 text-base">{next}</ArrowButton>
         </div>}
       </div>
     </div>
