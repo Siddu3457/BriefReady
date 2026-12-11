@@ -280,6 +280,24 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     const n = result.changes.length
     if (n) { setNote(''); notify(`${n} open item${n === 1 ? '' : 's'} updated from the reply`) } else setNote('The reply did not answer any open item. Check it is the client’s answer to your questions.')
   }
+  const smooth = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') as ScrollBehavior
+  // A reference number in the original message: jump to its finding.
+  function jumpTo(key: string) {
+    const el = document.getElementById(`finding-${key}`)
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: smooth() }); el.focus({ preventScroll: true })
+  }
+  // A quote under a finding: scroll the original message to that phrase and outline it.
+  function showProof(f: Finding, quote = f.quote) {
+    const marks = Array.from(messageBox.current?.querySelectorAll<HTMLElement>(`mark[data-keys~="${f.key}"]`) ?? [])
+    const mark = marks.find(m => m.textContent === quote) ?? marks[0]
+    if (!mark) return setNote(f.fromReply ? `${f.name} was answered in the client’s reply.` : `${f.name} has no phrase in the message.`)
+    messageBox.current?.scrollIntoView({ block: 'center', behavior: smooth() })
+    mark.scrollIntoView({ block: 'nearest', behavior: smooth() })
+    mark.classList.add('flash')
+    setTimeout(() => mark.classList.remove('flash'), 1800)
+    setNote(`Showing “${quote}” in the original message.`)
+  }
   async function save() {
     setSaving('busy')
     try {
@@ -358,6 +376,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         ))}
       </dl>
+      {text && <section aria-labelledby="orig-title" className="panel">
+        <h2 id="orig-title" className="text-[24px]">Original message</h2>
+        <p ref={messageBox} className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-[17px] leading-[1.9]">{renderHighlights(text, found, refs, jumpTo)}</p>
+        <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-muted">
+          <span className="font-medium uppercase tracking-[0.08em]">Key</span>
+          <span><mark className="hl hl-confirmed text-ink">phrase</mark> Confirmed</span>
+          <span><mark className="hl hl-unclear text-ink">phrase</mark> Unclear</span>
+          <span><span className="ref !cursor-default">3</span> links to finding 3</span>
+        </p>
+      </section>}
       {ranked.length > 0 && <div><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton></div>}
       <AiReview status={ai} text={text} found={found} onAccept={acceptAi} />
       {grouped.filter(g => g.list.length).map(g => (
@@ -379,7 +407,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                   {f.label === 'missing'
                     ? <p className="text-[15px] text-muted">Needs your answer</p>
                     : <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[16px]">
-                        {[f.quote, ...(f.also ?? [])].map(q => <span key={q}><span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”</span>)}
+                        {[f.quote, ...(f.also ?? [])].map(q => (
+                          <button key={q} type="button" onClick={() => showProof(f, q)} aria-label={`Show “${q}” in the original message`}
+                            className="cursor-pointer rounded-[6px] text-left text-ink underline decoration-line underline-offset-4 hover:decoration-accent">
+                            <span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”
+                          </button>
+                        ))}
                       </p>}
                 </div>
               </li>
@@ -390,7 +423,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       <details className="border-t border-line pt-4">
         <summary className="cursor-pointer font-medium text-heading">Did we miss something?</summary>
         <p className="my-2 text-[15px] text-muted">Select words in the client’s message, choose what they answer, then confirm.</p>
-        {text && <p ref={messageBox} className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
+        {text && <p className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
         <div className="flex flex-wrap gap-2">
           <select className="btn" aria-label="What the selected words answer" value={pick} onChange={e => setPick(e.target.value)}>{found.map(f => <option key={f.key} value={f.key}>{f.name}</option>)}</select>
           <button className="btn" onClick={promote}>Confirm selection</button>

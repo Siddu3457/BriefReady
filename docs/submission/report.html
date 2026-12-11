@@ -110,7 +110,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <h3>The five-step workflow</h3>
 <div class="figs three">
   <figure><img src="../screenshots/03-paste.jpg"><figcaption><b>1 Paste.</b> One message, one button. Samples to try.</figcaption></figure>
-  <figure><img src="../screenshots/04-review.jpg"><figcaption><b>2 Review.</b> Confirmed, Unclear, Missing, each with its quoted phrase.</figcaption></figure>
+  <figure><img src="../screenshots/04-review.jpg"><figcaption><b>2 Review.</b> The original message with cited phrases underlined, then findings with their quotes.</figcaption></figure>
   <figure><img src="../screenshots/05-brief.jpg"><figcaption><b>3 Brief.</b> Editable fields, checklist, copy, Markdown, print.</figcaption></figure>
 </div>
 <div class="figs">
@@ -121,7 +121,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <h3>Coverage of the problem statement</h3>
 <table>
   <tr><th style="width:44%">Suggested capability in the problem statement</th><th>Where it is in BriefReady</th></tr>
-  <tr><td>Accept one pasted request and show its original wording beside the review</td><td>Paste screen accepts the request. On Review, each finding shows its quoted phrase directly under the decision, and the full original message opens in the “Did we miss something?” panel with every cited phrase underlined (solid = Confirmed, dotted = Unclear) and numbered links to the findings. An always-visible side-by-side panel was tried and removed to keep the screen simple.</td></tr>
+  <tr><td>Accept one pasted request and show its original wording beside the review</td><td>The Paste screen accepts the request. On Review, an “Original message” card shows the client's words directly above the findings, with every cited phrase underlined (solid = Confirmed, dotted = Unclear) and numbered links to the findings. Each finding also shows its quoted phrase, and clicking it outlines the phrase in the message.</td></tr>
   <tr><td>Extract deliverables, features, constraints, dates and responsibilities</td><td>13 key decisions plus deliverable and style: pages, features, deadline, budget, definition of done, content, revisions, approvals, brand assets, hosting, mobile, maintenance, accessibility.</td></tr>
   <tr><td>Label each point Confirmed, Unclear or Missing and cite the phrase</td><td>Every finding has a label (always icon + word, never colour alone) and its quoted phrase. Missing items say what needs an answer.</td></tr>
   <tr><td>Flag vague terms (“modern”, “simple”, “ASAP”)</td><td>Vague and hedged wording (“modern”, “quickly”, “around”, “maybe 2”) is marked Unclear, not Confirmed.</td></tr>
@@ -171,7 +171,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td>Client-reply loop with change log</td><td>Done. One scripted example reply is built in; the plan's “three requests with scripted replies” is not complete.</td></tr>
   <tr><td>Automated tests on 20+ requests with an answer key</td><td>Done: 34 labelled requests, 80 tests in total</td></tr>
   <tr><td>Character limit; loading, empty, error and success states</td><td>Done (3,000 characters; status messages and toasts; skeletons and a slow-wait note for AI)</td></tr>
-  <tr><td>Request beside the review</td><td>Changed: quotes sit inside each finding, and the highlighted original message opens in a panel on Review instead of a permanent side panel</td></tr>
+  <tr><td>Request beside the review</td><td>Done in a different layout: the original message sits in a card directly above the findings (not side by side), with cited phrases underlined and numbered</td></tr>
   <tr><td>Accessibility: text and icons as well as colour, keyboard, contrast</td><td>Done; audited with axe and Lighthouse (section 6). No screen-reader test yet.</td></tr>
   <tr><td>Optional opt-in AI layer</td><td><b>Built</b> (server-side, opt-in, quote-verified). <b>Masking of personal details was not built</b>: text goes to the AI provider as typed, and the screen says so before each use.</td></tr>
   <tr><td>Server-side key; rate limiting</td><td>Server-side keys done; AI calls also require a sign-in. <b>Rate limiting not built.</b></td></tr>
