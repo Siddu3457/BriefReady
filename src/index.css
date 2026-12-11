@@ -47,6 +47,15 @@
   --color-tint: rgb(157 163 255 / .16);
 }
 
+/* Desktop screens render the whole interface at 80% so 100% browser zoom feels like 80%. Phones and tablets keep full size,
+   so text stays readable. --screen is the window height in the zoomed units, so full-height layouts still fill the window. */
+:root { --screen: 100vh; }
+@media (min-width: 1024px) {
+  html { zoom: 0.8; }
+  :root { --screen: calc(100vh / 0.8); }
+}
+@media print { html { zoom: 1; } :root { --screen: auto; } }
+
 html { background: var(--color-canvas); scroll-padding-top: 88px; }
 body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1.6; color: var(--color-ink); background: var(--color-canvas); -webkit-font-smoothing: antialiased; }
 @media (min-width: 640px) { body { font-size: 17px; } }
@@ -74,6 +83,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1
   .btn-accent:hover:not(:disabled) { @apply border-accent bg-tint; }
   .btn-ghost { @apply border-transparent bg-transparent px-2; }
   .btn-ghost:hover:not(:disabled) { @apply border-transparent underline underline-offset-4; }
+  .min-h-app { min-height: var(--screen); }
   .btn-sm { @apply min-h-9 px-4 py-1 text-sm; }
   .field { @apply w-full rounded-[14px] border border-field bg-surface p-3 text-ink; }
   .field:focus { @apply border-heading; }
