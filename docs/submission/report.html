@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BriefReady: Round 2 submission</title>
+<style>
+@font-face { font-family: 'Inter'; font-weight: 400; src: url('../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url('../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 500; src: url('../../node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 600; src: url('../../node_modules/@fontsource/outfit/files/outfit-latin-600-normal.woff2') format('woff2'); }
+
+@page { size: A4; margin: 16mm 16mm 18mm 16mm; @bottom-left { content: "BriefReady · Round 2: The Build · Team No Guess Work"; font: 8pt 'Inter', sans-serif; color: #5b5f66; } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt 'Inter', sans-serif; color: #5b5f66; } }
+@page :first { @bottom-left { content: ""; } @bottom-right { content: ""; } }
+
+* { box-sizing: border-box; }
+html { font: 9.6pt/1.5 'Inter', 'Segoe UI', Arial, sans-serif; color: #111113; }
+body { margin: 0; }
+h1, h2, h3 { font-family: 'Outfit', 'Inter', sans-serif; font-weight: 600; letter-spacing: -0.01em; margin: 0; color: #111113; }
+h2 { font-size: 17pt; margin: 22pt 0 8pt; padding-bottom: 5pt; border-bottom: 1.5pt solid #111113; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 13pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 7pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 15pt; }
+li { margin-bottom: 2.5pt; }
+a { color: #333ab1; text-decoration: none; }
+code { font: 8.6pt Consolas, 'Courier New', monospace; background: #f0f0f2; padding: 0 2pt; border-radius: 2pt; }
+.muted { color: #5b5f66; }
+.small { font-size: 8.4pt; }
+.page-break { break-before: page; }
+.nobreak { break-inside: avoid; }
+
+/* Cover */
+.cover { min-height: 255mm; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 9pt; font: 600 15pt 'Outfit', sans-serif; }
+.logo { width: 26pt; height: 26pt; border-radius: 6pt; background: #111113; position: relative; }
+.logo:after { content: ""; position: absolute; left: 8pt; top: 6pt; width: 10pt; height: 14pt; border: 1.6pt solid #fff; border-radius: 2pt; }
+.cover h1 { font-size: 40pt; line-height: 1.05; margin: 54pt 0 12pt; max-width: 150mm; }
+.cover .lead { font-size: 13pt; color: #3a3d44; max-width: 150mm; margin-bottom: 20pt; }
+.tag { display: inline-block; border: 1pt solid #111113; border-radius: 99pt; padding: 3pt 10pt; font-size: 9pt; font-weight: 600; margin-right: 6pt; }
+.linkbox { border: 1pt solid #d4d4d8; border-radius: 8pt; padding: 10pt 14pt; margin: 6pt 0; }
+.linkbox b { display: inline-block; width: 96pt; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 22pt 0 14pt; }
+.stat { border: 1pt solid #d4d4d8; border-radius: 8pt; padding: 9pt 10pt; }
+.stat b { display: block; font: 600 20pt 'Outfit', sans-serif; line-height: 1.1; }
+.stat span { font-size: 8.2pt; color: #5b5f66; }
+.coverfoot { margin-top: auto; font-size: 8.4pt; color: #5b5f66; border-top: 1pt solid #d4d4d8; padding-top: 8pt; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; font-size: 8.6pt; }
+th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 0.6pt solid #d4d4d8; }
+th { background: #f4f4f5; font-weight: 600; border-bottom: 1pt solid #111113; }
+tr { break-inside: avoid; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+
+/* Callouts */
+.callout, .fillbox { break-inside: avoid; }
+.callout { border-left: 3pt solid #333ab1; background: #f4f4fb; padding: 7pt 10pt; margin: 6pt 0 10pt; border-radius: 0 5pt 5pt 0; }
+.honest { border-left-color: #8a5a00; background: #fff8e8; }
+/* Spots the team must complete before submitting */
+.fill { background: #fff176; color: #111; padding: 0 3pt; border-radius: 2pt; font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.fillbox { border: 1.2pt dashed #c47f00; background: #fffbe0; border-radius: 6pt; padding: 8pt 10pt; margin: 6pt 0 10pt; }
+
+/* Figures */
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin: 6pt 0 10pt; }
+.figs.three { grid-template-columns: 1fr 1fr 1fr; }
+figure { margin: 0; break-inside: avoid; }
+figure img { width: 100%; border: 0.8pt solid #d4d4d8; border-radius: 4pt; display: block; }
+figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
+
+/* Architecture diagram */
+.diagram { width: 100%; margin: 6pt 0 8pt; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="brand"><span class="logo"></span> BriefReady</div>
+  <h1>Turn a rough client message into a brief you can stand behind.</h1>
+  <p class="lead">Round 2 submission: <b>The Build</b>. Team <b>No Guess Work</b>: Dinakaran S and Siddhartha. CodeEncoders hackathon, December 2026.</p>
+  <p><span class="tag">Working product</span><span class="tag">Public repository</span><span class="tag">Deployed link</span><span class="tag">No account needed for the demo</span></p>
+
+  <div class="linkbox"><b>Live product</b> <a href="https://brief-ready-livid-iota.vercel.app">https://brief-ready-livid-iota.vercel.app</a></div>
+  <div class="linkbox"><b>Demo, no sign-in</b> <a href="https://brief-ready-livid-iota.vercel.app/#/demo">https://brief-ready-livid-iota.vercel.app/#/demo</a> (or the “Try the demo” button)</div>
+  <div class="linkbox"><b>Source code</b> <a href="https://github.com/Siddu3457/BriefReady">https://github.com/Siddu3457/BriefReady</a> (public)</div>
+
+  <div class="stats">
+    <div class="stat"><b>0</b><span>invented quotes, on every request we measured</span></div>
+    <div class="stat"><b>119/120</b><span>decisions labelled correctly on 8 held-out requests</span></div>
+    <div class="stat"><b>80</b><span>automated tests, all passing</span></div>
+    <div class="stat"><b>100 / 100</b><span>Lighthouse accessibility and best practices</span></div>
+  </div>
+
+  <div class="callout"><b>What it does.</b> Paste one client request. BriefReady labels every decision <b>Confirmed</b>, <b>Unclear</b> or <b>Missing</b>, quotes the client's own words as proof, builds an editable brief and checklist from confirmed details only, ranks the questions to send back, and shows exactly what the client's reply changed.</div>
+
+  <p class="coverfoot">This document follows the Round 2 requirements in the problem statement: a functional product, a public repository, a deployed link, architecture and technical decisions, the APIs, AI models, datasets, libraries and services used, evidence of testing and feedback, and each member's contribution. Items still to be completed by the team are highlighted <span class="fill">like this</span>.</p>
+</section>
+
+<!-- ================= 1. PRODUCT ================= -->
+<section class="page-break">
+<h2>1. The working product</h2>
+<p>BriefReady is a web app that turns <b>one pasted project request</b> into an editable brief. It never presents a guess as a fact: a point is only Confirmed when an exact phrase from the request proves it. Everything else reads <b>To be confirmed</b>.</p>
+
+<h3>How a judge can try it in under two minutes</h3>
+<ol>
+  <li><b>No account:</b> open the live link and press <b>Try the demo</b>. It walks through a sample request: Review, Brief, Ask, Update.</li>
+  <li><b>Full tool:</b> press <b>Get started</b> and create a free account (email and password, instant, no email confirmation). You land on the Paste screen. Paste any client message, or press a sample, then <b>Check this request</b>.</li>
+  <li>On Review, press <b>Get a second opinion</b> to see the optional AI check (it needs the sign-in). Every quote it returns is verified against the message.</li>
+</ol>
+
+<h3>The five-step workflow</h3>
+<div class="figs three">
+  <figure><img src="../screenshots/03-paste.jpg"><figcaption><b>1 Paste.</b> One message, one button. Samples to try.</figcaption></figure>
+  <figure><img src="../screenshots/04-review.jpg"><figcaption><b>2 Review.</b> Confirmed, Unclear, Missing, each with its quoted phrase.</figcaption></figure>
+  <figure><img src="../screenshots/05-brief.jpg"><figcaption><b>3 Brief.</b> Editable fields, checklist, copy, Markdown, print.</figcaption></figure>
+</div>
+<div class="figs">
+  <figure><img src="../screenshots/06-ask.jpg"><figcaption><b>4 Ask.</b> Questions ranked by their effect on scope, cost and time; email or chat format.</figcaption></figure>
+  <figure><img src="../screenshots/07-update.jpg"><figcaption><b>5 Update.</b> Paste the client's reply; see a before-and-after table of what changed.</figcaption></figure>
+</div>
+
+<h3>Coverage of the problem statement</h3>
+<table>
+  <tr><th style="width:44%">Suggested capability in the problem statement</th><th>Where it is in BriefReady</th></tr>
+  <tr><td>Accept one pasted request and show its original wording beside the review</td><td>Paste screen accepts the request. On Review, each finding shows its quoted phrase directly under the decision, and the full original message opens in the “Did we miss something?” panel with every cited phrase underlined (solid = Confirmed, dotted = Unclear) and numbered links to the findings. An always-visible side-by-side panel was tried and removed to keep the screen simple.</td></tr>
+  <tr><td>Extract deliverables, features, constraints, dates and responsibilities</td><td>13 key decisions plus deliverable and style: pages, features, deadline, budget, definition of done, content, revisions, approvals, brand assets, hosting, mobile, maintenance, accessibility.</td></tr>
+  <tr><td>Label each point Confirmed, Unclear or Missing and cite the phrase</td><td>Every finding has a label (always icon + word, never colour alone) and its quoted phrase. Missing items say what needs an answer.</td></tr>
+  <tr><td>Flag vague terms (“modern”, “simple”, “ASAP”)</td><td>Vague and hedged wording (“modern”, “quickly”, “around”, “maybe 2”) is marked Unclear, not Confirmed.</td></tr>
+  <tr><td>Generate an editable brief and checklist from confirmed details only; mark the rest To be confirmed</td><td>Brief step. Anything the user types is marked “Added by you” and is never shown as the client's words.</td></tr>
+  <tr><td>Suggest a short, prioritised list of questions to copy and send</td><td>Ask step: at most 8 questions, ranked, editable, copy as email or chat.</td></tr>
+  <tr><td>Users can edit and copy the result</td><td>All fields, checklist items and questions are editable; copy, download Markdown, or print to PDF.</td></tr>
+</table>
+</section>
+
+<!-- ================= 2. THREE IMPROVEMENTS ================= -->
+<section>
+<h2>2. The three improvements named in our plan</h2>
+<p>Our Round 1 plan promised three things beyond a basic request reader. Each is built, tested and measured.</p>
+
+<h3>① Verified-evidence engine: no invented quotes</h3>
+<p>Every finding passes two checks before it is shown. <b>Existence:</b> the quoted phrase must appear in the pasted text. <b>Support:</b> the rule for that decision must accept the phrase. If either fails, the item reads Missing, never Confirmed. Hedge words (“maybe”, “not sure”, “around”) only downgrade a phrase when they sit next to it in the same clause.</p>
+<table>
+  <tr><th>Hand-labelled set</th><th class="num">Requests</th><th class="num">Labels correct</th><th class="num">Gaps caught</th><th class="num">Invented quotes</th></tr>
+  <tr><td>Tuning set (used to fix the rules, so flattering)</td><td class="num">26</td><td class="num">390 of 390</td><td class="num">295 of 295</td><td class="num">0</td></tr>
+  <tr><td>Held-out set (written after tuning, the fairer estimate)</td><td class="num">8</td><td class="num">119 of 120</td><td class="num">89 of 89</td><td class="num">0</td></tr>
+</table>
+<p class="small muted">A “gap” is a decision the request leaves Unclear or Missing; it is “caught” when the tool does not call it Confirmed. The one miss on the held-out set is “Let us catch up soon.” read as an unclear deadline. One rule (hedge words stop at a comma) was fixed after a miss on the held-out set, so that set is not fully unseen. Both sets are small and written by the team. Our target was zero invented quotes and at least 80% of gaps caught on 20 or more requests: both met.</p>
+
+<h3>② Client-reply loop with a change log</h3>
+<p>Paste the client's answer and the open items it settles are filled in with quotes <i>from the reply</i>. Items already Confirmed are never downgraded. A before-and-after table shows each change, and the completeness count (for example 4 → 6 of 13 decisions). If the reply answers something the user had typed in themselves, the user chooses between their text and the client's words.</p>
+
+<h3>③ Ranked, channel-ready questions</h3>
+<p>Each decision has a 0–3 effect on scope, cost and time. Unclear items rank above the same item when Missing. Questions quote the client's own vague wording, for example: <i>“You said ‘quickly’. What is the delivery date, and is it fixed?”</i> The message can be copied as an email (with subject and greeting) or a short chat message, and any question can be edited or left out.</p>
+
+<h3>Beyond the plan: the optional AI second opinion, measured</h3>
+<p>We added an <b>optional</b> AI check on Review. It can only <i>suggest</i>: each suggestion shows its quote, is dropped unless the quote is word-for-word in the message, and changes nothing until the user presses Accept (and can be undone). We measured it instead of assuming it helps (full report in the repository, <code>docs/AI_EVALUATION.md</code>):</p>
+<table>
+  <tr><th>Messages</th><th class="num">Rules right</th><th class="num">AI alone</th><th class="num">Rules + AI</th><th class="num">AI fixes / breaks</th></tr>
+  <tr><td>15 new, messy messages (words for numbers, Hinglish, voice-note style, negations, rambling emails), points the client stated</td><td class="num">70%</td><td class="num">96%</td><td class="num"><b>100%</b></td><td class="num">14 / 1</td></tr>
+  <tr><td>34 clean messages the rules were tuned on</td><td class="num">100%</td><td class="num">92–93%</td><td class="num">99–100%</td><td class="num">0 / 9</td></tr>
+</table>
+<div class="callout honest"><b>Honest reading.</b> On messy messages the AI helps a lot; on clean ones it only adds false alarms, which is why it only suggests. The messy set is small (15) and its labels were written by one author (the project's AI assistant). The prompt was improved after a first run using the same messages (first run: 74% to 95%, with 18 false alarms), so the second run is optimistic. The runs used the lighter Gemini Flash-Lite model after the main model timed out, and 2 requests failed and were excluded.</div>
+</section>
+
+<!-- ================= 3. PROGRESS vs PLAN ================= -->
+<section>
+<h2>3. Progress against the Round 1 plan</h2>
+<table>
+  <tr><th style="width:47%">Planned in Round 1</th><th>Status</th></tr>
+  <tr><td>Paste, review with quotes, brief, checklist, ranked questions, copy</td><td>Done</td></tr>
+  <tr><td>Edit and copy outputs; Markdown download</td><td>Done (plus print to PDF)</td></tr>
+  <tr><td>Client-reply loop with change log</td><td>Done. One scripted example reply is built in; the plan's “three requests with scripted replies” is not complete.</td></tr>
+  <tr><td>Automated tests on 20+ requests with an answer key</td><td>Done: 34 labelled requests, 80 tests in total</td></tr>
+  <tr><td>Character limit; loading, empty, error and success states</td><td>Done (3,000 characters; status messages and toasts; skeletons and a slow-wait note for AI)</td></tr>
+  <tr><td>Request beside the review</td><td>Changed: quotes sit inside each finding, and the highlighted original message opens in a panel on Review instead of a permanent side panel</td></tr>
+  <tr><td>Accessibility: text and icons as well as colour, keyboard, contrast</td><td>Done; audited with axe and Lighthouse (section 6). No screen-reader test yet.</td></tr>
+  <tr><td>Optional opt-in AI layer</td><td><b>Built</b> (server-side, opt-in, quote-verified). <b>Masking of personal details was not built</b>: text goes to the AI provider as typed, and the screen says so before each use.</td></tr>
+  <tr><td>Server-side key; rate limiting</td><td>Server-side keys done; AI calls also require a sign-in. <b>Rate limiting not built.</b></td></tr>
+  <tr><td>Discard a finding that fails the existence check</td><td>Differs: such an item is shown as Missing so every decision keeps a row. It is never shown as Confirmed.</td></tr>
+  <tr><td>Test with 5+ users; chatbot comparison</td><td>Chatbot comparison <b>done</b> (section 6). User tests: <span class="fill">TEAM TO FILL IN: done / not done, and the numbers if done</span></td></tr>
+  <tr><td>Deployed link and public repository</td><td>Done: Vercel and GitHub (links on the cover)</td></tr>
+</table>
+
+<h3>Added beyond the plan</h3>
+<ul>
+  <li><b>Optional accounts</b> (Supabase): sign up and sign in with email and password, save briefs to your own account with an explicit, opt-in Save; Row Level Security so users only see their own briefs; delete account and all data.</li>
+  <li><b>Demo mode</b> so a judge can see the full flow without an account.</li>
+  <li><b>AI settings:</b> choose among free models from Google Gemini, Groq and OpenRouter, with automatic switching when a model is busy and an optional “team of models” mode.</li>
+  <li>Quick-pick options for every brief field, light and dark themes, keyboard shortcuts, and a responsive layout down to phone width.</li>
+</ul>
+</section>
+
+<!-- ================= 4. ARCHITECTURE ================= -->
+<section>
+<h2>4. Product architecture and main technical decisions</h2>
+
+<svg class="diagram" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" font-size="10">
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#111113"/></marker></defs>
+  <rect x="10" y="10" width="440" height="280" rx="10" fill="#f7f7f8" stroke="#111113"/>
+  <text x="22" y="30" font-weight="700" font-size="11.5">The browser (React + TypeScript, built with Vite)</text>
+  <rect x="24" y="42" width="204" height="108" rx="8" fill="#fff" stroke="#111113"/>
+  <text x="34" y="60" font-weight="700">Rules engine (pure TypeScript)</text>
+  <text x="34" y="78">ruleEngine: existence + support</text>
+  <text x="34" y="93">replyLoop: apply a client reply</text>
+  <text x="34" y="108">questions: rank, email / chat</text>
+  <text x="34" y="123">checklist, brief fields, export</text>
+  <text x="34" y="140" fill="#5b5f66">Runs offline; no text leaves the device</text>
+  <rect x="240" y="42" width="196" height="108" rx="8" fill="#fff" stroke="#111113"/>
+  <text x="250" y="60" font-weight="700">Interface</text>
+  <text x="250" y="78">Paste, Review, Brief, Ask, Update</text>
+  <text x="250" y="93">Demo mode, welcome page</text>
+  <text x="250" y="108">Sidebar, sign-in screens</text>
+  <text x="250" y="123">Sign-in gate (hash routes)</text>
+  <rect x="24" y="162" width="412" height="60" rx="8" fill="#fff" stroke="#111113"/>
+  <text x="34" y="180" font-weight="700">AI client (opt-in: only when a button is pressed)</text>
+  <text x="34" y="196">Calls our own /api/ai. Every quote that comes back is</text>
+  <text x="34" y="210">checked against the message before it is shown.</text>
+  <rect x="24" y="234" width="412" height="42" rx="8" fill="#fff" stroke="#111113"/>
+  <text x="34" y="252" font-weight="700">Kept in the browser only</text>
+  <text x="34" y="267">theme and AI model choice (localStorage)</text>
+
+  <rect x="490" y="10" width="220" height="102" rx="10" fill="#fff" stroke="#333ab1" stroke-width="1.5"/>
+  <text x="502" y="30" font-weight="700" fill="#333ab1">Vercel serverless function</text>
+  <text x="502" y="48">/api/ai (a Netlify version too)</text>
+  <text x="502" y="63">Holds the AI keys; they never</text>
+  <text x="502" y="78">reach the browser. Needs a valid</text>
+  <text x="502" y="93">Supabase sign-in on every call.</text>
+  <rect x="490" y="130" width="220" height="68" rx="10" fill="#fff" stroke="#333ab1" stroke-width="1.5"/>
+  <text x="502" y="150" font-weight="700" fill="#333ab1">AI providers (free tiers)</text>
+  <text x="502" y="167">Google Gemini (used live)</text>
+  <text x="502" y="182">Groq, OpenRouter (supported)</text>
+  <rect x="490" y="216" width="220" height="74" rx="10" fill="#fff" stroke="#333ab1" stroke-width="1.5"/>
+  <text x="502" y="236" font-weight="700" fill="#333ab1">Supabase</text>
+  <text x="502" y="252">Auth (email + password)</text>
+  <text x="502" y="266">Table “briefs” with Row Level</text>
+  <text x="502" y="280">Security (own rows only)</text>
+
+  <path d="M450 62 H490" stroke="#111113" fill="none" marker-end="url(#a)"/>
+  <path d="M600 112 V130" stroke="#111113" fill="none" marker-end="url(#a)"/>
+  <path d="M450 255 H490" stroke="#111113" fill="none" marker-end="url(#a)"/>
+</svg>
+
+<h3>Main technical decisions and why</h3>
+<ul>
+  <li><b>Rules, not an LLM, as the core.</b> A language model fills gaps fluently, which is exactly the failure the problem statement warns about. Regex rules are predictable, explainable (“this phrase matched this rule”), testable and work offline. The cost: unusual phrasing can be missed, which is where the optional AI helps.</li>
+  <li><b>Two checks on every finding</b> (existence and support). The same existence rule is applied to anything the AI returns, so the AI cannot invent evidence either.</li>
+  <li><b>Hedges are local.</b> A hedge only downgrades a phrase when it sits next to it in the same clause; a “maybe” in an earlier sentence does not.</li>
+  <li><b>Absence is not a finding.</b> Missing means “not mentioned”, and every decision keeps a row.</li>
+  <li><b>The engine is pure TypeScript with no DOM code,</b> so it is tested on its own and could run on a server.</li>
+  <li><b>AI is optional, server-side and opt-in.</b> Keys live only on the server; the browser calls our route, which refuses calls without a valid sign-in, caps input size and treats the client's text as data, not instructions. Models are switched automatically if one is busy.</li>
+  <li><b>Privacy by default.</b> Nothing a user pastes is stored. A brief is saved only if a signed-in user presses Save, and the original text only if they tick a box.</li>
+  <li><b>Hash routes</b> (<code>#/login</code>) so the single-page app needs no server rewrite rules on any host.</li>
+</ul>
+
+<h3>Reliability</h3>
+<ul>
+  <li>80 automated tests in 7 files: accuracy thresholds on the answer keys, a regression test for each rule bug found (for example “Maybe 2” read as a date, “mobile app” read as mobile-friendly, a comma swallowed after an amount), reply loop, ranking, exports, form checks, AI route and AI quote check.</li>
+  <li>Every network failure has a plain-language message that says how to fix it (expired email links, a link opened in another browser, a busy AI model, no connection).</li>
+  <li>The AI route falls back from the main model to a lighter one, and gives up with a clear message after about 45 seconds.</li>
+</ul>
+</section>
+
+<!-- ================= 5. DISCLOSURE ================= -->
+<section>
+<h2>5. APIs, AI models, datasets, libraries, templates and services used</h2>
+
+<h3>External services and AI models</h3>
+<table>
+  <tr><th style="width:23%">Service</th><th>What for</th><th style="width:26%">Notes</th></tr>
+  <tr><td>Google Gemini API</td><td>Optional AI second opinion and message polish. Default model <code>gemini-3.8-flash</code>, automatic fallback to <code>gemini-3.5-flash-lite</code>; other free Gemini Flash and Gemma models selectable in settings.</td><td>Used live. Free tier. Called only from our server route.</td></tr>
+  <tr><td>Groq API, OpenRouter API</td><td>Optional additional free models, selectable in AI settings.</td><td>Supported in code and unit-tested with fake replies; <b>not run live</b>.</td></tr>
+  <tr><td>Supabase (Auth + Postgres)</td><td>Optional accounts and saved briefs, with Row Level Security.</td><td>Free plan.</td></tr>
+  <tr><td>Vercel</td><td>Hosting of the site and the <code>/api/ai</code> serverless function.</td><td>Hobby plan. A Netlify version is also included.</td></tr>
+  <tr><td>GitHub</td><td>Public source repository.</td><td></td></tr>
+</table>
+<p class="small muted">No other external service, API key or analytics is used. There is no third-party tracker, and fonts are bundled with the site, not loaded from a CDN.</p>
+
+<h3>Libraries and tools</h3>
+<table>
+  <tr><th style="width:36%">Item</th><th>Use</th><th style="width:16%">Licence</th></tr>
+  <tr><td>React 18, React DOM</td><td>User interface</td><td>MIT</td></tr>
+  <tr><td>Vite 6, @vitejs/plugin-react, esbuild</td><td>Dev server, build, bundling the serverless function</td><td>MIT</td></tr>
+  <tr><td>Tailwind CSS 4 (@tailwindcss/vite)</td><td>Styling</td><td>MIT</td></tr>
+  <tr><td>TypeScript 5</td><td>Types</td><td>Apache-2.0</td></tr>
+  <tr><td>@supabase/supabase-js 2</td><td>Accounts and saved briefs (loaded only when configured)</td><td>MIT</td></tr>
+  <tr><td>Vitest 5; tsx</td><td>Tests; running our evaluation scripts</td><td>MIT</td></tr>
+  <tr><td>axe-core (dev only); Google Lighthouse (external tool)</td><td>Accessibility audits</td><td>MPL-2.0; Apache-2.0</td></tr>
+  <tr><td>Inter and Outfit via @fontsource (bundled)</td><td>Typefaces</td><td>SIL OFL</td></tr>
+</table>
+
+<h3>Datasets, templates and design sources</h3>
+<ul>
+  <li><b>Datasets:</b> no external dataset. Three hand-labelled sets we wrote: 26 tuning requests, 8 held-out requests, and 15 “messy” requests used only to evaluate the AI.</li>
+  <li><b>Templates and boilerplate:</b> no UI template or component library. The <b>starting code</b> (11 files, 253 lines: a basic page, a first rule engine and sample rules) was generated by an AI tool; see section 8.</li>
+  <li><b>Design inspiration:</b> two Dribbble shots, used for mood and layout only: <i>Agentic - AI experience</i> by Azmir Sheikh (the centred prompt screen and sidebar) and <i>Sign Up Page Design | SaaS Registration Screen UI</i> by Rangan Mohanta Dibosh (the split-screen sign-in). No artwork, text, icons or code were copied.</li>
+  <li><b>Original assets:</b> the logo, the illustration and every icon are drawn by us as inline SVG.</li>
+</ul>
+</section>
+
+<!-- ================= 6. EVIDENCE ================= -->
+<section>
+<h2>6. Evidence of testing and feedback</h2>
+
+<h3>Automated tests and accuracy</h3>
+<p>80 tests pass (<code>npm test</code>). Accuracy against hand-labelled requests is in section 2 and reproducible with <code>npm run accuracy</code> and <code>npm run accuracy:holdout</code>; the same numbers are shown live in the app under “Method and accuracy”.</p>
+
+<h3>Comparison with a general chatbot</h3>
+<p>Our plan claimed that general chatbots fill gaps fluently and invent details. We tested it using the plain prompt from our protocol on three requests, two Gemini models, each in a fresh conversation. Every full answer is saved in <code>docs/testing/transcripts/</code>.</p>
+<table>
+  <tr><th>Request</th><th class="num">Stated by client</th><th class="num">Chatbot A (plain)</th><th class="num">Chatbot B (plain)</th><th class="num">A told “do not guess”</th><th class="num">BriefReady</th></tr>
+  <tr><td>“Build a modern website quickly.”</td><td class="num">3</td><td class="num">4</td><td class="num">0</td><td class="num">0</td><td class="num">0 invented quotes</td></tr>
+  <tr><td>4-page salon site, ₹30,000</td><td class="num">6</td><td class="num">10</td><td class="num">13</td><td class="num">0</td><td class="num">0 invented quotes</td></tr>
+  <tr><td>Podcast logo, “maybe 2 revisions”, ASAP</td><td class="num">4</td><td class="num">7</td><td class="num">7</td><td class="num">0</td><td class="num">0 invented quotes</td></tr>
+  <tr><td><b>Total invented details</b></td><td></td><td class="num"><b>21</b></td><td class="num"><b>20</b></td><td class="num"><b>0</b></td><td class="num"><b>0</b></td></tr>
+</table>
+<div class="callout honest"><b>Honest reading.</b> With a plain prompt, both chatbots invented details (page names, SEO, a 50/50 payment split, and one turned “Maybe 2” into “Up to two”). But told to “only use what the client said”, the same chatbot invented nothing. So the claim holds for a plain prompt, not for every prompt. What BriefReady adds is that it cannot invent a quote whatever the user types, shows the evidence per item, separates Confirmed from Unclear, ranks the questions and tracks what a reply changed. Limits: one rater (the project's AI assistant, so possibly biased), three requests, two models from one company, one run each. A teammate should recount from the transcripts.</div>
+
+<h3>Accessibility</h3>
+<ul>
+  <li><b>Lighthouse</b> (Chrome 159): <b>Accessibility 100 and Best Practices 100</b> on the welcome page, the demo and the sign-up page.</li>
+  <li><b>axe-core</b>: no violations on the welcome page, demo, all five steps, AI settings, How it works, Sign in, Sign up, Forgot password, Check email and Account, in light and dark themes.</li>
+  <li>Status is always icon + word, never colour alone; visible focus; keyboard use; reduced-motion respected; no sideways scrolling at 375 px. Not done: testing with a real screen reader or with users of assistive technology.</li>
+</ul>
+
+<h3>User testing and structured feedback</h3>
+<div class="fillbox"><b>User testing:</b> <span class="fill">TEAM TO FILL IN</span> Our test kit is ready (<code>docs/testing/USER_TEST_PLAN.md</code>, observer sheet, questions and a results sheet). The plan asks for 5 or more testers, a first review in under a minute, and at least 4 of 5 who would send the questions with small edits. <b>If no test has been run by the submission date, say so here plainly: “User tests have not been run yet.”</b> If they have, give the number of testers, who they were (roles), the results from <code>npm run summarise</code>, and one or two things you changed because of what you saw. Do not estimate or invent figures.</div>
+</section>
+
+<!-- ================= 7. RESPONSIBLE DESIGN ================= -->
+<section>
+<h2>7. Privacy, security and responsible design</h2>
+<ul>
+  <li><b>Privacy.</b> The main analysis runs in the browser. Pasted text is not stored, logged or sent anywhere unless the user presses an AI button (it then goes through our server to the chosen provider, which is stated on screen before each use) or presses Save while signed in. Saving the original request text is off by default. Users can delete any brief or their whole account and all data. No analytics or trackers.</li>
+  <li><b>Security.</b> API keys exist only on the server and never reach the browser bundle (checked). The AI route accepts calls only with a valid sign-in, limits input size, allows only free models from connected providers, and treats the message as data, not instructions. Passwords are handled by Supabase (PKCE flow); the app never stores passwords or tokens itself. Row Level Security limits every database query to the signed-in user's own rows. All text is rendered through React's escaping.</li>
+  <li><b>Human oversight.</b> Every field and question is editable and shows its source phrase. AI only suggests; a person accepts, and an accepted suggestion can be undone. Nothing is sent to the client automatically. Every output carries “Draft for your review, not a contract.”</li>
+  <li><b>Honesty.</b> Only the client's words count as Confirmed. Text the user types is labelled “Added by you” everywhere, including exports. Unresolved fields read “To be confirmed”, and the accuracy panel lists the known misses and limits.</li>
+</ul>
+
+<h2>Known limitations and roadmap</h2>
+<ul>
+  <li>English only. The rules match words and patterns, so slang, typos, other languages and contradictions between sentences can be missed (for example “Let us catch up soon.” is read as a vague deadline). The optional AI helps on messy wording but also raises false alarms on clean messages.</li>
+  <li>Accuracy comes from small, team-written sets; the new messy set was labelled by one author.</li>
+  <li>The AI sends text as typed (no masking of personal details yet), has no per-user rate limit, and free tiers may let providers use the content to improve their models. Groq and OpenRouter were not run live.</li>
+  <li>User testing and screen-reader testing are not complete.</li>
+</ul>
+<p><b>Roadmap:</b> (1) larger, independently written answer keys and accuracy per decision; (2) screen-reader and assistive-technology testing; (3) masking of personal details before any AI call, per-user rate limits, and an AI check that also verifies a quote truly supports its label; (4) more languages, starting with Hindi, and import from email and chat exports; (5) save and compare briefs across versions of a request.</p>
+</section>
+
+<!-- ================= 8. TEAM + DISCLOSURE ================= -->
+<section>
+<h2>8. Team contributions and disclosure of AI assistance</h2>
+
+<h3>Each team member's contribution</h3>
+<table>
+  <tr><th style="width:16%">Member</th><th style="width:22%">Role in our plan</th><th>What they actually did (specific files, features, research, tests, decisions)</th></tr>
+  <tr><td>Dinakaran S</td><td>Research and front end</td><td><span class="fill">TEAM TO FILL IN: written by Dinakaran, in the first person, and specific.</span></td></tr>
+  <tr><td>Siddhartha</td><td>Analysis engine and back end</td><td><span class="fill">TEAM TO FILL IN: written by Siddhartha, in the first person, and specific.</span></td></tr>
+</table>
+<p class="small muted">Judges may ask any member to explain any part of the product or to demonstrate their contribution. Both members should be able to walk through <code>ruleEngine.ts</code>, <code>replyLoop.ts</code>, <code>questions.ts</code> and the AI route (<code>netlify/lib/aiCore.ts</code>).</p>
+
+<h3>AI assistance, disclosed</h3>
+<ul>
+  <li><b>Starting code.</b> The first version of the app (11 files, 253 lines: a basic interface, an initial rule engine and sample rules) was generated by an AI tool: <span class="fill">TEAM TO FILL IN: the tool's name and the date it was used</span>. It is the first commit in the history, labelled “Initial version as received (AI-generated), before Round 2 changes”.</li>
+  <li><b>Round 2 work.</b> <b>Claude Code (Anthropic)</b> was used throughout Round 2 and wrote most of the implementation code at the team's direction: engine fixes and tests, ranked questions, the redesigns, the accounts and saved briefs, the AI second opinion and settings, the Vercel and Netlify routes, the demo mode, the evaluation scripts and the documentation. The team set the product direction, chose designs and behaviour, tested the result in the browser, and reported what to change.</li>
+  <li><b>Round 1 plan.</b> Drafted with an AI assistant (Claude) and reviewed by both members.</li>
+  <li><b>Inside the product.</b> The optional AI check and polish call Google Gemini (and optionally Groq or OpenRouter); see section 5.</li>
+</ul>
+
+<h3>Development history and the build window</h3>
+<div class="fillbox"><b>Build window:</b> <span class="fill">TEAM TO FILL IN: the official build-window dates from the event instructions.</span> Everything beyond the starting code was written during Round 2, on 10 and 11 December 2026 (first Round 2 commit 10 December 16:18, last 11 December 18:56). If any part of the work, including the generated starting code, was created before the official window, state it here so the judges can weigh only the meaningful work done inside it.</div>
+<table>
+  <tr><th style="width:30%"></th><th class="num">Files</th><th class="num">Source lines</th><th>What it contained</th></tr>
+  <tr><td>Starting code (AI-generated, as received)</td><td class="num">11</td><td class="num">253</td><td>One page, a first rule engine, a reply function, sample rules, styling</td></tr>
+  <tr><td>Submitted version</td><td class="num">about 95</td><td class="num">about 4,200</td><td>Engine fixes and hardening, 80 tests, answer keys, evaluation scripts, five-step workflow, ranked questions, accounts, AI second opinion and settings, demo, two serverless routes, docs</td></tr>
+</table>
+<p class="small muted">Source lines count <code>src</code>, <code>netlify</code>, <code>server</code> and <code>scripts</code>. Commit history: 28 commits from 10 December 2026 16:17 to 11 December 2026 18:56. The development history is in the repository. Reused code, libraries and boilerplate are disclosed in section 5.</p>
+</section>
+
+</body>
+</html>
