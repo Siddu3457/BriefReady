@@ -4,8 +4,8 @@ Paste a client's project request. BriefReady shows what is **Confirmed**, what i
 
 > Team **No Guess Work** (Dinakaran S, Siddhartha) · CodeEncoders · Round 2: The Build
 
-**Live demo:** _TEAM TO FILL IN after deploying (the Vercel link)_
-**Repository:** _TEAM TO FILL IN (the public GitHub link)_
+**Live demo:** https://brief-ready-livid-iota.vercel.app (no account needed: press “Try the demo”)  
+**Repository:** https://github.com/Siddu3457/BriefReady
 
 The main analysis runs in the browser with fixed rules. An optional AI second opinion and message polish use Google Gemini through a server-side function, only when you press them. You don't need an account. Nothing a user pastes is sent anywhere or stored, unless they choose to sign in and press **Save**. Accounts are optional: see [Accounts](#accounts-optional).
 
