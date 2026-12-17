@@ -6,7 +6,7 @@ Everything below is built and on `main`. Limits are stated next to each feature,
 
 | Step | Feature | Limits |
 |---|---|---|
-| 1 Paste | Paste a client message, **Paste from clipboard**, or pick a sample. Ctrl/⌘ + Enter submits. | One message up to 3,000 characters; a conversation up to 12,000 |
+| 1 Paste | Paste a client message, **Paste from clipboard**, or pick a sample. Ctrl/⌘ + Enter submits. A one-line explanation and a dismissible three-step guide on first visit. | One message up to 3,000 characters; a conversation up to 12,000 |
 | 1 Paste | **Upload chat or email**: WhatsApp export (.txt or .zip) or saved email (.txt, .eml), read in the browser, never uploaded | Unusual zip compression cannot be opened; upload the .txt instead |
 | 2 Review | Each of 13 decisions (pages, features, deadline, budget, definition of done, content, revisions, approvals, brand assets, hosting, mobile, maintenance, accessibility) plus deliverable and style is labelled **Confirmed**, **Unclear** or **Missing**, with the client's exact words quoted | Word patterns: unusual phrasing, slang and typos can be missed |
 | 2 Review | **Original message** card with every cited phrase underlined and numbered; click a quote to outline it | A repeated phrase is highlighted everywhere |
@@ -18,6 +18,7 @@ Everything below is built and on `main`. Limits are stated next to each feature,
 | 4 Ask | Up to 8 questions ranked by effect on scope, cost and timeline, quoting the client's vague words; edit or untick; Email or Chat format; copy, download or print | Ranking is a fixed 0–3 score per decision, not learned |
 | 5 Update | Paste the client's reply: open items it answers are filled with quotes from the reply; before/after card and completeness change; Confirmed items are never downgraded | Only one built-in example reply |
 | All | Sidebar with the five steps, mobile menu and step bar, sticky Back / next-outcome bar | |
+| All | **Holds up under normal misuse**: work and step kept across a refresh (this tab only); double clicks move one step; empty, wordless or binary input and non-chat files get a clear message; database or AI requests that fail or never answer end with a message and Try again, not an endless spinner | |
 
 ## The three Round 2 commitments (delivered for Round 3)
 
@@ -46,7 +47,7 @@ Everything below is built and on `main`. Limits are stated next to each feature,
 
 ## Access, demo and guest mode
 
-- **Try the demo** (`#/demo`): a fixed sample message through Review, Brief, Ask and Update with no account; skips AI and saving.
+- **Try the demo** (`#/demo`): opens on a sample with Confirmed quotes and lets visitors switch samples (including Hinglish and a WhatsApp thread), through Review, Brief, Ask and Update with no account; skips AI and saving. The five-step bar shows on desktop too.
 - When accounts are set up, the tools and `/api/ai` need a sign-in. When they are not (fresh checkout), the whole app is an open guest tool.
 
 ## Quality, honesty and accessibility
@@ -59,8 +60,9 @@ Everything below is built and on `main`. Limits are stated next to each feature,
 ## Not built, or only partly built (declared)
 
 - **User testing with 5+ people**: the kit is ready in [docs/testing](testing/), but no sessions have been recorded yet.
-- **Automated browser end-to-end tests** are not in the repository. **[Team to fill in if another change adds them.]**
+- Automated browser tests (16, Playwright) exist but are not yet run automatically on every change (no CI workflow).
+- Saving a conversation longer than 3,000 characters **with "Also save the original request text" ticked** is refused by the database, whose `original_text` limit is still 3,000 characters. The brief itself saves without the box ticked. **[Team to fix or declare.]**
 - No contradiction checks within a single message, or for decisions other than budget, deadline, pages and revisions.
 - No languages beyond English, Hindi and Hinglish.
 - The AI rate limit is not an exact, database-backed quota.
-- A refresh clears unsaved work (by design: nothing is stored without a save).
+- Work in progress survives a refresh but not closing the tab, unless it is saved to an account.

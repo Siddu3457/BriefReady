@@ -33,12 +33,13 @@ BriefReady is a single-page React app. The analysis is plain TypeScript rules th
 | `src/Workspace.tsx` | The five-step tool and its state (kept in memory only) |
 | `src/engine/` | `ruleEngine.ts` (single-message analysis), `thread.ts` (whole conversations), `replyLoop.ts` (client reply), `questions.ts` (ranking and email/chat format), `checklist.ts`, `briefFields.ts`, `exportMarkdown.ts`, `evaluate.ts` (accuracy metrics) |
 | `src/data/` | `decisionsAndRules.ts` (13 decisions plus deliverable and style), `hindiRules.ts`, answer keys (`answerKey.ts`, `holdoutKey.ts`, `hindiKey.ts`, `messyKey.ts`), `threadSamples.ts` |
-| `src/lib/` | `supabase.ts` (lazy client), `auth.tsx`, `briefs.ts`, `clients.ts`, `snapshot.ts`, `ai.ts` (AI client and model ranking), `aiCheck.ts` (quote check on AI answers), `pii.ts` (masking), `chatFile.ts` (WhatsApp .txt/.zip and .eml reading), `router.ts`, `validate.ts`, `toast.tsx` |
+| `src/lib/` | `supabase.ts` (lazy client), `auth.tsx`, `briefs.ts`, `clients.ts`, `snapshot.ts`, `draft.ts` (work kept across a refresh), `inputChecks.ts`, `ai.ts` (AI client and model ranking), `aiCheck.ts` (quote check on AI answers), `pii.ts` (masking), `chatFile.ts` (WhatsApp .txt/.zip and .eml reading), `router.ts`, `validate.ts`, `toast.tsx` |
 | `src/components/` | Sidebar, Wayfinding, AiPanels, AccuracyPanel, PrintBrief, Select, StatusPicker, ClientForm, SetupNeeded and others |
 | `src/legal/content.ts` | Privacy Policy and Terms text, used both in-app and as static `/privacy` and `/terms` pages |
 | `netlify/lib/aiCore.ts` | All server logic for `/api/ai` (shared by every host) |
 | `server/vercel.ts` → `api/ai.js` | Vercel adapter, bundled with esbuild by `npm run build:api`; the bundle is committed |
 | `netlify/functions/ai.mts`, `netlify.toml` | The same route on Netlify |
+| `e2e/`, `playwright.config.ts` | Playwright browser tests; two local dev servers, one in guest mode and one pointed at a fake Supabase address the tests answer themselves |
 | `scripts/` | `report.ts` (accuracy), `ai-eval.ts` (AI vs rules), `chatbot-compare.ts`, `summarise-tests.ts` |
 | `docs/supabase.sql` | The whole database schema, safe to run again |
 
@@ -65,15 +66,15 @@ The engine has no React or DOM imports, so the same code runs in Vitest, in `scr
 
 1. **GET** returns which providers are connected (never the keys). `GET ?list=1` returns the live list of free models.
 2. **Sign-in check.** When Supabase is configured, a POST (and the model list) must carry the user's Supabase access token. The server confirms it with Supabase `/auth/v1/user`; otherwise `401`.
-3. **Rate limit.** A sliding one-hour window per user id, default 30 calls (`AI_RATE_LIMIT`, `0` turns it off). Over the limit the route answers `429` with seconds to wait. The count is in server memory, so on serverless hosts it is a soft cap per warm instance, not an exact quota.
-4. **Input limits.** Text up to 3,000 characters (`413` above that), up to 12 questions of 400 characters, up to 3 models in Team mode.
+3. **Rate limit.** A sliding one-hour window per user id, default 30 calls (`AI_RATE_LIMIT`; empty or unset means 30, `0` turns it off). Over the limit the route answers `429` with seconds to wait. The count is in server memory, so on serverless hosts it is a soft cap per warm instance, not an exact quota.
+4. **Input limits.** Text up to 12,500 characters (`413` above that: the 12,000-character paste box plus room for masking placeholders), up to 12 questions of 400 characters, up to 3 models in Team mode.
 5. **PII masking.** `maskPii()` (`src/lib/pii.ts`) swaps emails, links, card numbers, Aadhaar-style IDs, PAN, phone numbers and exact money amounts for placeholders such as `[email 1]`. The browser masks first and shows a preview; the server masks again in case another client calls the route. Placeholders are put back in the answer with `unmaskPii()`. Names and street addresses are not detected.
 6. **Model call.** Only free models of connected providers are allowed. Auto mode falls back to the next model when one is busy or fails.
 7. **Quote check in the browser** (`aiCheck.ts`): an AI suggestion is kept only if its quote appears word for word in the message; it then waits for the user to press Accept.
 
 Keys (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`) have no `VITE_` prefix, so Vite never puts them in the browser bundle. The server does not log or store the text.
 
-**How `api/ai.js` is built.** Vercel runs files in `api/` as functions. `server/vercel.ts` reads the request body and calls `handleAi`; `npm run build:api` runs esbuild to bundle it with `aiCore.ts`, `pii.ts` and the rule data into one ESM file, `api/ai.js`, which is committed so the deploy does not depend on build order. After any change to `netlify/lib/aiCore.ts`, `server/vercel.ts`, `src/lib/pii.ts` or `src/data/decisionsAndRules.ts`, run `npm run build:api` and commit the result. `vercel.json` gives the function 60 seconds because free models can be slow.
+**How `api/ai.js` is built.** Vercel runs files in `api/` as functions. `server/vercel.ts` reads the request body and calls `handleAi`; `npm run build:api` runs esbuild to bundle it with `aiCore.ts`, `pii.ts` and the rule data into one ESM file, `api/ai.js`, which is committed so the deploy does not depend on build order. After any change to `netlify/lib/aiCore.ts`, `server/vercel.ts`, `src/lib/pii.ts` or `src/data/decisionsAndRules.ts`, run `npm run build:api` and commit the result. `server/bundle.test.ts` rebuilds the bundle in memory during `npm test` and fails if the committed file is out of date. `vercel.json` gives the function 60 seconds because free models can be slow.
 
 ## Supabase: schema and Row Level Security
 
@@ -93,7 +94,7 @@ The app degrades gracefully when parts of the SQL have not been run: without `cl
 
 ## State and privacy
 
-- Pasted text and the brief live in React state only. A refresh clears them, by design, unless a signed-in user saved the brief.
+- Work in progress (the pasted text, the brief, the current step, a client reply) is kept in this tab's `sessionStorage` (`src/lib/draft.ts`), so a refresh or accidental reload keeps it. It is never sent anywhere, closing the tab removes it, and signing out clears it. Saving to the account is still a separate, explicit step.
 - `localStorage` holds only the theme, the first-visit flag and AI settings. `sessionStorage` briefly holds the current brief while Google sign-in leaves the page, and is cleared when read back.
 - No analytics or trackers; fonts are bundled.
 - Client details from the Clients feature never go to `/api/ai`.

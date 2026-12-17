@@ -4,6 +4,7 @@ import { type Finding, type Label } from './engine/ruleEngine'
 import { analyzeAny, analyzeThread, choose, conflictQuestion, messageLabel, openConflicts, resolveConflict, type Conflict, type Source, type ThreadResult } from './engine/thread'
 import { CHAT_ACCEPT, readChatFile } from './lib/chatFile'
 import { SAMPLE_THREAD } from './data/threadSamples'
+import { HINDI_KEY } from './data/hindiKey'
 import { applyReply, type Change } from './engine/replyLoop'
 import { rankQuestions, formatMessage, mailtoLink } from './engine/questions'
 import { toMarkdown, type ExportData } from './engine/exportMarkdown'
@@ -21,6 +22,8 @@ import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
 import { registerWorkspace, takeStash, type Opened, type Snapshot } from './lib/snapshot'
+import { loadDraft, saveDraft } from './lib/draft'
+import { looksLikeText, nothingFound, overLimitNote } from './lib/inputChecks'
 import { saveBrief } from './lib/briefs'
 import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage } from './lib/validate'
@@ -29,6 +32,17 @@ import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
 import { AiPolish, AiReview } from './components/AiPanels'
 
 const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
+// Every sample a first-time visitor can try, in one place: the paste screen and the demo both list them.
+// The demo opens on the salon one, which has something in every column (Confirmed, Unclear and Missing).
+const HINGLISH_SAMPLE = HINDI_KEY.find(k => k.id === 'hl-bakery')?.text ?? ''
+const ALL_SAMPLES: [string, string][] = [
+  ['Salon website', SAMPLES['Salon website']],
+  ['Vague request', SAMPLES['Vague request']],
+  ['Podcast logo', SAMPLES['Podcast logo']],
+  ...(HINGLISH_SAMPLE ? [['Hinglish message', HINGLISH_SAMPLE] as [string, string]] : []),
+  ['WhatsApp thread', SAMPLE_THREAD],
+]
+const DEMO_FIRST = SAMPLES['Salon website']
 // Forward buttons name the outcome, not the technology.
 const NEXT: Record<number, string> = { 1: 'Build my brief', 2: 'Get my questions', 3: 'Paste the client’s reply' }
 const LIMIT = 3000
@@ -130,6 +144,9 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   // Set when the pasted text is a conversation (WhatsApp, email thread); null for a single message.
   const [thread, setThread] = useState<ThreadResult | null>(null)
   const nextId = useRef(0)
+  const restored = useRef(false)
+  const savingNow = useRef(false)
+  const lastReply = useRef('')
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
   const messageBox = useRef<HTMLParagraphElement>(null)
@@ -142,9 +159,9 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const stableGo = useRef((i: number) => goRef.current(i)).current
 
   // Each step replaces the content on screen, so move focus to its heading; keyboard and screen-reader users land on the new step.
-  useEffect(() => { if (first.current) { first.current = false; return } heading.current?.focus() }, [step])
+  useEffect(() => { if (first.current) { first.current = false; return } heading.current?.focus({ preventScroll: true }) }, [step])
   const wasActive = useRef(active)
-  useEffect(() => { if (active && !wasActive.current) heading.current?.focus(); wasActive.current = active }, [active])
+  useEffect(() => { if (active && !wasActive.current) heading.current?.focus({ preventScroll: true }); wasActive.current = active }, [active])
 
   // The brief box shows the client's words, or stays empty with a "To be confirmed" placeholder that vanishes as you type.
   // Anything the user types is theirs, never the client's: it is marked "Added by you" on screen and in every export.
@@ -175,8 +192,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     try {
       const t = await readChatFile(file)
       if (!t.trim()) { setNote('That file is empty.'); return }
-      if (t.length > REQUEST_LIMIT) notify(`Only the first ${REQUEST_LIMIT.toLocaleString()} characters were kept. Trim older messages if something is missing.`)
-      setInput(t.slice(0, REQUEST_LIMIT)); setNote(`Loaded “${file.name}”. Check it, then press Check this request.`); afterPaste(t)
+      if (!looksLikeText(t)) { setNote(`“${file.name}” is not a chat or email text file. Upload the .txt or .zip from WhatsApp “Export chat”, or a saved email.`); return }
+      setInput(t.slice(0, REQUEST_LIMIT)); setNote(`Loaded “${file.name}”. ${overLimitNote(t.length, REQUEST_LIMIT)} Check it, then press Check this request.`.replace('  ', ' ')); afterPaste(t)
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'That file could not be read.')
     } finally { if (fileInput.current) fileInput.current.value = '' }
@@ -231,12 +248,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   // Other screens (My briefs, Google sign-in, the landing page) can read or load the current work.
   const snapshot = (): Snapshot => ({ v: 1, found, edits, items, removed, qEdits, qOff, chat })
-  function load(s: Snapshot, original: string, at = 2, from: Opened | null = null) {
+  function load(s: Snapshot, original: string, at = 2, from: Opened | null = null, upTo = 4) {
     setOpened(from)
     lastCount.current = confirmedCount(s.found)
     setText(original); setInput(original); setFound(s.found); setEdits(s.edits ?? {}); setItems(s.items ?? []); setRemoved(s.removed ?? [])
     setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setThread(null); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setReached(4); setNote(''); setStep(at)
+    setReached(Math.max(upTo, at)); setNote(''); setStep(at); lastReply.current = ''
   }
   const latest = useRef({ snapshot, load, text, input, step, hasResult, check: (_: string) => {} })
   latest.current = { snapshot, load, text, input, step, hasResult, check }
@@ -246,11 +263,26 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       load: (s, t, at, o) => latest.current.load(s, t, at, o),
       example: () => { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t) },
     })
-    if (demo) { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t); return () => registerWorkspace(null) }
+    if (demo) { setInput(DEMO_FIRST); latest.current.check(DEMO_FIRST); return () => registerWorkspace(null) }
     const back = takeStash()
     if (back) { if (back.snap.found.length) load(back.snap, back.text, back.step || 2); setInput(back.input) }
+    else {
+      // After a refresh, pick up where the user was in this tab.
+      const d = loadDraft()
+      if (d?.snap.found.length) {
+        load(d.snap, d.text, d.step, d.opened, d.reached)
+        setInput(d.input); setThread(d.thread); setReply(d.reply); setChanges(d.changes)
+      } else if (d?.input) setInput(d.input)
+    }
+    restored.current = true
     return () => registerWorkspace(null)
   }, [])
+
+  // Keep the work for this tab, so a refresh does not lose it. The demo is a fixed sample, so it is not kept.
+  useEffect(() => {
+    if (demo || !restored.current) return
+    saveDraft({ v: 1, snap: snapshot(), text, input, step, reached, thread, opened, reply, changes })
+  }, [demo, found, edits, items, removed, qEdits, qOff, chat, text, input, step, reached, thread, opened, reply, changes])
 
   // Look up the open brief's client (signed-in users only). A database without clients simply gives no name.
   const openedClientId = user ? opened?.clientId ?? null : null
@@ -268,7 +300,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   }
   function check(t: string) {
     if (!t.trim()) { setNote('Paste the client’s message first, or choose a sample below.'); box.current?.focus(); return }
-    lastCount.current = 0
+    if (!looksLikeText(t)) { setNote('That doesn’t look like a message: there are no words in it. Paste what the client wrote, or choose a sample below.'); box.current?.focus(); return }
+    lastCount.current = 0; lastReply.current = ''
     // A conversation with several people starts by counting the first speaker as the client; the user can change it.
     let res = analyzeAny(t)
     const people = [...new Set(res.messages.map(m => m.author).filter(Boolean))]
@@ -277,8 +310,13 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setText(t); setFound(res.findings); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
     setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({})
     go(1)
+    // go() clears the status line, so say this after it.
+    if (nothingFound(res.findings)) setNote('Nothing in this text matched a project detail, so everything shows as Missing. If this is not the client’s message, press Back and paste it again.')
   }
   const run = () => check(input)
+  // Next and Back sit in the same spot on every step, so the second click of a double click would skip a whole step.
+  // A click event's detail counts the clicks in a row (keyboard presses give 0), so only the first one moves.
+  const step2 = (i: number, e?: { detail?: number }) => { if ((e?.detail ?? 0) > 1) return; go(i) }
   goRef.current = go
   useEffect(() => { publishNav({ step, reached, has: hasResult, go: stableGo }) }, [step, reached, hasResult, stableGo])
   function hideGuide() { if (guide) { setGuide(false); try { localStorage.setItem(GUIDE_KEY, '1') } catch { /* ignore */ } } }
@@ -292,7 +330,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     try {
       const t = await navigator.clipboard.readText()
       if (!t.trim()) { setNote('Your clipboard is empty. Copy the client’s message first.'); return }
-      setInput(t.slice(0, REQUEST_LIMIT)); setNote(''); afterPaste(t)
+      setInput(t.slice(0, REQUEST_LIMIT)); setNote(overLimitNote(t.length, REQUEST_LIMIT)); afterPaste(t)
     } catch {
       setNote(`Your browser blocked clipboard access. Click in the box and press ${IS_MAC ? '⌘' : 'Ctrl'} + V instead.`)
       box.current?.focus()
@@ -333,6 +371,9 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   }
   function update() {
     if (!reply.trim()) return setNote('Paste the client’s reply in the box first, or use the example reply.')
+    // The same reply again would find nothing new and wipe the list of what it changed.
+    if (reply.trim() === lastReply.current) return setNote('This reply is already in your brief. Paste the client’s next reply to update it again.')
+    lastReply.current = reply.trim()
     const before = confirmedCount(found)
     const result = applyReply(found, reply)
     // Where you had typed your own text and the reply now gives the client's words, let the user choose.
@@ -362,6 +403,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   }
   async function save() {
     if (saveClient === 'new' && !newClientName.trim()) { setNote('Enter the new client’s name, or pick “No client”.'); document.getElementById('save-new-client')?.focus(); return }
+    if (savingNow.current) return
+    savingNow.current = true
     setSaving('busy')
     try {
       let clientId: string | null = saveClient && saveClient !== 'new' ? saveClient : null
@@ -374,7 +417,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null, clientId)
       setOpened({ title: saveTitle.trim().slice(0, 120) || 'Untitled brief', clientId })
       setSaving('closed'); notify(clientName ? `Saved to My briefs, under ${clientName}` : 'Saved to My briefs')
-    } catch (e) { setSaving('open'); setNote(`Not saved. ${authMessage(e)}`) }
+    } catch (e) { setSaving('open'); setNote(`Not saved. ${authMessage(e)}`) } finally { savingNow.current = false }
   }
   function openSave() {
     const deliverable = found.find(f => f.key === 'deliverable' && f.label !== 'missing')?.quote
@@ -400,13 +443,14 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
           <span className="text-muted">Hello, what’s the client</span> asking for?
         </h1>
+        <p className="mt-4 max-w-[36rem] text-center text-[17px] text-muted">Paste their message below. You’ll see what they confirmed, what is still vague and what is missing, then get a brief and the questions to send back.</p>
 
         <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
           <label htmlFor="request" className="sr-only">Client’s message</label>
           <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={REQUEST_LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
             className="block min-h-[150px] w-full resize-none bg-transparent p-3 text-[17px] leading-[1.7] text-ink outline-none"
             placeholder="Paste the client’s message, or a whole WhatsApp or email thread…"
-            value={input} onChange={e => onType(e.target.value)} onPaste={e => afterPaste(e.clipboardData.getData('text'))}
+            value={input} onChange={e => onType(e.target.value)} onPaste={e => { const t = e.clipboardData.getData('text'); afterPaste(t); const el = e.currentTarget; const n = overLimitNote(input.length - (el.selectionEnd - el.selectionStart) + t.length, REQUEST_LIMIT); if (n) setTimeout(() => setNote(n), 0) }}
             onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); run() } }} />
           <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
             {typeof navigator.clipboard?.readText === 'function' &&
@@ -422,10 +466,27 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Sample messages">
           <span className="text-[14px] text-muted">Try a sample:</span>
-          {Object.entries(SAMPLES).map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} className="btn btn-sm">{n}</button>)}
-          <button type="button" onClick={() => pickSample(SAMPLE_THREAD)} className="btn btn-sm">WhatsApp thread</button>
+          {ALL_SAMPLES.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
         </div>
         <div className="mt-4 text-center">{statusLine}</div>
+        {guide && <aside aria-labelledby="first-run" className="mt-2 w-full rounded-[20px] border border-line bg-raised p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="first-run" className="text-[18px] font-semibold">New here? It takes three steps</h2>
+            <button type="button" onClick={hideGuide} className="btn btn-ghost btn-sm -mr-2 -mt-1 shrink-0">Got it</button>
+          </div>
+          <ol className="mt-3 grid gap-3 text-[15px] sm:grid-cols-3">
+            {[
+              ['Paste', 'Drop in an email, a chat or a whole WhatsApp thread. No message handy? Pick a sample above.'],
+              ['Review', 'Each decision is marked Confirmed, Unclear or Missing, with the client’s exact words as proof.'],
+              ['Send', 'Get an editable brief and the questions to ask, most important first. Paste their reply to update it.'],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex gap-3">
+                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-[12px] font-semibold text-on-primary">{i + 1}</span>
+                <span><b className="font-semibold text-heading">{t}.</b> <span className="text-muted">{d}</span></span>
+              </li>
+            ))}
+          </ol>
+        </aside>}
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
       </section>
     </div>
@@ -443,7 +504,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   if (step === 1) {
     // Count the same findings the Confirmed / Unclear / Missing figures below show, so the numbers add up
     title = openCount ? `${shown.filter(f => f.label !== 'confirmed').length} of ${shown.length} items still need an answer.` : `All ${total} decisions are confirmed.`
-    sub = openCount ? 'Here is what the client said, word for word, and what you still need to ask.' : 'The client answered everything. Build the brief and get started.'
+    sub = openCount ? 'Confirmed means the client said it clearly, Unclear means too vague to build from, Missing means never said. Every quote is the client’s exact words.' : 'The client answered everything. Build the brief and get started.'
     body = <>
       <dl className="grid grid-cols-3 border-y border-line">
         {LABELS.map(l => (
@@ -483,7 +544,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                         <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted">{inUse ? 'In use' : c.chosen ? 'Replaced' : o.label === 'confirmed' ? 'Said' : 'Said with a maybe'}</p>
                         <p className={`mt-1 text-[17px] ${!inUse && c.chosen ? 'text-muted line-through decoration-1' : ''}`}>“{o.quote}”</p>
                         <p className="text-[13px] text-muted">{msgName(o.n)}{o === latest ? ' (latest)' : ''}</p>
-                        {!inUse && <button type="button" className="btn btn-sm mt-2" onClick={() => pickSide(c, o)} aria-label={`Use “${o.quote}” for ${c.name}`}>{c.chosen ? 'Use this instead' : 'Use this'}</button>}
+                        {!inUse && <button type="button" className="btn btn-sm mt-2" onClick={() => pickSide(c, o)}>{c.chosen ? 'Use this instead' : 'Use this'}<span className="sr-only">: “{o.quote}” for {c.name}</span></button>}
                       </li>
                     )
                   })}
@@ -553,7 +614,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   if (step === 2) {
     title = 'Your project brief'
-    sub = 'Only the client’s own words are filled in. Type over anything to change it.'
+    sub = 'Only the client’s own words are filled in. Type over anything to change it, or tap a suggestion under a field to fill it.'
     body = <>
       {configured && !user && !tipClosed && <div className="flex items-center justify-between gap-3 border-l-2 border-accent bg-surface py-2 pl-4 pr-1 text-[15px]">
         <a href="#/login" onClick={() => rememberReturn('/app')} className="group inline-flex items-center gap-1.5 font-medium text-heading">Want to keep this? Sign in to save it<Arrow /></a>
@@ -690,7 +751,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       <div>
         <label htmlFor="reply" className="sr-only">Client’s reply</label>
         <textarea id="reply" className="field min-h-44 !p-5 text-[17px] leading-[1.7]" rows={6} maxLength={LIMIT} aria-describedby="status" aria-keyshortcuts="Control+Enter Meta+Enter"
-          value={reply} onChange={e => setReply(e.target.value)} onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); update() } }} placeholder="Paste the client’s answer here…" />
+          value={reply} onChange={e => setReply(e.target.value)} onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); update() } }}
+          onPaste={e => { const el = e.currentTarget; const n = overLimitNote(reply.length - (el.selectionEnd - el.selectionStart) + e.clipboardData.getData('text').length, LIMIT); if (n) setTimeout(() => setNote(n), 0) }} placeholder="Paste the client’s answer here…" />
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <ArrowButton variant={changes?.length ? 'secondary' : 'primary'} onClick={update}>Update my brief</ArrowButton>
@@ -732,10 +794,17 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     <div hidden={!active}>
       <div className="wrap space-y-8 pt-6 pb-10 print:hidden">
         {demo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-raised px-4 py-3 text-[15px]">
-          <p><b className="font-medium text-heading">Demo.</b> You’re looking at a sample message. Create a free account to check your own and use AI.</p>
+          <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
+            <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Demo samples">
+              <span className="text-[14px] text-muted">Try another sample:</span>
+              {ALL_SAMPLES.map(([n, t]) => <button key={n} type="button" aria-pressed={text === t} onClick={() => { setInput(t); check(t) }}
+                className={`btn btn-sm whitespace-nowrap ${text === t ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
+            </div>
+          </div>
           <div className="flex gap-2"><a href="#/signup" className="btn btn-primary btn-sm">Get started free</a><a href="#/login" className="btn btn-sm">Sign in</a></div>
         </div>}
-        <div className="lg:hidden"><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
+        <div className={demo ? '' : 'lg:hidden'}><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
         <section key={step} aria-labelledby="step-title" className="rise space-y-10">
           {pageTitle(title, sub)}
           {body}
@@ -743,8 +812,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </section>
       </div>
       {active && (step < 4
-        ? <NextBar quiet={step === 3} onBack={() => go(step - 1)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={() => go(step + 1)} />
-        : <NextBar onBack={() => go(3)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={() => go(2)} />)}
+        ? <NextBar quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
+        : <NextBar onBack={e => step2(3, e)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={e => step2(2, e)} />)}
       <Confetti burst={burst} />
       {hasResult && active && <PrintBrief data={exportData()} found={found} title={opened?.title} client={openedClient} />}
     </div>

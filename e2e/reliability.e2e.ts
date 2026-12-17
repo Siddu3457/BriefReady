@@ -1,0 +1,139 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// The main journey, plus what a judge will try: bad input, refresh, double clicks, failing servers.
+// Guest mode (no accounts) on port 4173. AI calls are answered by the test, never by a real provider.
+const GUEST = 'http://localhost:4173/'
+const REQUEST = 'Hi, I need a 5 page website for my bakery by March 10. Budget is 40000 rupees.'
+const REPLY = 'We need a contact form and an online menu. Content: we will send all the text and photos. Two rounds of revisions. I approve it myself.'
+
+const h1 = (p: Page) => p.locator('h1').first()
+const status = (p: Page) => p.locator('#status').first()
+
+async function aiOn(p: Page, answer: (body: Record<string, unknown>) => { status: number; json?: unknown; body?: string } | null) {
+  await p.route('**/api/ai*', async r => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { enabled: true, model: 'gemini:gemini-3.5-flash-lite', auto: ['gemini:gemini-3.5-flash-lite'], providers: [] } })
+    const a = answer(JSON.parse(r.request().postData() ?? '{}'))
+    if (!a) return r.abort()
+    return a.body ? r.fulfill({ status: a.status, contentType: 'text/html', body: a.body }) : r.fulfill({ status: a.status, json: a.json })
+  })
+}
+async function check(p: Page, text = REQUEST) {
+  await p.goto(GUEST)
+  await p.fill('#request', text)
+  await p.getByRole('button', { name: 'Check this request' }).click()
+}
+
+test('main journey: paste, review, brief, ask, update', async ({ page }) => {
+  await check(page)
+  await expect(h1(page)).toContainText('still need an answer')
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+  await expect(h1(page)).toHaveText('Your project brief')
+  await page.getByRole('button', { name: /Get my questions/ }).click()
+  await expect(h1(page)).toHaveText('Questions to send')
+  await page.getByRole('button', { name: /Paste the client/ }).click()
+  await page.fill('#reply', REPLY)
+  await page.getByRole('button', { name: 'Update my brief' }).click()
+  await expect(status(page)).toHaveText('')
+  await expect(page.getByRole('button', { name: 'See the updated brief' })).toBeVisible()
+})
+
+test('empty and wordless input are refused with a message', async ({ page }) => {
+  await page.goto(GUEST)
+  await expect(page.getByRole('button', { name: 'Check this request' })).toBeDisabled()
+  await page.fill('#request', '!!!! #### 1234 ????')
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  await expect(status(page)).toContainText('no words in it')
+  await expect(h1(page)).toContainText('what’s the client')
+})
+
+test('text with nothing to find says so on Review', async ({ page }) => {
+  await check(page, 'asdf qwerty')
+  await expect(status(page)).toContainText('Nothing in this text matched a project detail')
+})
+
+test('Devanagari text is checked', async ({ page }) => {
+  await check(page, 'नमस्ते मुझे एक वेबसाइट चाहिए अगले हफ्ते तक, बजट 20000 रुपये')
+  await expect(h1(page)).toContainText('still need an answer')
+})
+
+test('a refresh keeps the work and the step', async ({ page }) => {
+  await check(page)
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+  await expect(h1(page)).toHaveText('Your project brief')
+  await page.reload()
+  await expect(h1(page)).toHaveText('Your project brief')
+  await page.getByRole('button', { name: /Get my questions/ }).click()
+  await expect(h1(page)).toHaveText('Questions to send')
+})
+
+test('a refresh on the paste screen keeps what was typed', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.fill('#request', 'half typed request')
+  await page.waitForTimeout(100)
+  await page.reload()
+  await expect(page.locator('#request')).toHaveValue('half typed request')
+})
+
+test('a double click on Next or Back moves one step, not two', async ({ page }) => {
+  await check(page)
+  await page.getByRole('button', { name: /Build my brief/ }).dblclick()
+  await expect(h1(page)).toHaveText('Your project brief')
+  await page.getByRole('button', { name: 'Back' }).dblclick()
+  await expect(h1(page)).toContainText('still need an answer')
+})
+
+test('the same reply twice keeps the list of changes', async ({ page }) => {
+  await check(page)
+  for (const n of [/Build my brief/, /Get my questions/, /Paste the client/]) { await page.getByRole('button', { name: n }).click(); await page.waitForTimeout(500) }
+  await page.fill('#reply', REPLY)
+  await page.getByRole('button', { name: 'Update my brief' }).dblclick()
+  await expect(status(page)).toContainText('already in your brief')
+  await expect(page.getByRole('button', { name: 'See the updated brief' })).toBeVisible()
+})
+
+test('a file that is not a chat is refused; an empty one too', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.setInputFiles('input[type=file]', { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 1, 2, 3, 255, 254, 0, 0, 9]) })
+  await expect(status(page)).toContainText('is not a chat or email text file')
+  await expect(page.locator('#request')).toHaveValue('')
+  await page.setInputFiles('input[type=file]', { name: 'empty.txt', mimeType: 'text/plain', buffer: Buffer.from('') })
+  await expect(status(page)).toContainText('That file is empty')
+})
+
+test('a long chat upload is cut to the limit and says so', async ({ page }) => {
+  await page.goto(GUEST)
+  const chat = '[12/03/2026, 10:00] Priya: I need a website for my bakery with a menu page\n'.repeat(250)
+  await page.setInputFiles('input[type=file]', { name: 'chat.txt', mimeType: 'text/plain', buffer: Buffer.from(chat) })
+  await expect(status(page)).toContainText('Only the first 12,000 characters were kept')
+  await expect(page.locator('#request')).toHaveValue(chat.slice(0, 12000))
+})
+
+test('AI errors show a clear message and the button comes back', async ({ page }) => {
+  let reply: { status: number; json?: unknown; body?: string } | null = { status: 429, json: { error: 'You have used AI assist 30 times in the last hour. Try again in 12 minutes.' } }
+  await aiOn(page, () => reply)
+  await check(page)
+  const ai = page.locator('section[aria-labelledby=ai-review-title]')
+  await page.getByRole('button', { name: 'Get a second opinion' }).click()
+  await page.getByRole('button', { name: 'Send to AI' }).click()
+  await expect(ai).toContainText('30 times in the last hour')
+  reply = { status: 504, body: '<html>Gateway timeout</html>' }
+  await page.getByRole('button', { name: 'Send to AI' }).click()
+  await expect(ai).toContainText('took too long')
+  reply = null
+  await page.getByRole('button', { name: 'Send to AI' }).click()
+  await expect(ai).toContainText('Could not reach the AI service')
+  await expect(page.getByRole('button', { name: 'Send to AI' })).toBeEnabled()
+})
+
+test('a whole conversation goes to the AI in one request, even when sent twice quickly', async ({ page }) => {
+  const sent: string[] = []
+  await aiOn(page, b => { sent.push(String(b.text)); return { status: 200, json: { runs: [{ model: 'gemini:x', ok: true, result: { findings: [] } }] } } })
+  const long = Array.from({ length: 70 }, (_, i) => `[12/03/2026, 10:${String(i % 60).padStart(2, '0')}] Priya: we want a website with a menu page and an order form, message ${i}`).join('\n')
+  expect(long.length).toBeGreaterThan(3000)
+  await check(page, long)
+  await page.getByRole('button', { name: 'Get a second opinion' }).click()
+  await page.getByRole('button', { name: 'Send to AI' }).dblclick()
+  await expect(page.locator('section[aria-labelledby=ai-review-title]')).toContainText('Nothing to add')
+  expect(sent).toHaveLength(1)
+  expect(sent[0].length).toBeGreaterThan(3000)
+})

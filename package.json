@@ -12,7 +12,9 @@
     "summarise": "tsx scripts/summarise-tests.ts",
     "eval:ai": "tsx scripts/ai-eval.ts",
     "build:api": "esbuild server/vercel.ts --bundle --platform=node --format=esm --target=node18 --outfile=api/ai.js",
-    "compare:chatbot": "tsx scripts/chatbot-compare.ts"
+    "compare:chatbot": "tsx scripts/chatbot-compare.ts",
+    "check:api": "vitest run server/bundle.test.ts",
+    "e2e": "playwright test --trace off"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
@@ -22,6 +24,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

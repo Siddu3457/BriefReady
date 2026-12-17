@@ -155,7 +155,9 @@ Open http://localhost:5173 and paste a request, or press a sample. In a fresh ch
 Other commands:
 
 ```bash
-npm test                  # 217 Vitest tests (unit, regression and accuracy thresholds), about 2 seconds
+npm test                  # 236 Vitest tests (unit, regression, accuracy thresholds, api/ai.js drift check), a few seconds
+npx playwright install chromium   # once, for the browser tests
+npm run e2e               # 16 Playwright browser tests; starts its own local servers, no keys or database needed
 npm run build             # type-check (tsc) and production build into dist/
 npx vite preview          # serve dist/ at http://localhost:4173, with the same /api/ai route
 npm run accuracy          # accuracy on the English tuning set
@@ -178,7 +180,7 @@ Copy `.env.example` to `.env.local` (git-ignored) and fill in only what you need
 | `GEMINI_MODEL` | Server only | Default Gemini model; `gemini-3.8-flash` if empty. |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Server only | Adds Groq free models; default `llama-3.3-70b-versatile`. |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Server only | Adds OpenRouter `:free` models; default `openrouter/free`. |
-| `AI_RATE_LIMIT` | Server only | AI calls per user per hour; default 30, `0` turns the limit off. Leave it unset for the default: an empty value counts as `0`. |
+| `AI_RATE_LIMIT` | Server only | AI calls per user per hour; default 30 (also when empty), `0` turns the limit off. |
 
 `VITE_` variables are baked into the browser bundle at build time, so a change needs a restart locally or a redeploy online. The others never reach the browser.
 
@@ -305,14 +307,18 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 ## Tests
 
-`npm test` runs **217 Vitest tests in 16 files** (checked on a fresh clone on 17 December 2026). They include:
+`npm test` runs **236 Vitest tests in 18 files**, and `npm run e2e` runs **16 Playwright browser tests** (both checked on a fresh clone on 17 December 2026). They include:
 
 - accuracy thresholds on the English and Hindi/Hinglish answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed on the English sets);
 - regression tests for each rule bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
 - whole-conversation splitting, merging and contradictions on 11 labelled threads (78 tests);
 - privacy masking and the per-user AI rate limit; the AI route with faked provider replies;
 - reply loop, question ranking, channel formats, Markdown export, checklist merging, "Added by you" labelling;
-- sign-in form checks, client form checks, brief status and legal pages.
+- sign-in form checks, client form checks, brief status and legal pages;
+- reliability (`src/lib/reliability.test.ts`): wordless or binary input, work kept across a refresh, database and AI requests that never answer, AI error pages, the 12,000-character AI limit, an empty `AI_RATE_LIMIT`;
+- `server/bundle.test.ts`: fails if the committed `api/ai.js` (what Vercel runs) is older than its TypeScript source.
+
+`npm run e2e` runs Playwright browser tests (`e2e/`) for the main journey and the cases a reviewer will try: empty and wordless input, Devanagari text, refresh mid-journey, double clicks on Next, Back, Update and Send to AI, a PNG or empty file uploaded as a chat, an over-long chat, AI rate limit, timeout and offline errors, saving twice, and My briefs or Clients when the database fails or never answers. The signed-in tests answer a fake Supabase address themselves, so they never touch a real database.
 
 No test calls Supabase or an AI provider. What is tested, the current accuracy numbers, the manual checks and the user-test status are in [docs/TESTING.md](docs/TESTING.md).
 
@@ -327,7 +333,7 @@ Target WCAG 2.2 AA. **Lighthouse (Chrome 159, local site) scored Accessibility 1
 - **Fair use: a per-user AI limit.** Each signed-in user may make 30 AI calls an hour (set `AI_RATE_LIMIT` on the server to change it, or `0` to switch it off). Over the limit, the route answers 429 with how long to wait. The count is kept in the server's memory, so no database is needed; on serverless hosts each warm instance counts on its own, so it is a soft cap against runaway use rather than an exact quota.
 - **Privacy: the tool stores nothing by itself.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
 - **Privacy: saving is opt-in.** Nothing goes to the server until a signed-in user presses **Save**. The save panel says what will be stored. **Also save the original request text** is off by default, so by default only the brief is saved. Users can delete any brief, or their whole account and all its data, from **My briefs**.
-- **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters for one message and 12,000 for a conversation (3,000 for anything sent to AI), and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).
+- **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters for one message and 12,000 for a conversation (the AI route accepts up to 12,500 to allow for masking placeholders), and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).
 - **Human oversight.** Every field and question is editable and shows its source phrase. Nothing is sent to the client automatically. Every output carries "Draft for your review, not a contract."
 - **Honesty.** Only the client's words count as Confirmed. Text the user types is labelled as theirs in every output. The app never presents a guess as fact: unresolved fields say "To be confirmed", and the accuracy panel lists known misses and limits.
 

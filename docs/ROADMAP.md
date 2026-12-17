@@ -8,9 +8,9 @@ Goal: evidence that real people can use it and trust it.
 
 1. **Run the user tests** with 5 or more freelancers, using the ready kit in [testing/](testing/). Measure time to first review, wrongly Confirmed items, and whether 4 of 5 would send the questions with minor edits. Fix the top three problems found.
 2. **Native-speaker review of the Hindi and Hinglish key** and rules; relabel where needed and report the new held-out score.
-3. **Automated browser end-to-end tests** (Playwright) for the main journeys: demo, paste → review → brief → ask → update, upload a chat, sign in and save, and AI preview with a faked route; run them in CI on every pull request.
+3. **Run the tests in CI.** `npm test` (236) and `npm run e2e` (16 Playwright browser tests) already exist; add a GitHub Actions workflow so they run on every pull request, and add browser tests for a full signed-in save against a test Supabase project.
 4. **Publish the Google consent screen** so Continue with Google works for everyone, not only test users.
-5. **CI check that `api/ai.js` matches its sources** (rebuild and diff), so the deployed AI route never drifts from the code.
+5. **Allow longer saved originals.** Raise the database limit on `original_text` to match the 12,000-character conversation box.
 
 ## Next: first quarter of 2027
 

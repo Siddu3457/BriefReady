@@ -33,7 +33,7 @@ export function Stepper({ names, step, reached, onGo }: { names: string[]; step:
 
 // The sticky bar at the bottom of every result screen: the main way forward.
 // `quiet` makes the forward button an outline, for screens whose own main action (such as Copy) is the navy one.
-export function NextBar({ onBack, next, nextName, onNext, quiet = false }: { onBack: () => void; next?: string; nextName?: string; onNext?: () => void; quiet?: boolean }) {
+export function NextBar({ onBack, next, nextName, onNext, quiet = false }: { onBack: (e: { detail: number }) => void; next?: string; nextName?: string; onNext?: (e: { detail: number }) => void; quiet?: boolean }) {
   const idle = useIdle(3000)
   return (
     <div className={`sticky bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur print:hidden ${idle ? 'idle' : ''}`}>
