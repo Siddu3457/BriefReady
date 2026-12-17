@@ -532,10 +532,11 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     title = openCount ? `${shown.filter(f => f.label !== 'confirmed').length} of ${shown.length} items still need an answer.` : `All ${total} decisions are confirmed.`
     sub = openCount ? 'Confirmed means the client said it clearly, Unclear means too vague to build from, Missing means never said. Every quote is the client’s exact words.' : 'The client answered everything. Build the brief and get started.'
     body = <>
-      <dl className="grid grid-cols-3 border-y border-line">
+      {/* Three rounded boxes, one per answer type */}
+      <dl className="grid grid-cols-3 gap-2 sm:gap-4">
         {LABELS.map(l => (
-          <div key={l} className="border-l border-line px-3 py-6 first:border-l-0 first:pl-0 sm:px-8">
-            <dt><StatusLabel label={l} /></dt>
+          <div key={l} className="box min-w-0 px-2.5 py-4 sm:px-6 sm:py-5">
+            <dt className="max-sm:[&_.quiet-label]:gap-1 max-sm:[&_.quiet-label]:text-[10px] max-sm:[&_.quiet-label]:tracking-[0.02em] max-sm:[&_svg]:size-3.5"><StatusLabel label={l} /></dt>
             <dd className="figure mt-3 text-[44px] font-light leading-none sm:text-[56px]">{shown.filter(f => f.label === l).length}</dd>
           </div>
         ))}
@@ -592,14 +593,14 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       </section>}
       {ranked.length > 0 && <div><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton></div>}
       {grouped.filter(g => g.list.length).map(g => (
-        <section key={g.label} aria-labelledby={`group-${g.label}`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-heading pb-3">
-            <h2 id={`group-${g.label}`} className="text-[30px]">{STATUS[g.label].word} <span className="font-sans text-[16px] font-normal text-muted">({g.list.length})</span></h2>
+        <section key={g.label} aria-labelledby={`group-${g.label}`} className="box px-4 pb-1 pt-4 sm:px-6 sm:pt-5" data-testid="finding-group">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+            <h2 id={`group-${g.label}`} className="text-[24px]">{STATUS[g.label].word} <span className="font-sans text-[16px] font-normal text-muted">({g.list.length})</span></h2>
             <p className="text-[14px] text-muted">{STATUS[g.label].help}.</p>
           </div>
-          <ol className={g.label === 'missing' ? 'grid sm:grid-cols-2 sm:gap-x-10' : ''}>
+          <ol className={`[&>li:first-child]:border-t-0 ${g.label === 'missing' ? 'grid sm:grid-cols-2 sm:gap-x-10 sm:[&>li:nth-child(2)]:border-t-0' : ''}`}>
             {g.list.map(f => (
-              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="grid grid-cols-[40px_1fr] gap-3 border-b border-line py-4 outline-none focus-visible:bg-tint">
+              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="grid grid-cols-[40px_1fr] gap-3 border-t border-line py-4 outline-none focus-visible:bg-tint">
                 <span className="pt-0.5 text-[13px] font-semibold text-muted tabular-nums">{pad(refs.get(f.key) ?? 0)}</span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">

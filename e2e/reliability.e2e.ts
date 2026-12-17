@@ -241,3 +241,14 @@ test('on a desktop the Paste tools and the samples each sit on one line', async 
     expect(Math.abs(clip.y + clip.height / 2 - (check.y + check.height / 2)), `tools at ${width}px`).toBeLessThan(4)
   }
 })
+
+test('Review shows the counts and each group of findings in its own rounded box', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.getByRole('button', { name: 'Vague request' }).click()
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  const groups = page.getByTestId('finding-group')
+  await expect(groups).toHaveCount(3)
+  for (const box of [...await groups.all(), page.locator('dl:visible > div').first()]) {
+    expect(parseFloat(await box.evaluate(el => getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(16)
+  }
+})
