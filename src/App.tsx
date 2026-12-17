@@ -19,6 +19,10 @@ import { ToastProvider } from './lib/toast'
 const Background3D = lazy(() => import('./components/Background3D'))
 
 const THEME_KEY = 'briefready-theme'
+const RAIL_KEY = 'briefready-sidebar-collapsed'
+const HIDE_KEY = 'briefready-sidebar-hidden'
+const keep = (k: string, on: boolean) => { try { localStorage.setItem(k, on ? '1' : '0') } catch { /* storage blocked */ } }
+const kept = (k: string) => { try { return localStorage.getItem(k) === '1' } catch { return false } }
 const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/check-email']
 const LEGAL_PATHS = ['/privacy', '/terms']
 
@@ -29,6 +33,26 @@ function initialDark(): boolean {
 }
 
 function Shell() {
+  // Desktop sidebar: full, collapsed to an icon rail, or hidden. The choice is kept in this browser.
+  // Ctrl+\ (Cmd+\ on a Mac) hides and shows it.
+  const [railed, setRailed] = useState(() => kept(RAIL_KEY))
+  const [hidden, setHidden] = useState(() => kept(HIDE_KEY))
+  const showBtn = useRef<HTMLButtonElement>(null)
+  const toggleRail = () => setRailed(r => { keep(RAIL_KEY, !r); return !r })
+  const setHide = (h: boolean) => {
+    keep(HIDE_KEY, h); setHidden(h)
+    // Keep focus on the control that brings the sidebar back (or the toggle that hides it again)
+    requestAnimationFrame(() => (h ? showBtn.current : document.querySelector<HTMLElement>('[data-sidebar-hide]'))?.focus())
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === '\\' && (e.ctrlKey || e.metaKey) && !e.altKey && window.matchMedia?.('(min-width: 1024px)').matches) {
+        e.preventDefault(); setHidden(h => { keep(HIDE_KEY, !h); return !h })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const route = useRoute()
   const { configured, ready, user } = useAuth()
   const [dark, setDark] = useState(initialDark)
@@ -114,13 +138,21 @@ function Shell() {
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
         className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
 
-      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:bg-surface/[.86] lg:min-h-[calc(var(--screen)-2rem)] lg:rounded-[28px] lg:border lg:border-line">
+      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:bg-surface/[.86] lg:min-h-[calc(var(--screen)-2rem)] lg: lg:border lg:border-line">
         {/* Desktop sidebar */}
-        <aside aria-label="Sidebar" className="hidden w-[272px] shrink-0 border-r border-line bg-side print:hidden lg:block lg:rounded-l-[28px]">
-          <div className="sticky top-4 max-h-[calc(var(--screen)-2rem)] overflow-y-auto">
-            <Sidebar dark={dark} onTheme={toggleTheme} path={route.path} onNavigate={() => {}} />
+        {hidden && <div className="relative hidden w-0 print:hidden lg:block">
+          <button ref={showBtn} type="button" onClick={() => setHide(false)} aria-label="Show sidebar" title="Show sidebar (Ctrl+\)"
+            className="sticky top-4 z-30 ml-3 mt-4 grid size-11 cursor-pointer place-items-center border-2 border-line bg-side text-muted shadow-[3px_3px_0_var(--color-shadow)] hover:text-heading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
+              <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path d="m13 10 2 2-2 2" />
+            </svg>
+          </button>
+        </div>}
+        {!hidden && <aside aria-label="Sidebar" className={`hidden shrink-0 border-r border-line bg-side transition-[width] duration-200 print:hidden lg:block lg:rounded-l-[28px] ${railed ? 'w-[76px]' : 'w-[272px]'}`}>
+          <div className="sticky top-4 max-h-[calc(var(--screen)-2rem)] overflow-y-auto overflow-x-hidden" data-testid="sidebar-scroll">
+            <Sidebar dark={dark} onTheme={toggleTheme} path={route.path} onNavigate={() => {}} collapsed={railed} onToggle={toggleRail} onHide={() => setHide(true)} />
           </div>
-        </aside>
+        </aside>}
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Mobile top bar */}

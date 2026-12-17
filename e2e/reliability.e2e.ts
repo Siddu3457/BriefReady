@@ -108,21 +108,78 @@ test('a long chat upload is cut to the limit and says so', async ({ page }) => {
   await expect(page.locator('#request')).toHaveValue(chat.slice(0, 12000))
 })
 
-test('AI errors show a clear message and the button comes back', async ({ page }) => {
+test('AI errors show a clear message, keep the rules result, and offer Try again', async ({ page }) => {
   let reply: { status: number; json?: unknown; body?: string } | null = { status: 429, json: { error: 'You have used AI assist 30 times in the last hour. Try again in 12 minutes.' } }
   await aiOn(page, () => reply)
   await check(page)
   const ai = page.locator('section[aria-labelledby=ai-review-title]')
-  await page.getByRole('button', { name: 'Get a second opinion' }).click()
-  await page.getByRole('button', { name: 'Send to AI' }).click()
+  await page.getByRole('button', { name: 'Get AI second opinion' }).click()
   await expect(ai).toContainText('30 times in the last hour')
+  await expect(h1(page)).toContainText('still need an answer')
   reply = { status: 504, body: '<html>Gateway timeout</html>' }
-  await page.getByRole('button', { name: 'Send to AI' }).click()
+  await page.getByRole('button', { name: 'Try again' }).click()
   await expect(ai).toContainText('took too long')
   reply = null
-  await page.getByRole('button', { name: 'Send to AI' }).click()
+  await page.getByRole('button', { name: 'Try again' }).click()
   await expect(ai).toContainText('Could not reach the AI service')
-  await expect(page.getByRole('button', { name: 'Send to AI' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
+})
+
+test('the AI second opinion is one button and a short list to accept, asked once per message', async ({ page }) => {
+  const sent: Record<string, unknown>[] = []
+  await aiOn(page, b => { sent.push(b); return { status: 200, json: { left: 29, runs: [{ model: 'gemini:x', ok: true, result: { findings: [
+    { key: 'features', label: 'confirmed', quote: 'online menu', note: 'A concrete feature.' },
+    { key: 'revisions', label: 'missing', quote: '', options: ['2 rounds included', '3 rounds included'], ask: 'How many rounds of changes would you like included?' },
+  ] } }] } } })
+  await check(page, 'Hi, I need a 5 page website for my bakery with an online menu by March 10. Budget is 40000 rupees.')
+  const ai = page.locator('section[aria-labelledby=ai-review-title]')
+  await expect(page.getByTestId('ai-purpose')).toHaveText('Find what the rules missed.')
+  await expect(ai).toContainText('Personal info hidden')
+  // Nothing is sent until the button is pressed; what would be sent can be checked first.
+  await ai.getByText('See what’s sent').click()
+  await expect(ai.getByRole('region', { name: 'What the AI will see' })).toContainText('[amount 1]')
+  expect(sent).toHaveLength(0)
+  // In its own column to the right of the rules' results on a wide screen, so the two are not confused.
+  const aiBox = (await ai.boundingBox())!, origBox = (await page.locator('#orig-title').boundingBox())!
+  expect(aiBox.x).toBeGreaterThan(origBox.x + origBox.width)
+  await page.getByRole('button', { name: 'Get AI second opinion' }).click()
+  const rows = page.getByTestId('ai-row')
+  await expect(rows.first()).toContainText('Features Found “online menu”')
+  await expect(ai).toContainText('Revisions Idea “2 rounds included”')
+  // Each suggestion sits on one line: name, label, text and Accept share a row.
+  for (const row of await rows.all()) {
+    const r = (await row.boundingBox())!, a = (await row.getByRole('button', { name: /^Accept/ }).boundingBox())!
+    expect(r.height).toBeLessThan(a.height + 24)
+  }
+  // Only the decisions the rules left open are sent, never the confirmed ones.
+  expect(sent[0].keys).not.toContain('deliverable')
+  // Same message: the button is gone, so there is no second call.
+  await expect(page.getByRole('button', { name: 'Get AI second opinion' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Accept Features' }).click()
+  await page.getByRole('button', { name: 'Accept Revisions' }).click()
+  await expect(page.getByTestId('ai-summary')).toHaveText('All done.')
+  await expect(page.locator('#finding-features')).toContainText('Accepted from AI')
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+  await expect(page.getByText('Found by AI', { exact: true })).toBeVisible()
+  await expect(page.locator('#field-revisions')).toHaveValue('2 rounds included')
+  await expect(page.getByRole('group', { name: 'AI ideas for Revisions' })).toBeVisible()
+  // Ask: each question with AI options can offer them to the client.
+  await page.locator('#field-revisions').fill('')
+  await page.getByRole('button', { name: /Get my questions/ }).click()
+  await expect(page.getByRole('group', { name: 'AI options for Revisions' })).toBeVisible()
+  await page.getByRole('button', { name: 'Offer these to the client for Revisions' }).click()
+  await expect(page.locator('#q-revisions')).toHaveValue(/For example: 2 rounds included or 3 rounds included\.$/)
+  expect(sent).toHaveLength(1)
+})
+
+test('the demo explains the AI second opinion without calling it', async ({ page }) => {
+  let called = false
+  await page.route('**/api/ai*', r => { called = true; return r.abort() })
+  await page.goto('http://localhost:4174/#/demo')
+  const ai = page.locator('section[aria-labelledby=ai-review-title]')
+  await expect(ai).toContainText('Find what the rules missed')
+  await expect(ai.getByRole('link', { name: 'Sign up to use AI' })).toBeVisible()
+  expect(called).toBe(false)
 })
 
 test('a whole conversation goes to the AI in one request, even when sent twice quickly', async ({ page }) => {
@@ -131,9 +188,104 @@ test('a whole conversation goes to the AI in one request, even when sent twice q
   const long = Array.from({ length: 70 }, (_, i) => `[12/03/2026, 10:${String(i % 60).padStart(2, '0')}] Priya: we want a website with a menu page and an order form, message ${i}`).join('\n')
   expect(long.length).toBeGreaterThan(3000)
   await check(page, long)
-  await page.getByRole('button', { name: 'Get a second opinion' }).click()
-  await page.getByRole('button', { name: 'Send to AI' }).dblclick()
+  await page.getByRole('button', { name: 'Get AI second opinion' }).dblclick()
   await expect(page.locator('section[aria-labelledby=ai-review-title]')).toContainText('Nothing to add')
   expect(sent).toHaveLength(1)
   expect(sent[0].length).toBeGreaterThan(3000)
+})
+
+test('the sidebar collapses to an icon rail, keeps the choice, and expands again', async ({ page }) => {
+  await page.goto(GUEST)
+  const side = page.getByRole('complementary', { name: 'Sidebar' })
+  const wide = (await side.boundingBox())!.width
+  await side.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await expect(side.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false')
+  await expect.poll(async () => (await side.boundingBox())!.width).toBeLessThan(wide / 2)
+  // Icons keep their names for screen readers and as tooltips.
+  await expect(side.getByRole('link', { name: 'AI settings' })).toHaveAttribute('title', 'AI settings')
+  await page.reload()
+  await expect(side.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+  await side.getByRole('button', { name: 'Expand sidebar' }).click()
+  await expect(side.getByText('Workflow')).toBeVisible()
+})
+
+test('the sidebar can be hidden for the full width, by button or Ctrl+\\, and shown again', async ({ page }) => {
+  await page.goto(GUEST)
+  const side = page.getByRole('complementary', { name: 'Sidebar' })
+  const main = page.locator('#main')
+  const before = (await main.boundingBox())!.width
+  await side.getByRole('button', { name: 'Hide sidebar' }).click()
+  await expect(side).toHaveCount(0)
+  const show = page.getByRole('button', { name: 'Show sidebar' })
+  await expect(show).toBeFocused()
+  await expect.poll(async () => (await main.boundingBox())!.width).toBeGreaterThan(before + 150)
+  await page.reload()
+  await expect(show).toBeVisible()
+  await show.click()
+  await expect(side.getByText('Workflow')).toBeVisible()
+  await page.keyboard.press('Control+Backslash')
+  await expect(side).toHaveCount(0)
+  await page.keyboard.press('Control+Backslash')
+  await expect(side).toBeVisible()
+})
+
+test('on a desktop the Paste tools and the samples each sit on one line', async ({ page }) => {
+  for (const width of [1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(GUEST)
+    const samples = page.getByRole('group', { name: 'Sample messages' })
+    const chip = (await samples.getByRole('button').first().boundingBox())!
+    expect((await samples.boundingBox())!.height, `samples at ${width}px`).toBeLessThan(chip.height + 8)
+    const clip = (await page.getByRole('button', { name: /Upload chat or email/ }).boundingBox())!
+    const check = (await page.getByRole('button', { name: 'Check this request' }).boundingBox())!
+    expect(Math.abs(clip.y + clip.height / 2 - (check.y + check.height / 2)), `tools at ${width}px`).toBeLessThan(4)
+  }
+})
+
+test('Review shows the counts and each group of findings in its own outlined box', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.getByRole('button', { name: 'Vague request' }).click()
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  const groups = page.getByTestId('finding-group')
+  await expect(groups).toHaveCount(3)
+  for (const box of [...await groups.all(), page.locator('dl:visible > div').first()]) {
+    // Brutalist boxes: a 2px outline and a hard (unblurred) offset shadow
+    const st = await box.evaluate(el => { const s = getComputedStyle(el); return { w: parseFloat(s.borderTopWidth), sh: s.boxShadow } })
+    expect(st.w).toBeGreaterThan(1) // 2px, shown smaller by the 80% desktop zoom
+    expect(st.sh).toMatch(/\d+px \d+px 0px/)
+  }
+})
+
+test('buttons react to hover (lift into a bigger hard shadow), but a disabled button does not', async ({ page }) => {
+  await page.goto(GUEST)
+  const check = page.getByRole('button', { name: 'Check this request' })
+  const style = () => check.evaluate(el => { const s = getComputedStyle(el); return { t: s.transform, sh: s.boxShadow } })
+  await check.hover({ force: true })
+  await page.waitForTimeout(250)
+  expect((await style()).sh).toBe('none') // disabled while the box is empty
+  await page.getByRole('button', { name: 'Vague request' }).click()
+  await check.hover()
+  await page.waitForTimeout(250)
+  const on = await style()
+  expect(on.sh).not.toBe('none')
+  // Moves up and left: matrix(1, 0, 0, 1, tx, ty) with tx and ty below 0
+  const [, , , , tx, ty] = on.t.replace('matrix(', '').split(',').map(parseFloat)
+  expect(tx).toBeLessThan(0)
+  expect(ty).toBeLessThan(0)
+})
+
+test('hovering a finding shows a highlight inside its card, not a full-width band', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.getByRole('button', { name: 'Vague request' }).click()
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  const row = page.locator('#finding-deliverable')
+  await row.hover()
+  await page.waitForTimeout(300)
+  const s = await row.evaluate(el => {
+    const b = getComputedStyle(el, '::before'), card = el.closest('section')!.getBoundingClientRect(), r = el.getBoundingClientRect()
+    return { bg: getComputedStyle(el).backgroundColor, opacity: parseFloat(b.opacity), inside: r.left - 8 >= card.left && r.right + 8 <= card.right }
+  })
+  expect(s.bg).toBe('rgba(0, 0, 0, 0)')
+  expect(s.opacity).toBeGreaterThan(0)
+  expect(s.inside).toBe(true)
 })

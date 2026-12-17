@@ -89,3 +89,15 @@ test('a long conversation saves with its original text cut to 3,000 characters, 
   await expect(page.locator('#status').first()).toContainText('only the first 3,000 characters were kept')
   expect(inserts).toBe(1)
 })
+
+test('the sidebar never needs a sideways scrollbar, signed in, at common desktop widths', async ({ page }) => {
+  await signedIn(page, () => 'ok')
+  for (const width of [1024, 1280, 1366, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(APP)
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    const box = page.getByTestId('sidebar-scroll')
+    const { sw, cw } = await box.evaluate(el => ({ sw: el.scrollWidth, cw: el.clientWidth }))
+    expect(sw, `sidebar at ${width}px`).toBeLessThanOrEqual(cw)
+  }
+})

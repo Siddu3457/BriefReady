@@ -118,3 +118,14 @@ grant execute on function public.delete_my_account() to authenticated;
 --   set local request.jwt.claims = '{"sub":"<user-A-id>"}';
 --   select count(*) from public.briefs  where user_id = '<user-B-id>';   -- expect 0
 --   select count(*) from public.clients where user_id = '<user-B-id>';   -- expect 0
+
+-- ---------------------------------------------------------------------------------------------
+-- Size cap on saved briefs (added December 2026, security audit). The brief column is JSON with no
+-- size limit, so a signed-in user could store very large rows in their own account. A real brief is a
+-- few kilobytes; 200 KB leaves plenty of room. Safe to run again. NOT VALID skips checking old rows.
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'briefs_brief_size_check' and conrelid = 'public.briefs'::regclass) then
+    alter table public.briefs add constraint briefs_brief_size_check check (octet_length(brief::text) <= 200000) not valid;
+  end if;
+end $$;

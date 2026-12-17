@@ -13,7 +13,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={notify}>
       {children}
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 print:hidden">
-        {toast && <div key={toast.id} className="toast flex items-center gap-2 rounded-[10px] border border-accent bg-primary px-5 py-3 text-[15px] font-medium text-on-primary">
+        {toast && <div key={toast.id} className="toast flex items-center gap-2 border border-accent bg-primary px-5 py-3 text-[15px] font-medium text-on-primary">
           <IconTick className="size-5" />{toast.text}
         </div>}
       </div>

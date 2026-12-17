@@ -17,3 +17,13 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Security headers (same policy as vercel.json; server/securityHeaders.test.ts keeps them in step).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-OB85dJcen7ttzHRjaZjiDxeYLaegovvPlonCl2GZo1g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"

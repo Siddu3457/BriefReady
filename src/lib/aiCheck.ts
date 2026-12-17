@@ -28,3 +28,25 @@ export function checkAiFindings(text: string, raw: unknown, current: Finding[]):
   }
   return { suggestions, dropped }
 }
+
+// Ideas to fix an open item: a few answers the freelancer could propose, and a question to send the client.
+// These are the AI's ideas, never the client's words, so they only ever fill a field as "Added by you".
+export type AiFix = { key: string; name: string; label: Label; options: string[]; ask: string }
+const tidy = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '') : '').slice(0, max).trim()
+
+export function aiFixesFrom(raw: unknown, current: Finding[]): AiFix[] {
+  const list = (raw as { findings?: unknown })?.findings
+  if (!Array.isArray(list)) return []
+  const byKey = new Map(current.map(f => [f.key, f]))
+  const out: AiFix[] = []
+  for (const item of list) {
+    const { key, options, ask } = (item ?? {}) as { key?: unknown; options?: unknown; ask?: unknown }
+    const f = typeof key === 'string' ? byKey.get(key) : undefined
+    // Only for items the rules left open, once each.
+    if (!f || f.label === 'confirmed' || out.some(x => x.key === f.key)) continue
+    const opts = [...new Set((Array.isArray(options) ? options : []).map(o => tidy(o, 60)).filter(Boolean))].slice(0, 3)
+    const q = tidy(ask, 220)
+    if (opts.length || q) out.push({ key: f.key, name: f.name, label: f.label, options: opts, ask: q })
+  }
+  return out
+}

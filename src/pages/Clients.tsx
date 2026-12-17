@@ -64,7 +64,7 @@ export default function Clients() {
       </div>
       {!missing && !adding && <button className="btn btn-primary" onClick={() => setAdding(true)}><IconPlus className="size-4" />Add client</button>}
     </div>
-    {error && <p role="alert" className="rounded-[16px] border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
+    {error && <p role="alert" className=" border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
     {missing && <SetupNeeded />}
 
     {adding && <section aria-labelledby="add-client" className="panel rise space-y-4">
@@ -74,7 +74,7 @@ export default function Clients() {
 
     {!missing && <section aria-label="Your clients" className="card !p-2 sm:!p-3">
       {rows === null
-        ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14 rounded-[16px]" /><div className="skeleton h-14 rounded-[16px]" /></div>
+        ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14" /><div className="skeleton h-14" /></div>
         : loadFailed
           ? <div className="space-y-3 p-4">
               <p className="font-medium">Your clients could not be loaded.</p>
@@ -89,7 +89,7 @@ export default function Clients() {
           : <ul className="divide-y divide-line">{rows.map(c => {
               const n = counts[c.id] ?? 0
               return <li key={c.id}>
-                <a href={`#/client?id=${c.id}`} className="flex items-center gap-3 rounded-[14px] p-3 hover:bg-side">
+                <a href={`#/client?id=${c.id}`} className="flex items-center gap-3 p-3 hover:bg-side">
                   <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-[15px] font-medium uppercase text-on-primary">{c.name.charAt(0) || <IconUsers className="size-4" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{c.name}</span>

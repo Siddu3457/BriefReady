@@ -14,10 +14,10 @@ import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
 import Select from './components/Select'
 import { Arrow, ArrowButton, useIdle } from './components/Arrow'
-import HeroArt from './components/HeroArt'
+import FlowArt from './components/FlowArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
+import { IconSpark, IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
@@ -28,8 +28,8 @@ import { ORIGINAL_LIMIT, saveBrief } from './lib/briefs'
 import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
-import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
-import { AiPolish, AiReview } from './components/AiPanels'
+import { aiStatus, type AiFix, type AiStatus, type AiSuggestion } from './lib/ai'
+import { AiPolish, AiReview, AiReviewTeaser } from './components/AiPanels'
 
 const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
 // Every sample a first-time visitor can try, in one place: the paste screen and the demo both list them.
@@ -141,6 +141,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
   const [aiPrev, setAiPrev] = useState<Record<string, Finding>>({})
+  // The AI's ideas for open items (answers to propose, a question to send), from the last second opinion.
+  const [aiFix, setAiFix] = useState<Record<string, AiFix>>({})
   // Set when the pasted text is a conversation (WhatsApp, email thread); null for a single message.
   const [thread, setThread] = useState<ThreadResult | null>(null)
   const nextId = useRef(0)
@@ -179,7 +181,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function countAuthors(list: string[]) {
     const r = analyzeThread(text, list)
     lastCount.current = confirmedCount(r.findings)
-    setThread(r); setFound(r.findings); setAiKeys([]); setAiPrev({})
+    setThread(r); setFound(r.findings); setAiKeys([]); setAiPrev({}); setAiFix({})
   }
   function pickSide(c: Conflict, o: Source) {
     setFound(fs => resolveConflict(fs, c, o))
@@ -231,7 +233,27 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setAiKeys(k => k.filter(x => x !== key))
     setAiPrev(p => { const n = { ...p }; delete n[key]; return n })
     notify(`${prev.name} restored`)
+  }  // The AI's fix ideas. Picking an answer fills the brief as the user's own choice ("Added by you"), never as the client's words.
+  const pickAiOption = (key: string, option: string, onlyAdd = false) => {
+    const f = found.find(x => x.key === key)
+    if (!f) return
+    const multi = !!FIELD_OPTIONS[key]?.multi
+    if (onlyAdd && aiPicked(key, option)) return
+    const next = pickOption(edits[key] ?? clientWords(f), option, multi)
+    setEdits(e => ({ ...e, [key]: next }))
+    notify(next ? `${f.name} set to “${next}” in your brief, as your own choice` : `${f.name} cleared`)
   }
+  const aiPicked = (key: string, option: string) => { const f = found.find(x => x.key === key); return !!f && edits[key] !== undefined && isPicked(edits[key], option, !!FIELD_OPTIONS[key]?.multi) }
+  const applyAiQuestion = (key: string, q: string) => {
+    const name = found.find(x => x.key === key)?.name ?? 'Question'
+    if (!rank.has(key)) { copy(q, `${name} question`); return }
+    setQEdits(e => ({ ...e, [key]: q })); setQOff(o => ({ ...o, [key]: false }))
+    notify(`${name} question updated on the Ask step`)
+  }
+  const aiActions = { onFixes: (list: AiFix[]) => setAiFix(Object.fromEntries(list.map(x => [x.key, x]))), onPick: (key: string, o: string) => pickAiOption(key, o, true) }
+  // Offer the AI's options to the client inside the question: “… For example: 2 rounds, 3 rounds or 4 rounds.”
+  const withOptions = (q: string, opts: string[]) => `${q.trim()} For example: ${opts.length > 1 ? `${opts.slice(0, -1).join(', ')} or ${opts[opts.length - 1]}` : opts[0]}.`
+
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
   useEffect(() => { setItems(prev => mergeChecklist(prev, found, removed)) }, [found, removed])
@@ -308,7 +330,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (people.length > 1) res = analyzeThread(t, [people[0]])
     setThread(res.messages.length ? res : null)
     setText(t); setFound(res.findings); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({})
+    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({}); setAiFix({})
     go(1)
     // go() clears the status line, so say this after it.
     if (nothingFound(res.findings)) setNote('Nothing in this text matched a project detail, so everything shows as Missing. If this is not the client’s message, press Back and paste it again.')
@@ -321,7 +343,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   useEffect(() => { publishNav({ step, reached, has: hasResult, go: stableGo }) }, [step, reached, hasResult, stableGo])
   function hideGuide() { if (guide) { setGuide(false); try { localStorage.setItem(GUIDE_KEY, '1') } catch { /* ignore */ } } }
   function onType(v: string) { setInput(v); if (v.trim()) hideGuide(); if (!v.trim()) setJustPasted(false); if (note) setNote('') }
-  // After a real paste, offer "Check now" and move focus to the main button so Enter submits.
+  // After a real paste, move focus to the main button so Enter submits.
   function afterPaste(t: string) {
     hideGuide()
     if (t.trim().length >= 20) { setJustPasted(true); setTimeout(() => checkBtn.current?.focus(), 0) }
@@ -431,7 +453,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const statusLine = <p id="status" role="status" className="min-h-6 text-[15px] font-medium text-heading">{note}</p>
   const pageTitle = (title: string, sub?: string) => (
     <div>
-      <h1 id="step-title" ref={heading} tabIndex={-1} className="text-[40px] outline-none sm:text-[52px]">{title}</h1>
+      <h1 id="step-title" ref={heading} tabIndex={-1} className="text-[40px] outline-none sm:text-[46px]">{title}</h1>
       {sub && <p className="mt-3 max-w-[40rem] text-[17px] text-muted">{sub}</p>}
     </div>
   )
@@ -440,13 +462,11 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   if (step === 0) return (
     <div hidden={!active} className={idle ? 'idle' : ''}>
       <section aria-labelledby="step-title" className="rise mx-auto flex w-full max-w-[820px] flex-col items-center px-4 pb-16 pt-8 sm:px-8 sm:pt-14">
-        <HeroArt className="size-32 sm:size-40" />
-        <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
+        <FlowArt className="w-full max-w-[320px] sm:max-w-[440px]" />
+        <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[46px]">
           <span className="text-muted">Hello, what’s the client</span> asking for?
         </h1>
-        <p className="mt-4 max-w-[36rem] text-center text-[17px] text-muted">Paste their message below. You’ll see what they confirmed, what is still vague and what is missing, then get a brief and the questions to send back.</p>
-
-        <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
+        <div className="mt-8 w-full border-2 border-line bg-surface p-3 shadow-[6px_6px_0_var(--color-shadow)] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-accent">
           <label htmlFor="request" className="sr-only">Client’s message</label>
           <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={REQUEST_LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
             className="block min-h-[150px] w-full resize-none bg-transparent p-3 text-[17px] leading-[1.7] text-ink outline-none"
@@ -458,19 +478,25 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               <button type="button" onClick={pasteClipboard} className="btn btn-sm"><IconPaste className="size-4" />Paste from clipboard</button>}
             <button type="button" onClick={() => fileInput.current?.click()} className="btn btn-sm" title="WhatsApp “Export chat” file (.txt or .zip) or a saved email">Upload chat or email</button>
             <input ref={fileInput} type="file" accept={CHAT_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={e => uploadChat(e.target.files?.[0])} />
-            {justPasted && input.trim() && <button type="button" onClick={run} className="group inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-tint px-4 text-[14px] font-medium text-heading">Check now<Arrow /></button>}
-            <span className="hidden px-1 text-[13px] text-muted md:inline">{SHORTCUT} to check</span>
-            <span id="request-count" className="ml-auto px-2 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / {REQUEST_LIMIT.toLocaleString()}</span>
-            <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} className="min-h-11 px-6">Check this request</ArrowButton>
+            {/* One row: tools on the left, the count and Check on the right. Ctrl/Cmd + Enter still checks (named in the tooltip). */}
+            <span className="ml-auto flex items-center gap-2">
+              <span id="request-count" className="px-1 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / {REQUEST_LIMIT.toLocaleString()}</span>
+              <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} title={`Check this request (${SHORTCUT})`} className="min-h-11 px-6">Check this request</ArrowButton>
+            </span>
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Sample messages">
-          <span className="text-[14px] text-muted">Try a sample:</span>
-          {ALL_SAMPLES.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
+        {/* Samples on one line; on a phone, two tidy rows (three, then two) */}
+        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-1.5" role="group" aria-label="Sample messages">
+          <span className="text-[13px] text-muted sm:mr-1">Try a sample:</span>
+          {[ALL_SAMPLES.slice(0, 3), ALL_SAMPLES.slice(3)].map((row, r) => (
+            <div key={r} className="flex flex-wrap justify-center gap-1.5 sm:contents">
+              {row.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm gap-1 !px-3 text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
+            </div>
+          ))}
         </div>
         <div className="mt-4 text-center">{statusLine}</div>
-        {guide && <aside aria-labelledby="first-run" className="mt-2 w-full rounded-[20px] border border-line bg-raised p-4 sm:p-5">
+        {guide && <aside aria-labelledby="first-run" className="mt-2 w-full border border-line bg-raised p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 id="first-run" className="text-[18px] font-semibold">New here? It takes three steps</h2>
             <button type="button" onClick={hideGuide} className="btn btn-ghost btn-sm -mr-2 -mt-1 shrink-0">Got it</button>
@@ -488,7 +514,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             ))}
           </ol>
         </aside>}
-        <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
       </section>
     </div>
   )
@@ -507,10 +532,11 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     title = openCount ? `${shown.filter(f => f.label !== 'confirmed').length} of ${shown.length} items still need an answer.` : `All ${total} decisions are confirmed.`
     sub = openCount ? 'Confirmed means the client said it clearly, Unclear means too vague to build from, Missing means never said. Every quote is the client’s exact words.' : 'The client answered everything. Build the brief and get started.'
     body = <>
-      <dl className="grid grid-cols-3 border-y border-line">
+      {/* Three rounded boxes, one per answer type */}
+      <dl className="grid grid-cols-3 gap-2 sm:gap-4">
         {LABELS.map(l => (
-          <div key={l} className="border-l border-line px-3 py-6 first:border-l-0 first:pl-0 sm:px-8">
-            <dt><StatusLabel label={l} /></dt>
+          <div key={l} className="box min-w-0 px-2.5 py-4 sm:px-6 sm:py-5">
+            <dt className="max-sm:[&_.quiet-label]:gap-1 max-sm:[&_.quiet-label]:text-[10px] max-sm:[&_.quiet-label]:tracking-[0.02em] max-sm:[&_svg]:size-3.5"><StatusLabel label={l} /></dt>
             <dd className="figure mt-3 text-[44px] font-light leading-none sm:text-[56px]">{shown.filter(f => f.label === l).length}</dd>
           </div>
         ))}
@@ -541,7 +567,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                   {c.options.map(o => {
                     const inUse = c.chosen?.quote === o.quote && c.chosen?.n === o.n
                     return (
-                      <li key={o.n + o.quote} className={`rounded-[12px] border p-3 ${inUse ? 'border-heading' : 'border-line'}`}>
+                      <li key={o.n + o.quote} className={` border p-3 ${inUse ? 'border-heading' : 'border-line'}`}>
                         <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted">{inUse ? 'In use' : c.chosen ? 'Replaced' : o.label === 'confirmed' ? 'Said' : 'Said with a maybe'}</p>
                         <p className={`mt-1 text-[17px] ${!inUse && c.chosen ? 'text-muted line-through decoration-1' : ''}`}>“{o.quote}”</p>
                         <p className="text-[13px] text-muted">{msgName(o.n)}{o === latest ? ' (latest)' : ''}</p>
@@ -566,21 +592,20 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </p>
       </section>}
       {ranked.length > 0 && <div><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton></div>}
-      <AiReview status={ai} text={text} found={found} onAccept={acceptAi} />
       {grouped.filter(g => g.list.length).map(g => (
-        <section key={g.label} aria-labelledby={`group-${g.label}`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-heading pb-3">
-            <h2 id={`group-${g.label}`} className="text-[30px]">{STATUS[g.label].word} <span className="font-sans text-[16px] font-normal text-muted">({g.list.length})</span></h2>
+        <section key={g.label} aria-labelledby={`group-${g.label}`} className="box px-4 pb-1 pt-4 sm:px-6 sm:pt-5" data-testid="finding-group">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+            <h2 id={`group-${g.label}`} className="text-[24px]">{STATUS[g.label].word} <span className="font-sans text-[16px] font-normal text-muted">({g.list.length})</span></h2>
             <p className="text-[14px] text-muted">{STATUS[g.label].help}.</p>
           </div>
-          <ol className={g.label === 'missing' ? 'grid sm:grid-cols-2 sm:gap-x-10' : ''}>
+          <ol className={`[&>li:first-child]:border-t-0 ${g.label === 'missing' ? 'grid sm:grid-cols-2 sm:gap-x-10 sm:[&>li:nth-child(2)]:border-t-0' : ''}`}>
             {g.list.map(f => (
-              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="grid grid-cols-[40px_1fr] gap-3 border-b border-line py-4 outline-none focus-visible:bg-tint">
+              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="row-hov grid grid-cols-[40px_1fr] gap-3 border-t border-line py-4 outline-none">
                 <span className="pt-0.5 text-[13px] font-semibold text-muted tabular-nums">{pad(refs.get(f.key) ?? 0)}</span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <b className="font-semibold text-heading">{f.name}</b>
-                    {aiKeys.includes(f.key) && <span className="quiet-label">Accepted from AI<button type="button" onClick={() => undoAi(f.key)} className="link inline-flex min-h-6 items-center text-[13px] font-medium normal-case tracking-normal">Undo</button></span>}
+                    {aiKeys.includes(f.key) && <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />Accepted from AI<button type="button" onClick={() => undoAi(f.key)} className="link inline-flex min-h-6 items-center text-[13px] font-medium normal-case tracking-normal">Undo</button></span>}
                     {f.lang && f.label !== 'missing' && <span className="quiet-label" title={`Found by a ${LANG_NAME[f.lang]} rule. The quote is the client’s own words.`}>{LANG_NAME[f.lang]} rule</span>}
                     <span className="sr-only">{STATUS[f.label].word}</span>
                   </div>
@@ -589,7 +614,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                     : <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[16px]">
                         {[f.quote, ...(f.also ?? [])].map(q => (
                           <button key={q} type="button" onClick={() => showProof(f, q)} aria-label={`Show “${q}” in the original message`}
-                            className="cursor-pointer rounded-[6px] text-left text-ink underline decoration-line underline-offset-4 hover:decoration-accent">
+                            className="quote-hov -mx-1 cursor-pointer rounded-[6px] px-1 text-left text-ink underline decoration-line underline-offset-4 hover:decoration-accent">
                             <span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”
                             {fromMsg(f.key, q) && <span className="ml-1.5 text-[13px] text-muted no-underline">({msgName(fromMsg(f.key, q)!)})</span>}
                           </button>
@@ -619,7 +644,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     body = <>
       {configured && !user && !tipClosed && <div className="flex items-center justify-between gap-3 border-l-2 border-accent bg-surface py-2 pl-4 pr-1 text-[15px]">
         <a href="#/login" onClick={() => rememberReturn('/app')} className="group inline-flex items-center gap-1.5 font-medium text-heading">Want to keep this? Sign in to save it<Arrow /></a>
-        <button type="button" aria-label="Dismiss tip" onClick={() => setTipClosed(true)} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted hover:text-heading"><IconX className="size-4" /></button>
+        <button type="button" aria-label="Dismiss tip" onClick={() => setTipClosed(true)} className="grid size-11 shrink-0 cursor-pointer place-items-center text-muted hover:text-heading"><IconX className="size-4" /></button>
       </div>}
       {LABELS.map(l => {
         const list = found.filter(f => f.label === l)
@@ -635,7 +660,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               const client = clientWords(f)
               return <div key={f.key}>
                 <label htmlFor={`field-${f.key}`} className="flex flex-wrap items-baseline justify-between gap-2 font-medium text-heading">
-                  {f.name}{s.source === 'you' && <span className="quiet-label"><span aria-hidden="true">✎</span>Added by you</span>}
+                  {f.name}{s.source === 'you' ? <span className="quiet-label"><span aria-hidden="true">✎</span>Added by you</span>
+                    : aiKeys.includes(f.key) && <span className="quiet-label" title="You accepted this from the AI second opinion. The words are the client’s own."><IconSpark className="size-3.5 text-accent" />Found by AI</span>}
                 </label>
                 <input id={`field-${f.key}`} className={`field mt-2 ${s.source === 'open' ? 'border-dashed' : ''} ${s.source === 'you' ? '!border-heading' : ''}`} placeholder="To be confirmed" value={shownField(f)} onChange={e => setEdits({ ...edits, [f.key]: e.target.value })} />
                 {FIELD_OPTIONS[f.key] && <div role="group" aria-label={`Options for ${f.name}`} className="mt-2 flex flex-wrap gap-2">
@@ -643,7 +669,17 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                     const multi = FIELD_OPTIONS[f.key].multi
                     const on = isPicked(shownField(f), o, multi)
                     return <button key={o} type="button" aria-pressed={on} onClick={() => setEdits(e => ({ ...e, [f.key]: pickOption(e[f.key] ?? clientWords(f), o, multi) }))}
-                      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-accent'}`}>
+                      className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-accent'}`}>
+                      {on && <IconTick className="size-3.5" />}{o}
+                    </button>
+                  })}
+                </div>}
+                {f.label !== 'confirmed' && aiFix[f.key]?.options.length > 0 && <div role="group" aria-label={`AI ideas for ${f.name}`} className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />AI ideas</span>
+                  {aiFix[f.key].options.map(o => {
+                    const on = aiPicked(f.key, o)
+                    return <button key={o} type="button" aria-pressed={on} onClick={() => pickAiOption(f.key, o)}
+                      className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-dashed px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>
                       {on && <IconTick className="size-3.5" />}{o}
                     </button>
                   })}
@@ -718,6 +754,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               <span className="quiet-label ml-auto">{isOff(q.key) ? 'Not asked · ' : ''}{q.priority} priority</span>
             </div>
             <textarea id={`q-${q.key}`} className="field mt-3 text-[16px]" rows={2} maxLength={300} aria-label={`Question ${i + 1}: ${q.name}`} value={qText(q)} onChange={e => setQEdits({ ...qEdits, [q.key]: e.target.value })} />
+            {aiFix[q.key] && (aiFix[q.key].options.length > 0 || aiFix[q.key].ask) && <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px]" role="group" aria-label={`AI options for ${q.name}`} data-testid="ai-question-options">
+              <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />AI</span>
+              {aiFix[q.key].options.map(o => {
+                const on = aiPicked(q.key, o)
+                return <button key={o} type="button" aria-pressed={on} title="Fill in this answer yourself" onClick={() => pickAiOption(q.key, o)}
+                  className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-dashed px-3 transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>{on && <IconTick className="size-3.5" />}{o}</button>
+              })}
+              {aiFix[q.key].options.length > 1 && !qText(q).includes('For example:') && <button type="button" className="link text-[14px]" onClick={() => { setQEdits(e => ({ ...e, [q.key]: withOptions(qText(q), aiFix[q.key].options) })); setQOff(o => ({ ...o, [q.key]: false })) }}>Offer these to the client<span className="sr-only"> for {q.name}</span></button>}
+              {aiFix[q.key].ask && qText(q) !== aiFix[q.key].ask && <button type="button" className="link text-[14px]" onClick={() => applyAiQuestion(q.key, aiFix[q.key].ask)}>Use AI wording<span className="sr-only"> for {q.name}</span></button>}
+            </div>}
             <p className="mt-2 text-[14px] text-muted">Affects {q.impact}</p>
             {byYou(q.key) && <p className="mt-1 text-[14px] text-muted"><span aria-hidden="true">✎ </span>You filled this in yourself (“{edits[q.key]?.trim()}”). {isOff(q.key) ? 'Tick it to ask the client anyway.' : 'You are asking the client anyway.'}</p>}
           </div>
@@ -794,8 +840,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   return (
     <div hidden={!active}>
-      <div className="wrap space-y-8 pt-6 pb-10 print:hidden">
-        {demo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-raised px-4 py-3 text-[15px]">
+      <div className={`wrap space-y-8 pt-6 pb-10 print:hidden ${step === 1 ? 'xl:max-w-[1600px]' : ''}`}>
+        {demo && <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-raised px-4 py-3 text-[15px]">
           <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
             <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Demo samples">
@@ -807,14 +853,21 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <div className="flex gap-2"><a href="#/signup" className="btn btn-primary btn-sm">Get started free</a><a href="#/login" className="btn btn-sm">Sign in</a></div>
         </div>}
         <div className={demo ? '' : 'lg:hidden'}><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
-        <section key={step} aria-labelledby="step-title" className="rise space-y-10">
-          {pageTitle(title, sub)}
-          {body}
-          {statusLine}
-        </section>
+        {/* On Review the AI second opinion sits in its own column on the right (wide screens), apart from the rules'
+            results, so the two are never confused. On narrower screens it follows the results. */}
+        <div className={step === 1 ? 'space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_460px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_540px] 2xl:gap-10' : ''}>
+          <section key={step} aria-labelledby="step-title" className="rise min-w-0 space-y-10">
+            {pageTitle(title, sub)}
+            {body}
+            {statusLine}
+          </section>
+          {step === 1 && <aside aria-label="AI assistant" className="lg:sticky lg:top-6">
+            {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} fix={aiActions} />}
+          </aside>}
+        </div>
       </div>
       {active && (step < 4
-        ? <NextBar quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
+        ? <NextBar wide={step === 1} quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
         : <NextBar onBack={e => step2(3, e)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={e => step2(2, e)} />)}
       <Confetti burst={burst} />
       {hasResult && active && <PrintBrief data={exportData()} found={found} title={opened?.title} client={openedClient} />}
