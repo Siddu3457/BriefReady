@@ -6,8 +6,8 @@
 <style>
 @font-face { font-family: 'Inter'; font-weight: 400; src: url('../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Inter'; font-weight: 600; src: url('../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Outfit'; font-weight: 500; src: url('../../node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Outfit'; font-weight: 600; src: url('../../node_modules/@fontsource/outfit/files/outfit-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 500; src: url('../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 600; src: url('../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2') format('woff2'); }
 
 @page { size: A4; margin: 16mm 16mm 18mm 16mm; @bottom-left { content: "BriefReady · Round 3 final submission · Team No Guess Work"; font: 8pt 'Inter', sans-serif; color: #5b5f66; } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt 'Inter', sans-serif; color: #5b5f66; } }
 @page :first { @bottom-left { content: ""; } @bottom-right { content: ""; } }
@@ -15,7 +15,7 @@
 * { box-sizing: border-box; }
 html { font: 9.6pt/1.5 'Inter', 'Segoe UI', Arial, sans-serif; color: #111113; }
 body { margin: 0; }
-h1, h2, h3 { font-family: 'Outfit', 'Inter', sans-serif; font-weight: 600; letter-spacing: -0.01em; margin: 0; color: #111113; }
+h1, h2, h3 { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; letter-spacing: -0.01em; margin: 0; color: #111113; }
 h2 { font-size: 17pt; margin: 22pt 0 8pt; padding-bottom: 5pt; border-bottom: 1.5pt solid #111113; break-after: avoid; }
 h3 { font-size: 11.5pt; margin: 13pt 0 4pt; break-after: avoid; }
 p { margin: 0 0 7pt; }
@@ -30,7 +30,7 @@ code { font: 8.6pt Consolas, 'Courier New', monospace; background: #f0f0f2; padd
 
 /* Cover */
 .cover { min-height: 250mm; display: flex; flex-direction: column; }
-.brand { display: flex; align-items: center; gap: 9pt; font: 600 15pt 'Outfit', sans-serif; }
+.brand { display: flex; align-items: center; gap: 9pt; font: 600 15pt 'Space Grotesk', sans-serif; }
 .logo { width: 26pt; height: 26pt; border-radius: 6pt; background: #111113; position: relative; }
 .logo:after { content: ""; position: absolute; left: 8pt; top: 6pt; width: 10pt; height: 14pt; border: 1.6pt solid #fff; border-radius: 2pt; }
 .cover h1 { font-size: 36pt; line-height: 1.05; margin: 36pt 0 10pt; max-width: 150mm; }
@@ -40,7 +40,7 @@ code { font: 8.6pt Consolas, 'Courier New', monospace; background: #f0f0f2; padd
 .linkbox b { display: inline-block; width: 96pt; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 22pt 0 14pt; }
 .stat { border: 1pt solid #d4d4d8; border-radius: 8pt; padding: 9pt 10pt; }
-.stat b { display: block; font: 600 20pt 'Outfit', sans-serif; line-height: 1.1; }
+.stat b { display: block; font: 600 20pt 'Space Grotesk', sans-serif; line-height: 1.1; }
 .stat span { font-size: 8.2pt; color: #5b5f66; }
 .coverfoot { margin-top: auto; font-size: 8.4pt; color: #5b5f66; border-top: 1pt solid #d4d4d8; padding-top: 8pt; }
 
@@ -73,11 +73,14 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 .figs.wide-narrow { grid-template-columns: 1.6fr 1fr; }
 .crit { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6pt; margin: 8pt 0 12pt; }
 .crit div { border: 1pt solid #d4d4d8; border-radius: 6pt; padding: 6pt 7pt; font-size: 8pt; }
-.crit b { display: block; font: 600 9pt 'Outfit', sans-serif; }
+.crit b { display: block; font: 600 9pt 'Space Grotesk', sans-serif; }
 .imp { border: 1pt solid #d4d4d8; border-radius: 8pt; padding: 9pt 12pt 4pt; margin: 8pt 0 12pt; }
 .imp h3 { margin-top: 0; }
 .kv { display: grid; grid-template-columns: 88pt 1fr; gap: 2pt 8pt; margin: 4pt 0 8pt; font-size: 9pt; }
 .kv dt { font-weight: 600; } .kv dd { margin: 0; }
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; margin: 6pt 0 8pt; }
+.ba h4 { font: 600 9.5pt 'Space Grotesk', sans-serif; margin: 0 0 3pt; text-transform: uppercase; letter-spacing: .04em; }
+.arrowrow { text-align: center; font: 600 10pt 'Space Grotesk', sans-serif; margin: 2pt 0 4pt; }
 </style>
 </head>
 <body>
@@ -94,35 +97,35 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <div class="linkbox"><b>Source code</b> <a href="https://github.com/Siddu3457/BriefReady">https://github.com/Siddu3457/BriefReady</a> (README: clone and run)</div>
 
   <div class="stats">
-    <div class="stat"><b>239 + 17</b><span>unit tests and browser end-to-end tests, all passing</span></div>
+    <div class="stat"><b>258 + 28</b><span>unit tests and browser end-to-end tests, all passing</span></div>
     <div class="stat"><b>0</b><span>invented quotes across all 75 labelled requests</span></div>
     <div class="stat"><b>119/120</b><span>English labels right on held-out requests</span></div>
     <div class="stat"><b>140/150</b><span>Hindi and Hinglish labels right on held-out messages</span></div>
   </div>
 
-  <div class="callout"><b>What it does.</b> Paste a client's message, or a whole WhatsApp or email thread, in English, Hindi or Hinglish. BriefReady labels every project decision <b>Confirmed</b>, <b>Unclear</b> or <b>Missing</b>, quotes the client's own words as proof, flags where the client changed their mind, builds an editable brief and checklist from confirmed details only, ranks the questions to send back, and shows exactly what the client's reply changed. An optional AI second opinion sees personal details masked, and the user sees what it will receive before anything is sent.</div>
+  <div class="callout"><b>What it does.</b> Paste a client's message, or a whole WhatsApp or email thread, in English, Hindi or Hinglish. BriefReady labels every project decision <b>Confirmed</b>, <b>Unclear</b> or <b>Missing</b>, quotes the client's own words as proof, flags where the client changed their mind, builds an editable brief and checklist from confirmed details only, ranks the questions to send back, and shows exactly what the client's reply changed. An optional AI second opinion only ever sees personal details masked, and one click shows exactly what it receives.</div>
 
-  <p class="coverfoot">Numbers in this document come from running the repository's own test suites and accuracy scripts on 17 December 2026 (commit 6da873e on main). The commands to reproduce each number are given next to it.</p>
+  <p class="coverfoot">Numbers in this document come from running the repository's own test suites and accuracy scripts on 17 and 18 December 2026 IST (main at commit f410495, which the live site serves). The commands to reproduce each number are given next to it.</p>
 </section>
 
 <!-- ================= 1. TRY IT ================= -->
 <section class="page-break">
-<p class="small muted">Contents: 1 How to try it · 2 The three improvements named at Round 2 · 3 Complete feature list · 4 Additional work after Round 2 · 5 Architecture and implementation · 6 Reliability and usability · 7 Testing details · 8 Roadmap and future plan · 9 Team, AI disclosure and build window</p>
+<p class="small muted">Contents: 1 How to try it · 2 The three improvements named at Round 2 · 3 Before and after: one messy Hinglish thread · 4 Complete feature list · 5 Additional work after Round 2 · 6 Architecture and implementation · 7 Reliability and usability · 8 Security · 9 Testing details · 10 Roadmap and future plan · 11 Team, AI disclosure and build window</p>
 <h2>1. How a judge can try it, with nobody explaining</h2>
 <ol>
   <li><b>No account, 1 minute:</b> open the live link and press <b>Try the demo</b>. It opens the salon sample already checked; the banner switches to other samples, including a <b>Hinglish message</b> and a <b>WhatsApp thread</b>, and the step bar with the button at the bottom leads through Review, Brief, Ask and Update.</li>
   <li><b>Full tool:</b> press <b>Get started</b>, create a free account with email and password, and you land on the Paste screen. Paste any client message or press a sample: <i>Vague request</i>, <i>Salon website</i>, <i>Podcast logo</i> or <i>WhatsApp thread</i>. Press <b>Check this request</b> (or Ctrl + Enter).</li>
-  <li><b>The three improvements:</b> press <i>WhatsApp thread</i> to see a contradiction (budget changed from ₹30,000 to ₹45,000); paste a Hindi or Hinglish message (for example <i>“Bhai mujhe gym ke liye website chahiye, 2 hafte mein, budget 20k hai”</i>); on Review press <b>Get a second opinion</b> to see exactly what the AI will receive, with emails, phones, links and amounts hidden.</li>
+  <li><b>The three improvements:</b> press <i>WhatsApp thread</i> to see a contradiction (budget changed from ₹30,000 to ₹45,000); paste a Hindi or Hinglish message (for example <i>“Bhai mujhe gym ke liye website chahiye, 2 hafte mein, budget 20k hai”</i>); on Review open <b>See what’s sent</b> under <b>AI second opinion</b> to see exactly what the AI would receive, with emails, phones, links and amounts hidden. Section 3 shows all three on one real conversation.</li>
 </ol>
 <figure style="max-width:75%"><img src="round3/01-landing-live.jpg"><figcaption>The live welcome page (brief-ready-livid-iota.vercel.app), as a visitor who is not signed in sees it.</figcaption></figure>
 
 <h3>Where each marking criterion is answered</h3>
 <div class="crit">
-  <div><b>Completeness 25</b>Sections 3 and 4: every feature, and the loose ends from Round 2 that are now closed.</div>
-  <div><b>3 improvements 20</b>Section 2: each one promised, built, measured, with its limits.</div>
-  <div><b>Reliability 20</b>Sections 6 and 7: bad input, empty state, refresh, double action; 239 unit and 17 browser tests.</div>
-  <div><b>Usability 20</b>Section 6: first-visit guide, guided steps, samples, demo, plain-language errors, accessibility checks.</div>
-  <div><b>Docs and roadmap 15</b>Sections 5 and 8, and the README (clone and run).</div>
+  <div><b>Completeness 25</b>Sections 4 and 5: every feature, and the loose ends from Round 2 that are now closed.</div>
+  <div><b>3 improvements 20</b>Section 2: each one promised, built, measured, with its limits. Section 3: all three on one real input.</div>
+  <div><b>Reliability 20</b>Sections 7, 8 and 9: bad input, empty state, refresh, double action, security; 258 unit, 28 browser and 12 live-site checks.</div>
+  <div><b>Usability 20</b>Section 7: first-visit guide, guided steps, samples, demo, plain-language errors, accessibility checks.</div>
+  <div><b>Docs and roadmap 15</b>Sections 6 and 10, and the README (clone and run).</div>
 </div>
 </section>
 
@@ -135,12 +138,12 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <h3>① Privacy masking before AI, with a preview and a per-user limit</h3>
 <dl class="kv">
   <dt>Promised</dt><dd>Mask personal details before any AI call; add per-user rate limits (Round 2 PDF: “The AI sends text as typed (no masking of personal details yet), has no per-user rate limit”).</dd>
-  <dt>Built</dt><dd>Emails, phone numbers, links, exact amounts of money, card numbers, Aadhaar-style ID numbers and PAN numbers are replaced with placeholders such as <code>[email 1]</code> in the browser, and again on the server in case another client calls the route. Before anything is sent, the user sees <b>exactly what the AI will see</b> and presses <b>Send to AI</b> or Cancel. The real values are put back into the AI's answer. Dates stay visible, and hedges around a masked amount (“around [amount 1]”) stay, so the AI can still judge them. Each signed-in user gets 30 AI calls an hour by default (<code>AI_RATE_LIMIT</code>, 0 turns it off), with a clear “try again in N minutes” message.</dd>
-  <dt>Where</dt><dd><code>src/lib/pii.ts</code> (shared by browser and server), <code>src/components/AiPanels.tsx</code> (preview), <code>netlify/lib/aiCore.ts</code> (server masking, limit). Privacy page updated to match.</dd>
+  <dt>Built</dt><dd>Emails, phone numbers, links, exact amounts of money, card numbers, Aadhaar-style ID numbers and PAN numbers are replaced with placeholders such as <code>[email 1]</code> in the browser, and again on the server in case another client calls the route. Only the decisions still open are sent for review, and <b>See what’s sent</b> shows the exact masked text with a count of what was hidden (“Hidden: 1 email address, 2 amounts and 1 phone number”). The AI is only called when the user presses <b>Get AI second opinion</b>. The real values are put back into the AI's answer. Dates stay visible, and hedges around a masked amount (“around [amount 1]”) stay, so the AI can still judge them. Each signed-in user gets 30 AI calls an hour by default (<code>AI_RATE_LIMIT</code>, 0 turns it off), with a clear “try again in N minutes” message.</dd>
+  <dt>Where</dt><dd><code>src/lib/pii.ts</code> (shared by browser and server), <code>src/components/AiPanels.tsx</code> (“See what’s sent”), <code>netlify/lib/aiCore.ts</code> (server masking, limit). Privacy page updated to match.</dd>
   <dt>Tested</dt><dd>13 tests in <code>pii.test.ts</code>: each kind of detail, amounts in their common shapes with hedges kept, masking twice changes nothing, values restored in any shape of answer and still passing the quote check, the provider never receiving emails or phones through the route, polish requests masked, a user stopped after the hourly limit without affecting another user, bad requests not counted, and <code>AI_RATE_LIMIT=0</code> switching it off.</dd>
-  <dt>Limits</dt><dd>Names and street addresses are not masked. The rate limit is kept in memory per serverless instance, so it is a soft cap, not an exact one.</dd>
+  <dt>Limits</dt><dd>Names and street addresses are not masked. Early on 17 December the user had to confirm a preview before every AI call; the final design shows it on request instead, to keep the AI card to one button. The rate limit is kept in memory per serverless instance, so it is a soft cap, not an exact one.</dd>
 </dl>
-<figure><img src="round3/07-ai-preview.jpg"><figcaption>Review → Get a second opinion: the preview of what the AI receives. A Hinglish message with an email, a link, an amount and a phone number.</figcaption></figure>
+<p class="small muted">Screenshot of the masked text: section 3.</p>
 </div>
 
 <div class="imp">
@@ -167,19 +170,57 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <dt>Tested</dt><dd>78 tests in <code>thread.test.ts</code>: each of the 12 labelled threads splits into the right number of messages, flags exactly the expected conflicts, gives the expected labels and quotes every phrase from the right message; same values in different forms (₹50,000 = Rs 50k, “five pages” = 5 pages) are not conflicts; single messages give exactly the old result. 4 tests for file reading.</dd>
   <dt>Limits</dt><dd>Only budget, deadline, pages and revisions are compared. A date and a duration are never compared.</dd>
 </dl>
-<div class="figs">
-  <figure><img src="round3/02-paste-thread.jpg"><figcaption>Paste: a WhatsApp thread sample, “Upload chat or email”, 12,000 character limit.</figcaption></figure>
-  <figure><img src="round3/04-conflict.jpg"><figcaption>Review: the budget changed during the conversation. The latest statement is used; one click switches back.</figcaption></figure>
-</div>
+<p class="small muted">Screenshots of a conversation with a changed budget: section 3.</p>
 </div>
 </section>
 
-<!-- ================= 3. FEATURES ================= -->
+<!-- ================= 3. BEFORE / AFTER ================= -->
+<section class="page-break">
+<h2>3. Before and after: one messy Hinglish WhatsApp thread</h2>
+<p>All three improvements on one input. A bakery owner writes nine short WhatsApp messages in Hinglish, raises the budget half-way through, and drops an email and a phone number. We pasted it into the app as it is. Every picture on this page is a real screenshot of that one run (local build of <code>main</code> at f410495, the code the live site serves; the thread is in <code>docs/submission/round3/ba-thread.txt</code> so anyone can repeat it). The thread was written by the team for this page; it is not a real client.</p>
+
+<h4 style="font: 600 9.5pt 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: .04em; margin: 4pt 0 3pt">In: the conversation as pasted</h4>
+<figure style="max-width:82%"><img src="round3/20-ba-thread-in.jpg"><figcaption>Hinglish, split over 9 messages, budget “25k” then “35k final”, an email and a phone number. Cited phrases are underlined: solid for Confirmed, dotted for Unclear.</figcaption></figure>
+<div class="ba">
+  <div>
+    <h4>Out ③: the change is caught</h4>
+    <figure><img src="round3/21-ba-conflict.jpg"><figcaption>The budget changed during the conversation. The latest statement (message 7) is used and the old one is shown beside it with one click to switch back.</figcaption></figure>
+  </div>
+  <div>
+    <h4>Out ②: Hinglish read, every quote named</h4>
+    <figure><img src="round3/25-ba-quotes.jpg"><figcaption>“5 page”, “online order”, “budget 35k” Confirmed, each quote linked to its message. “2 hafte mein” after “shayad” (maybe) stays Unclear.</figcaption></figure>
+  </div>
+</div>
+
+<div class="figs nobreak page-break" style="grid-template-columns: 0.62fr 1fr">
+  <div>
+    <h4 style="font: 600 9.5pt 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 3pt">Out ①: what the AI would see</h4>
+    <figure><img src="round3/22-ba-masked.jpg"><figcaption>“See what’s sent”: the email, both amounts and the phone number are replaced before anything leaves the browser, and masked again on the server.</figcaption></figure>
+  </div>
+  <div>
+    <h4 style="font: 600 9.5pt 'Space Grotesk', sans-serif; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 3pt">Out: the brief and the questions</h4>
+    <figure><img src="round3/23-ba-brief.jpg"><figcaption>The brief holds only the client's own words; Style and Deadline read “To be confirmed”.</figcaption></figure>
+    <figure style="margin-top:6pt"><img src="round3/24-ba-ask.jpg"><figcaption>The first question quotes the client back: “You said ‘2 hafte mein’. What is the delivery date, and is it fixed?”</figcaption></figure>
+  </div>
+</div>
+
+<table>
+  <tr><th style="width:30%">Result on this thread</th><th>What the app did</th></tr>
+  <tr><td>9 messages, 2 authors</td><td>Split correctly; “Priya” counted as the client, “Me” left out.</td></tr>
+  <tr><td>4 Confirmed, 2 Unclear, 9 Missing</td><td>Website, 5 pages, online order, ₹35k budget Confirmed; deadline (“shayad 2 hafte mein”) and style (“modern”, “premium”) Unclear; 9 decisions never mentioned.</td></tr>
+  <tr><td>1 contradiction</td><td>Budget 25k → 35k, latest wins, switch back offered. Nothing else flagged.</td></tr>
+  <tr><td>4 details masked</td><td>1 email, 2 amounts, 1 phone. Dates and Hinglish words kept so the AI can still judge them.</td></tr>
+  <tr><td>0 invented quotes</td><td>Every quote is a phrase from the thread, named by message number, author and time.</td></tr>
+</table>
+<div class="callout honest"><b>One slip, shown on purpose.</b> “logo humare paas hai” (we already have a logo) is also quoted under Deliverable as “logo”, and Brand assets stays Missing. The main deliverable (“website”) is right, but a freelancer would need to remove that extra quote. This is the kind of case the native-speaker review in the roadmap is for.</div>
+</section>
+
+<!-- ================= 4. FEATURES ================= -->
 <section>
-<h2>3. Complete list of features</h2>
+<h2>4. Complete list of features</h2>
 <table>
   <tr><th style="width:24%">Area</th><th>Feature</th></tr>
-  <tr><td><b>Paste</b></td><td>One message or a whole conversation, up to 12,000 characters, with a live counter. Paste from clipboard. Upload a WhatsApp export (.txt or .zip) or an email (.txt, .eml), read in the browser. Four samples. Ctrl + Enter to check.</td></tr>
+  <tr><td><b>Paste</b></td><td>One message or a whole conversation, up to 12,000 characters, with a live counter. Paste from clipboard. Upload a WhatsApp export (.txt or .zip) or an email (.txt, .eml), read in the browser. Five samples (including a Hinglish message and a WhatsApp thread). Ctrl + Enter to check.</td></tr>
   <tr><td><b>Review</b></td><td>14 points (13 decisions plus the deliverable) labelled Confirmed, Unclear or Missing, plus style when the client used vague style words. Each Confirmed or Unclear point quotes the client's exact words. The original message is shown above the findings with cited phrases underlined (solid Confirmed, dotted Unclear) and numbered links. Select any words to mark them as the answer to a point. Counts and a summary headline.</td></tr>
   <tr><td><b>Languages</b></td><td>English, Hindi (Devanagari) and Hinglish, with findings from Hindi rules labelled.</td></tr>
   <tr><td><b>Conversations</b></td><td>WhatsApp and email threads: split, merge, quote with message number and author, choose who the client is, contradictions with latest-wins and switch back, “possible change” for hedged updates.</td></tr>
@@ -187,19 +228,19 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td><b>Ask</b></td><td>At most 8 questions, ranked by their effect on scope, cost and timeline; questions quote the client's vague words. Edit, untick, copy as an email (subject, greeting with the client's name) or as a chat message.</td></tr>
   <tr><td><b>Update</b></td><td>Paste the client's reply: open points it answers are filled in with quotes from the reply, nothing Confirmed is downgraded, and a before-and-after table shows each change and the new count. If the reply answers something you had typed, you choose which to keep.</td></tr>
   <tr><td><b>Export</b></td><td>Copy, download Markdown, print or save a client-facing PDF of the brief (no internal priority labels, “Draft for review, not a contract”).</td></tr>
-  <tr><td><b>AI second opinion (optional)</b></td><td>On Review, an AI reads the message for anything the rules missed. Personal details are masked, the user previews what is sent, every returned quote is checked word for word against the message, and nothing changes until the user accepts (undo available). “Polish with AI” rewrites the questions the same way. Free models from Google Gemini (live), Groq and OpenRouter (supported), with automatic fallback. 30 calls per user per hour.</td></tr>
+  <tr><td><b>AI second opinion (optional)</b></td><td>A card beside Review: one button asks an AI to look for what the rules missed, for the open decisions only. Personal details are masked (“See what’s sent” shows the exact text), every returned quote is checked word for word against the message, and nothing changes until the user presses Accept (undo available). The same call offers 2 or 3 options for each open Brief field and wording for each question. Repeat requests for the same text are answered from a cache. “Polish with AI” rewrites the questions the same way. Free models from Google Gemini (live), Groq and OpenRouter (supported), with automatic fallback. 30 calls per user per hour.</td></tr>
   <tr><td><b>Accounts</b></td><td>Email and password sign-up, sign-in, password reset; Continue with Google. Saved briefs (opt-in Save; the original text is saved only if ticked), rename, delete, open later. Delete account and all data.</td></tr>
   <tr><td><b>Clients</b></td><td>Add clients (name, company, email, phone, notes), link briefs to a client, see each client's briefs. Opening a client's brief greets the client by name, with a one-click email. Client details never go to the AI.</td></tr>
   <tr><td><b>Brief status</b></td><td>Mark a saved brief Draft, Sent or Approved.</td></tr>
   <tr><td><b>Transparency</b></td><td>“Method and accuracy” panel with the live scores on all four labelled sets and the known misses. “How it works” guide. Privacy Policy and Terms pages.</td></tr>
   <tr><td><b>First use</b></td><td>A one-line explanation under the first question and, on a first visit, a dismissible three-step guide. Review defines Confirmed, Unclear and Missing in its subtitle.</td></tr>
-  <tr><td><b>Demo and design</b></td><td>No-sign-in demo that opens on a checked sample and switches between five samples; light and dark themes; responsive down to 375 px; keyboard shortcuts; status always as icon and word, never colour alone.</td></tr>
+  <tr><td><b>Demo and design</b></td><td>No-sign-in demo that opens on a checked sample and switches between five samples; a high-contrast “brutalist” look (black outlines, square corners, one yellow main action) in light and dark themes; responsive down to 375 px; keyboard shortcuts; status always as icon and word, never colour alone.</td></tr>
 </table>
 </section>
 
 <!-- ================= 4. EXTRAS ================= -->
 <section>
-<h2>4. Additional work after Round 2</h2>
+<h2>5. Additional work after Round 2</h2>
 <p>Beyond the three named improvements, we closed the loose ends we had declared at Round 2 and added what a freelancer needs to use the brief with real clients.</p>
 <table>
   <tr><th style="width:30%">Work</th><th>What changed</th></tr>
@@ -207,10 +248,13 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td>Clients</td><td>A client list and client pages, briefs grouped by client (screenshot below).</td></tr>
   <tr><td>Brief status</td><td>Draft, Sent, Approved on saved briefs. <span class="fill">[Team to confirm before submitting: the status column from docs/supabase.sql is applied to the live database. Until then the status buttons stay hidden.]</span></td></tr>
   <tr><td>Client-ready PDF</td><td>The printed brief is written for the client: no internal labels, questions listed as “Still to confirm”, the original request quoted.</td></tr>
-  <tr><td>Continue with Google</td><td>Google sign-in on the sign-in and sign-up screens. The Google consent screen is still in Testing, so only listed test accounts can use it; judges should use email and password.</td></tr>
+  <tr><td>Continue with Google</td><td>Google sign-in on the sign-in and sign-up screens. The Google consent screen was published on 17 December, so any Google account can sign in; email and password work too.</td></tr>
   <tr><td>Privacy Policy and Terms</td><td>In-app and as static pages (/privacy, /terms), linked from every screen.</td></tr>
-  <tr><td>Reliability pass</td><td>A judge-style test of every main journey found 14 problems (for example a refresh losing the work, a double click skipping a step, long conversations failing at AI review, endless spinners); all fixed and covered by browser tests (section 6).</td></tr>
+  <tr><td>Reliability pass</td><td>A judge-style test of every main journey found 14 problems (for example a refresh losing the work, a double click skipping a step, long conversations failing at AI review, endless spinners); all fixed and covered by browser tests (section 7).</td></tr>
   <tr><td>First-use pass</td><td>Demo opens on a richer sample with a sample switcher, step bar shown in the demo at every width, first-visit guide, label definitions, clearer sign-up and empty states.</td></tr>
+  <tr><td>Simpler AI second opinion</td><td>The AI moved into one card beside Review: a title, “Personal info hidden”, one button, then one line per result with Accept. It sends only the open decisions and caches repeat answers.</td></tr>
+  <tr><td>Security pass</td><td>An 18-point security audit; the one real gap (no security headers) is fixed and live (section 8).</td></tr>
+  <tr><td>New look</td><td>A brutalist restyle: paper background, 2 pt black outlines, hard shadows, square corners, Space Grotesk headings, one yellow main action. Accessibility checks re-run after it.</td></tr>
   <tr><td>Drop-down restyle</td><td>Every native drop-down replaced by one accessible component that matches the app in light and dark themes, with full keyboard support.</td></tr>
 </table>
 <div class="figs wide-narrow">
@@ -221,7 +265,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 
 <!-- ================= 5. ARCHITECTURE ================= -->
 <section class="page-break">
-<h2>5. Technical architecture and implementation</h2>
+<h2>6. Technical architecture and implementation</h2>
 
 <svg class="diagram" viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" font-size="10">
   <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#111113"/></marker></defs>
@@ -246,7 +290,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <text x="250" y="147">Print / client PDF</text>
   <rect x="24" y="192" width="412" height="74" rx="8" fill="#fff" stroke="#111113"/>
   <text x="34" y="210" font-weight="700">AI client (opt-in: only when a button is pressed)</text>
-  <text x="34" y="226">1 pii.ts masks emails, phones, links, amounts, IDs  →  2 user previews and sends</text>
+  <text x="34" y="226">1 pii.ts masks emails, phones, links, amounts, IDs  →  2 user presses the button</text>
   <text x="34" y="241">3 calls our /api/ai  →  4 real values put back  →  5 every quote checked</text>
   <text x="34" y="256">against the message before it is shown; nothing changes until accepted</text>
   <rect x="24" y="278" width="412" height="32" rx="8" fill="#fff" stroke="#111113"/>
@@ -259,7 +303,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <text x="502" y="76">Masks again (pii.ts), caps input,</text>
   <text x="502" y="90">30 calls / user / hour, model</text>
   <text x="502" y="104">fallback, timeouts.</text>
-  <text x="502" y="120" fill="#5b5f66">Same code also runs on Netlify</text>
+  <text x="502" y="120" fill="#5b5f66">Answer cache. Also runs on Netlify</text>
   <rect x="490" y="148" width="220" height="62" rx="10" fill="#fff" stroke="#333ab1" stroke-width="1.5"/>
   <text x="502" y="168" font-weight="700" fill="#333ab1">AI providers (free tiers)</text>
   <text x="502" y="184">Google Gemini (live)</text>
@@ -277,7 +321,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </svg>
 
 <h3>Stack</h3>
-<p>Vite 6, React 18, TypeScript 5, Tailwind CSS 4; Vitest 5 and Playwright; Supabase (Auth + Postgres with Row Level Security); a Vercel serverless function bundled with esbuild (<code>api/ai.js</code> is built from <code>server/vercel.ts</code> and <code>netlify/lib/aiCore.ts</code>); Google Gemini free tier. No analytics, no trackers, fonts bundled. About 7,000 lines of TypeScript in 85 source and test files.</p>
+<p>Vite 6, React 18, TypeScript 5, Tailwind CSS 4; security headers (Content-Security-Policy and others) set in <code>vercel.json</code>; Vitest 5 and Playwright; Supabase (Auth + Postgres with Row Level Security); a Vercel serverless function bundled with esbuild (<code>api/ai.js</code> is built from <code>server/vercel.ts</code> and <code>netlify/lib/aiCore.ts</code>); Google Gemini free tier. No analytics, no trackers, fonts bundled. About 7,000 lines of TypeScript in 85 source and test files.</p>
 
 <h3>Main technical decisions</h3>
 <ul>
@@ -298,25 +342,29 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 
 <!-- ================= 6. RELIABILITY + USABILITY ================= -->
 <section>
-<h2>6. Reliability and usability</h2>
+<h2>7. Reliability and usability</h2>
 <h3>What a judge might try, and what happens</h3>
-<p>We tried to break every main journey in a browser, the way a judge would, fixed the 14 problems found, and turned each case into an automated browser test (<code>npm run e2e</code>, 17 tests, all passing).</p>
+<p>We tried to break every main journey in a browser, the way a judge would, fixed the 14 problems found, and turned each case into an automated browser test (<code>npm run e2e</code>, 28 tests, all passing). Full list with the test that covers each row: <code>docs/testing/RELIABILITY.md</code>.</p>
 <table>
   <tr><th style="width:34%">Action</th><th>Result</th></tr>
   <tr><td>Check with an empty box, only spaces, or no words (“!!!! ####”)</td><td>Refused with a message; the Check button is disabled until there is text.</td></tr>
-  <tr><td>Text with nothing to find (“asdf”)</td><td>Review says nothing was found and suggests going back.</td></tr>
+  <tr><td>Text with nothing to find (“asdf qwerty”)</td><td>Review says nothing matched a project detail, so every item is Missing, and suggests going back.</td></tr>
+  <tr><td>Click four samples quickly one after another</td><td>Ends on the last one clicked, with no mixed result.</td></tr>
   <tr><td>Paste or upload more than 12,000 characters</td><td>Cut to 12,000, and the app says how much was kept.</td></tr>
   <tr><td>Upload a picture or another non-text file, or an empty file</td><td>Refused: “is not a chat or email text file”.</td></tr>
   <tr><td>Refresh on Review, Brief, Ask or Update, or on Paste while typing</td><td>The work and the step are kept for that browser tab (cleared on sign-out).</td></tr>
   <tr><td>Double-click Next or Back</td><td>Moves one step, not two.</td></tr>
   <tr><td>Press “Update my brief” twice with the same reply</td><td>“This reply is already in your brief”; the list of changes stays.</td></tr>
   <tr><td>Save a long conversation with “Also save the original request text” ticked</td><td>Saved; the stored original text keeps its first 3,000 characters.</td></tr>
-  <tr><td>Press Save or Send to AI twice quickly</td><td>One save, one AI request.</td></tr>
+  <tr><td>Press Save or Get AI second opinion twice quickly</td><td>One save, one AI request.</td></tr>
   <tr><td>AI busy, quota used, no connection, rate limit, server error page, or no answer for 65 seconds</td><td>A plain message saying what happened and what to do; the button comes back and the rules result is never lost.</td></tr>
   <tr><td>Database slow or down (My briefs, Clients, Save)</td><td>Gives up after 20 seconds with the error and a <b>Try again</b> button, never an endless spinner or an empty list that looks like lost data.</td></tr>
   <tr><td>A whole conversation sent to the AI</td><td>Goes in one request (up to 12,500 characters after masking), even when sent twice quickly.</td></tr>
   <tr><td>Expired sign-in, link opened in another browser, wrong password</td><td>A plain message with the fix.</td></tr>
+  <tr><td>Open the tool's address while signed out</td><td>Sent to Sign in; the demo stays open to everyone.</td></tr>
 </table>
+<h3>Checked on the live site: 12 of 12 pass</h3>
+<p>Run with Playwright against https://brief-ready-livid-iota.vercel.app on 17 December 2026, signed out: the demo opens on Review; a double click on “Build my brief” or Back moves one step; refresh reopens the demo cleanly; four quick sample clicks end on the last; the Hinglish sample is analysed; all five steps walk through to Update; no console errors; the tool's address sends a signed-out visitor to Sign in; <code>POST /api/ai</code> is refused without sign-in (401), with a 2 MB body (413) and with broken JSON (400).</p>
 <p class="small muted">Signed-in browser tests answer a fake database address inside the test, so they never touch live data. The 65-second AI timeout is tested with a short timeout in unit tests, not a real 65-second wait. The browser's own Back button leaves the app, but coming back restores the work.</p>
 
 <h3>Usability without a walkthrough</h3>
@@ -336,10 +384,32 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </div>
 </section>
 
-<!-- ================= 7. TESTING ================= -->
+<!-- ================= 8. SECURITY ================= -->
 <section>
-<h2>7. Testing details</h2>
-<h3>Unit tests: 239 passing in 18 files (<code>npm test</code>)</h3>
+<h2>8. Security</h2>
+<p>On 17 December we checked the app against an 18-point list of common web and AI security holes, marking each safe, fixed or not applicable with the file or request that proves it. One real gap was found and fixed: the site sent no security headers.</p>
+<table>
+  <tr><th style="width:26%">Area</th><th style="width:12%">Status</th><th>Evidence</th></tr>
+  <tr><td>Security headers</td><td><b>Fixed, live</b></td><td>Every page now sends Content-Security-Policy (scripts only from the site, no <code>unsafe-eval</code>, no framing), Strict-Transport-Security, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy and Permissions-Policy. Read back from the live site on 18 December. An injected inline script is blocked; demo, sign-in and legal pages load with no policy errors. Guarded by <code>server/securityHeaders.test.ts</code>.</td></tr>
+  <tr><td>Script injection (XSS)</td><td>Safe</td><td>No raw HTML rendering of user text anywhere in <code>src</code>; legal pages escape output; the policy above blocks inline scripts.</td></tr>
+  <tr><td>SQL injection, mass assignment</td><td>Safe</td><td>Only supabase-js query builder calls, no raw SQL; inserts send named fields only; database CHECK rules on status, titles and clients.</td></tr>
+  <tr><td>Other users' data</td><td>Safe (policy file)</td><td>Row Level Security on <code>briefs</code> and <code>clients</code>: each user reads and writes only rows where <code>user_id</code> is their own.</td></tr>
+  <tr><td>Unauthenticated AI calls</td><td>Safe</td><td><code>POST /api/ai</code> checks the sign-in token with Supabase on every call: 401 on the live site without one or with a tampered one.</td></tr>
+  <tr><td>Exposed keys</td><td>Safe</td><td>Only the public Supabase anon key reaches the browser; AI keys live in server environment variables. All commits in the history scanned for key patterns: none found.</td></tr>
+  <tr><td>Prompt injection, AI permissions</td><td>Safe</td><td>The AI has no tools and no database access, sees one masked message as data, and every quote it returns must exist in the message before it is shown; it only suggests.</td></tr>
+  <tr><td>Input and upload limits</td><td>Safe</td><td>Server caps text at 12,500 characters and bodies at 60 KB with clean 400/405/413 answers; uploads are read in the browser only, capped at 5 MB after unzipping (so a tiny zip bomb cannot fill memory).</td></tr>
+  <tr><td>CSRF, CORS, request forgery to other servers</td><td>Safe</td><td>Bearer token, no cookies; the AI route gives an unknown origin no allow header; the server only calls fixed provider and Supabase addresses.</td></tr>
+  <tr><td>Abuse and cost</td><td>Safe, soft</td><td>30 AI calls per user per hour; answer cache for repeats. The limit is kept per server instance, so it is a soft cap.</td></tr>
+  <tr><td>Dependencies</td><td>Safe</td><td><code>npm audit</code>: 0 vulnerabilities, including development packages.</td></tr>
+  <tr><td>Webhooks, storage buckets</td><td>Not applicable</td><td>The app has neither.</td></tr>
+</table>
+<div class="fillbox"><b>Still open, and owned by the team:</b> <span class="fill">[Team to confirm before submitting: (1) leaked-password protection turned on in Supabase (Authentication, Password security); (2) the 200 KB size cap on saved briefs from docs/supabase.sql applied to the live database; (3) the AI key that was shared during development rotated. Delete each item once done, or keep it here as a known gap.]</span> Not tested: Row Level Security with two real accounts on the live database, and a screen reader.</div>
+</section>
+
+<!-- ================= 9. TESTING ================= -->
+<section>
+<h2>9. Testing details</h2>
+<h3>Unit tests: 258 passing in 20 files (<code>npm test</code>)</h3>
 <table>
   <tr><th>File</th><th class="num">Tests</th><th>What it checks</th></tr>
   <tr><td><code>engine/thread.test.ts</code></td><td class="num">78</td><td>12 labelled conversations: splitting, conflicts, merged labels, quotes from the right message; value comparison; latest-wins and switch back</td></tr>
@@ -348,10 +418,11 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td><code>engine/hindi.test.ts</code></td><td class="num">21</td><td>Hindi and Hinglish keys, numbers in words, hedges, negations, labels</td></tr>
   <tr><td><code>engine/questions.test.ts</code></td><td class="num">20</td><td>Ranking, quoting the client's words, email and chat formats, Markdown export</td></tr>
   <tr><td><code>lib/ai.test.ts</code></td><td class="num">16</td><td>AI route: sign-in required, keys never exposed, free models only, input checks, model fallback, team of models, quote check</td></tr>
+  <tr><td><code>lib/aiEfficiency.test.ts</code></td><td class="num">15</td><td>Only open decisions sent, answer cache for the same message and settings, two quick presses share one request, options and question wording from the same call</td></tr>
   <tr><td><code>lib/pii.test.ts</code></td><td class="num">13</td><td>Masking each kind of detail, restoring values, server masking, per-user rate limit</td></tr>
   <tr><td><code>engine/briefFields.test.ts</code></td><td class="num">10</td><td>Brief fields from confirmed details only</td></tr>
   <tr><td><code>lib/clients.test.ts</code></td><td class="num">7</td><td>Client form checks, saving blanks, a missing database table detected and handled</td></tr>
-  <tr><td>9 smaller files</td><td class="num">31</td><td>Checklist merging, chat and email file reading, print view, saved briefs (including a long conversation saved with its original text), Supabase set-up, legal pages, field options, form checks, and <code>server/bundle.test.ts</code> (the deployed AI bundle matches its source)</td></tr>
+  <tr><td>11 smaller files</td><td class="num">42</td><td>Security headers present on Vercel and Netlify, checklist merging, chat and email file reading (including the 5 MB unzip cap), print view, saved briefs (including a long conversation saved with its original text), Supabase set-up, legal pages, field options, form checks, and <code>server/bundle.test.ts</code> (the deployed AI bundle matches its source)</td></tr>
 </table>
 
 <h3>Accuracy against hand-labelled sets (no invented quotes in any set)</h3>
@@ -367,7 +438,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <div class="callout honest"><b>Honest reading.</b> The Hindi and Hinglish messages and labels were written by the team with an AI assistant and have <b>not been checked by a native speaker</b>. The conversation samples were written by hand for testing, not taken from real clients.</div>
 
 <h3>Accessibility</h3>
-<p>axe-core (WCAG 2.1 A and AA rules plus best practice) on 17 December, light and dark themes: <b>no violations</b> on Paste, Review of a conversation, Review of a Hinglish message, Brief, Ask, Update, Privacy and Terms. Round 2 Lighthouse result: Accessibility 100, Best Practices 100 (not re-run for this round). Not done: testing with a screen reader or with users of assistive technology.</p>
+<p>axe-core (WCAG 2.1 A and AA rules plus best practice), light and dark themes: <b>no violations</b> on Paste, Review of a conversation, Review of a Hinglish message, Brief, Ask, Update, Privacy and Terms on 17 December, and again on Paste, Review and Brief after the new look. Round 2 Lighthouse result: Accessibility 100, Best Practices 100 (not re-run for this round). Not done: testing with a screen reader or with users of assistive technology.</p>
 
 <h3>Earlier evaluations still valid (Round 2)</h3>
 <ul>
@@ -376,22 +447,25 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </ul>
 
 <h3>End-to-end and user tests</h3>
-<h3>Browser end-to-end tests: 17 passing (<code>npm run e2e</code>, Playwright, Chromium)</h3>
-<p>The main journey (paste, review, brief, ask, update) and each case in the section 6 table: bad and empty input, Devanagari text, refresh, double clicks, the same reply twice, non-chat and oversized uploads, AI errors and duplicate sends, and signed-in saving (including a long conversation with its original text), My briefs and Clients against a failing or silent database.</p>
+<h3>Browser end-to-end tests: 28 passing (<code>npm run e2e</code>, Playwright, Chromium)</h3>
+<p>The main journey (paste, review, brief, ask, update) and each case in the section 7 table: bad and empty input, Devanagari text, refresh, double clicks, the same reply twice, non-chat and oversized uploads, AI errors and duplicate sends, and signed-in saving (including a long conversation with its original text), My briefs and Clients against a failing or silent database, the 3D background and the sidebar at common desktop widths. Plus 12 checks against the live site (section 7).</p>
 <div class="fillbox"><b>User tests:</b> <span class="fill">[Team to fill in, only if sessions are run before submitting: number of testers, time to first review, how many would send the questions.]</span> Otherwise: formal user tests have not been run, so no user figures are reported. The kit is ready in <code>docs/testing/</code> (script, tester tasks, observer sheet, results sheet, <code>npm run summarise</code>).</div>
 </section>
 
 <!-- ================= 8. ROADMAP ================= -->
 <section>
-<h2>8. Product roadmap and future development plan</h2>
+<h2>10. Product roadmap and future development plan</h2>
+<p>Each step closes a limit stated in this document or follows where freelancers' client messages already are. Effort is our own estimate for a two-person team.</p>
 <table>
-  <tr><th style="width:18%">When</th><th>Plan</th><th style="width:30%">Why</th></tr>
-  <tr><td><b>Next 2 weeks</b></td><td>Run 5+ user tests with freelancers; native-speaker review of the Hindi and Hinglish keys; publish the Google consent screen; rotate the AI key.</td><td>Evidence from real users and real language before more features.</td></tr>
-  <tr><td><b>1–2 months</b></td><td>A larger, independently written answer key with accuracy per decision; contradiction checks for features, content and approvals; dates vs durations; an exact database-backed AI rate limit; masking of names and addresses.</td><td>Close the known limits listed in this document.</td></tr>
-  <tr><td><b>3–6 months</b></td><td>More Indian languages (Tamil, Telugu, Kannada) using the same additive rule approach; brief versions and a diff between versions of a request; share a brief with the client by link for approval.</td><td>The main users write in many languages and go back and forth with clients.</td></tr>
-  <tr><td><b>Later</b></td><td>Direct import from Gmail and WhatsApp Business; templates per kind of work (logo, website, app); a team plan with shared clients.</td><td>Fit into where client messages already arrive.</td></tr>
+  <tr><th style="width:15%">When</th><th>Concrete next steps</th><th style="width:26%">Done when</th></tr>
+  <tr><td><b>Weeks 1–2</b></td><td><b>Evidence first.</b> Run the ready test kit (<code>docs/testing/</code>) with 5 freelancers on their own client messages; get a native Hindi speaker to re-label the 41 Hindi and Hinglish messages; turn on leaked-password protection; rotate the AI key; check Row Level Security with two real accounts.</td><td>A results table from real users and a re-scored Hindi key, published in the repo.</td></tr>
+  <tr><td><b>Month 1</b></td><td><b>Accuracy.</b> An independently written English key of 50+ messages with accuracy per decision; contradiction checks for features, content and approvals (not only budget, deadline, pages, revisions); tell a date from a duration; stop “we already have a logo” counting as the deliverable; mask names and addresses.</td><td>Held-out accuracy reported per decision, every new rule with a regression test.</td></tr>
+  <tr><td><b>Months 2–3</b></td><td><b>WhatsApp and email import without copy-paste.</b> Today a WhatsApp “Export chat” file or a saved email is read in the browser. Next: a share target so a phone's Share → BriefReady opens the chat directly, and a forward-to address for email threads, both still masking before any AI call.</td><td>A thread reaches Review in two taps from WhatsApp.</td></tr>
+  <tr><td><b>Months 3–4</b></td><td><b>Team sharing.</b> A team workspace with shared clients and briefs, roles (owner, member, viewer), comments on a finding, and a read-only link the client can open to approve the brief. Built on the same Row Level Security, with a team id beside the user id.</td><td>Two people work on one client's brief and the client approves it by link.</td></tr>
+  <tr><td><b>Months 4–6</b></td><td><b>More languages.</b> Tamil, Telugu and Kannada (script and romanised), using the same additive rules as Hindi: used only where they find more, each finding labelled with its language, each with its own held-out key checked by a native speaker.</td><td>Each language has a held-out score in “Method and accuracy”.</td></tr>
+  <tr><td><b>Later</b></td><td>Brief versions with a diff between them; templates per kind of work (logo, website, app); an exact database-backed AI limit; a paid team plan to fund the AI calls.</td><td>Driven by what the user tests ask for.</td></tr>
 </table>
-<p><b>What stays the same:</b> nothing is shown as the client's words unless the client wrote them, the AI only suggests, and pasted text is not stored unless the user saves it.</p>
+<p><b>What stays the same:</b> nothing is shown as the client's words unless the client wrote them, the AI only suggests and only sees masked text, and pasted text is not stored unless the user saves it.</p>
 
 <h3>Known limitations today</h3>
 <ul>
@@ -405,7 +479,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 
 <!-- ================= 9. TEAM ================= -->
 <section class="page-break">
-<h2>9. Team, AI disclosure and build window</h2>
+<h2>11. Team, AI disclosure and build window</h2>
 <table>
   <tr><th style="width:16%">Member</th><th style="width:22%">Role in our plan</th><th>Contribution</th></tr>
   <tr><td>Dinakaran S</td><td>Research and front end</td><td>Round 2: made some edits to the work and suggested the optional AI second opinion. Round 3: <span class="fill">[Team to fill in]</span></td></tr>
@@ -422,10 +496,10 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </ul>
 
 <h3>Build window</h3>
-<p>All work is in the public commit history: 50 commits on main before this document was added. 9 on 10 December 2026 from 16:17 IST (starting with the starting code), 26 on 11 December (Round 2), and 15 on 17 December 2026 (Round 3: the three improvements and the additional work above, as merged pull requests), the last at 12:22 IST.</p>
+<p>All work is in the public commit history: 51 commits on main before this update of the document (dates in IST). 7 on 10 December 2026 from 16:59 (starting with the starting code), 26 on 11 December (Round 2), and 18 on 17 and 18 December (Round 3: the three improvements and the additional work above, as merged pull requests), the last at 01:46 on 18 December. <span class="fill">[Refresh after the last merge: git rev-list --count HEAD and the last commit time.]</span></p>
 
 <h3>Libraries and services</h3>
-<p class="small">React, React DOM, Vite, @vitejs/plugin-react, esbuild, Tailwind CSS, Vitest, tsx (MIT); TypeScript (Apache-2.0); @supabase/supabase-js (MIT); axe-core (MPL-2.0, dev only); Inter and Outfit fonts (SIL OFL, bundled). Services: Google Gemini API, Supabase, Vercel, GitHub; Groq and OpenRouter supported. No UI template or component library; logo, illustration and icons are our own SVG. Design inspiration (mood and layout only): two Dribbble shots credited in the README.</p>
+<p class="small">React, React DOM, Vite, @vitejs/plugin-react, esbuild, Tailwind CSS, Vitest, Playwright (Apache-2.0), tsx (MIT); TypeScript (Apache-2.0); @supabase/supabase-js (MIT); axe-core (MPL-2.0, dev only); Inter and Space Grotesk fonts (SIL OFL, bundled). Services: Google Gemini API, Supabase, Vercel, GitHub; Groq and OpenRouter supported. No UI template or component library; logo, illustration and icons are our own SVG. Design inspiration (mood and layout only): two Dribbble shots credited in the README.</p>
 </section>
 
 </body>
