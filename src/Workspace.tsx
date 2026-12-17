@@ -365,7 +365,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   let sub = ''
 
   if (step === 1) {
-    title = openCount ? `${openCount} of ${total} decisions are still open.` : `All ${total} decisions are confirmed.`
+    // Count the same findings the Confirmed / Unclear / Missing figures below show, so the numbers add up
+    title = openCount ? `${shown.filter(f => f.label !== 'confirmed').length} of ${shown.length} items still need an answer.` : `All ${total} decisions are confirmed.`
     sub = openCount ? 'Here is what the client said, word for word, and what you still need to ask.' : 'The client answered everything. Build the brief and get started.'
     body = <>
       <dl className="grid grid-cols-3 border-y border-line">

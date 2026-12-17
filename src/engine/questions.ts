@@ -6,8 +6,9 @@ export interface Question { key: string; name: string; text: string; score: numb
 export type Channel = 'email' | 'chat'
 
 // How much an unanswered decision moves each of scope, cost and timeline (0 = not at all, 3 = a lot).
+// A budget caps what can be built, so it moves scope as well as cost.
 const EFFECT: Record<string, [scope: number, cost: number, time: number]> = {
-  pages: [3, 3, 2], features: [3, 3, 2], deadline: [1, 1, 3], budget: [1, 3, 1], done: [2, 2, 2], content: [1, 2, 3],
+  pages: [3, 3, 2], features: [3, 3, 2], deadline: [1, 1, 3], budget: [2, 3, 1], done: [2, 2, 2], content: [1, 2, 3],
   revisions: [1, 3, 2], approvals: [1, 1, 3], brand: [2, 1, 1], hosting: [1, 2, 1], mobile: [2, 2, 1],
   maintenance: [0, 3, 0], accessibility: [2, 1, 0], style: [2, 1, 1],
 }
