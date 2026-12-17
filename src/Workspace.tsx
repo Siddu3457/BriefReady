@@ -17,7 +17,7 @@ import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import HeroArt from './components/HeroArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconSpark, IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
+import { IconSpark, IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
@@ -514,7 +514,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             ))}
           </ol>
         </aside>}
-        <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
       </section>
     </div>
   )

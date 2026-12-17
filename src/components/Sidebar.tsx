@@ -132,7 +132,6 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
           </button>
           {c ? <HowItWorks iconOnly /> : <div className="flex min-h-11 items-center gap-3 px-3"><IconInfo className="size-[18px] shrink-0 text-muted" /><HowItWorks /></div>}
         </div>
-        {!c && <p className="px-2 text-[12px] text-muted">A draft for your review, not a contract.</p>}
         {!c && <LegalLinks className="block px-2 text-[12px] text-muted" />}
       </div>
     </div>
