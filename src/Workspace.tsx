@@ -17,7 +17,7 @@ import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import HeroArt from './components/HeroArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
+import { IconSpark, IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
@@ -29,7 +29,7 @@ import { addClient, emptyClient, getClient, listClients, type Client } from './l
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
-import { AiPolish, AiReview } from './components/AiPanels'
+import { AiPolish, AiReview, AiReviewTeaser } from './components/AiPanels'
 
 const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
 // Every sample a first-time visitor can try, in one place: the paste screen and the demo both list them.
@@ -515,6 +515,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         ))}
       </dl>
+      {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} />}
       {thread && <section aria-labelledby="thread-title" className="panel">
         <h2 id="thread-title" className="text-[24px]">Conversation of {thread.messages.length} messages</h2>
         <p className="mt-2 text-[15px] text-muted">Each message was checked on its own, then merged. Every quote below names the message it came from.</p>
@@ -566,7 +567,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </p>
       </section>}
       {ranked.length > 0 && <div><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton></div>}
-      <AiReview status={ai} text={text} found={found} onAccept={acceptAi} />
       {grouped.filter(g => g.list.length).map(g => (
         <section key={g.label} aria-labelledby={`group-${g.label}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-heading pb-3">
@@ -580,7 +580,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <b className="font-semibold text-heading">{f.name}</b>
-                    {aiKeys.includes(f.key) && <span className="quiet-label">Accepted from AI<button type="button" onClick={() => undoAi(f.key)} className="link inline-flex min-h-6 items-center text-[13px] font-medium normal-case tracking-normal">Undo</button></span>}
+                    {aiKeys.includes(f.key) && <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />Accepted from AI<button type="button" onClick={() => undoAi(f.key)} className="link inline-flex min-h-6 items-center text-[13px] font-medium normal-case tracking-normal">Undo</button></span>}
                     {f.lang && f.label !== 'missing' && <span className="quiet-label" title={`Found by a ${LANG_NAME[f.lang]} rule. The quote is the client’s own words.`}>{LANG_NAME[f.lang]} rule</span>}
                     <span className="sr-only">{STATUS[f.label].word}</span>
                   </div>
@@ -635,7 +635,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               const client = clientWords(f)
               return <div key={f.key}>
                 <label htmlFor={`field-${f.key}`} className="flex flex-wrap items-baseline justify-between gap-2 font-medium text-heading">
-                  {f.name}{s.source === 'you' && <span className="quiet-label"><span aria-hidden="true">✎</span>Added by you</span>}
+                  {f.name}{s.source === 'you' ? <span className="quiet-label"><span aria-hidden="true">✎</span>Added by you</span>
+                    : aiKeys.includes(f.key) && <span className="quiet-label" title="You accepted this from the AI second opinion. The words are the client’s own."><IconSpark className="size-3.5 text-accent" />Found by AI, client’s words</span>}
                 </label>
                 <input id={`field-${f.key}`} className={`field mt-2 ${s.source === 'open' ? 'border-dashed' : ''} ${s.source === 'you' ? '!border-heading' : ''}`} placeholder="To be confirmed" value={shownField(f)} onChange={e => setEdits({ ...edits, [f.key]: e.target.value })} />
                 {FIELD_OPTIONS[f.key] && <div role="group" aria-label={`Options for ${f.name}`} className="mt-2 flex flex-wrap gap-2">
