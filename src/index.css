@@ -137,6 +137,11 @@ mark.hl-unclear { text-decoration-color: var(--color-slate); text-decoration-sty
 .dark .glass-bubble { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .20); box-shadow: inset 0 1px 0 rgb(255 255 255 / .26), 0 8px 24px rgb(0 0 0 / .30); }
 .dark .glass-bubble.client { background: rgb(88 96 240 / .30); border-color: rgb(190 195 255 / .36); }
 
+/* Moving 3D background (components/Background3D.tsx): full strength in the side margins, faded behind the centre column
+   where the text is, and fainter overall on phones, where text fills the screen. */
+.bg-3d { -webkit-mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .3) 30% 70%, #000 84%); mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .3) 30% 70%, #000 84%); }
+@media (max-width: 767px) { .bg-3d { -webkit-mask-image: none; mask-image: none; opacity: .55; } }
+
 /* Floating bubbles on the sign-in panel: slow, gentle drifting at three speeds */
 .bubble-a { animation: drift 9s ease-in-out infinite; }
 .bubble-b { animation: drift 7s ease-in-out -2s infinite; }
