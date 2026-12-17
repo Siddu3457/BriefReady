@@ -221,7 +221,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     } catch { setNote('Copy failed. Select the text and copy it with Ctrl + C.') }
   }
   const replyButtons = reply2client ? <div className="flex flex-wrap items-center gap-3" data-testid="copy-reply">
-    <button type="button" className="btn btn-primary" onClick={copyReply} aria-describedby="reply-lang">
+    <button type="button" className="btn" onClick={copyReply} aria-describedby="reply-lang">
       {replyCopied ? <IconTick className="size-4" /> : <IconChat className="size-4" />}{replyCopied ? 'Copied! Paste it in WhatsApp' : 'Copy reply to client'}
     </button>
     <a className="btn" href={whatsappLink(reply2client)} target="_blank" rel="noopener noreferrer">Open in WhatsApp<span className="sr-only"> (opens in a new tab)</span></a>
@@ -613,8 +613,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <span><span className="ref !cursor-default">3</span> links to finding 3</span>
         </p>
       </section>}
-      {ranked.length > 0 && <div className="flex flex-wrap items-center gap-3"><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton></div>}
-      {replyButtons}
+      {ranked.length > 0 && <div className="flex flex-wrap items-center gap-3"><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton>{replyButtons}</div>}
       {grouped.filter(g => g.list.length).map(g => (
         <section key={g.label} aria-labelledby={`group-${g.label}`} className="box px-4 pb-1 pt-4 sm:px-6 sm:pt-5" data-testid="finding-group">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
