@@ -836,7 +836,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   return (
     <div hidden={!active}>
-      <div className={`wrap space-y-8 pt-6 pb-10 print:hidden ${step === 1 ? 'xl:max-w-[1120px]' : ''}`}>
+      <div className={`wrap space-y-8 pt-6 pb-10 print:hidden ${step === 1 ? 'xl:max-w-[1600px]' : ''}`}>
         {demo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-raised px-4 py-3 text-[15px]">
           <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
             <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
@@ -851,7 +851,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <div className={demo ? '' : 'lg:hidden'}><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
         {/* On Review the AI second opinion sits in its own column on the right (wide screens), apart from the rules'
             results, so the two are never confused. On narrower screens it follows the results. */}
-        <div className={step === 1 ? 'space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_272px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-8' : ''}>
+        <div className={step === 1 ? 'space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_390px] 2xl:gap-10' : ''}>
           <section key={step} aria-labelledby="step-title" className="rise min-w-0 space-y-10">
             {pageTitle(title, sub)}
             {body}

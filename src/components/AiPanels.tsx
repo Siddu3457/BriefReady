@@ -110,8 +110,10 @@ export function AiReview({ status, text, found, onAccept, fix }: { status: AiSta
             : <ul className="divide-y divide-line border-y border-line" data-testid="ai-rows">{rows.map(r => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5" data-testid="ai-row">
                 <p className="min-w-[11rem] flex-1 text-[15px]"><b className="font-semibold text-heading">{r.name}</b> <span className="ai-chip mx-1 normal-case tracking-normal">{r.what}</span>“{r.text}”</p>
-                <button className="btn btn-sm btn-accent" onClick={() => { r.accept(); setHandled(h => [...h, r.id]) }}>Accept<span className="sr-only"> {r.name}</span></button>
-                <button type="button" aria-label={`Dismiss ${r.name}`} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-heading" onClick={() => setHandled(h => [...h, r.id])}><IconX className="size-4" /></button>
+                <span className="flex shrink-0 items-center gap-1">
+                  <button className="btn btn-sm btn-accent" onClick={() => { r.accept(); setHandled(h => [...h, r.id]) }}>Accept<span className="sr-only"> {r.name}</span></button>
+                  <button type="button" aria-label={`Dismiss ${r.name}`} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-heading" onClick={() => setHandled(h => [...h, r.id])}><IconX className="size-4" /></button>
+                </span>
               </li>
             ))}</ul>}
           <details className="text-[14px] text-muted">

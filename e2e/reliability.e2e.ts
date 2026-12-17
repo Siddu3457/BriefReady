@@ -188,3 +188,18 @@ test('a whole conversation goes to the AI in one request, even when sent twice q
   expect(sent).toHaveLength(1)
   expect(sent[0].length).toBeGreaterThan(3000)
 })
+
+test('the sidebar collapses to an icon rail, keeps the choice, and expands again', async ({ page }) => {
+  await page.goto(GUEST)
+  const side = page.getByRole('complementary', { name: 'Sidebar' })
+  const wide = (await side.boundingBox())!.width
+  await side.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await expect(side.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false')
+  await expect.poll(async () => (await side.boundingBox())!.width).toBeLessThan(wide / 2)
+  // Icons keep their names for screen readers and as tooltips.
+  await expect(side.getByRole('link', { name: 'AI settings' })).toHaveAttribute('title', 'AI settings')
+  await page.reload()
+  await expect(side.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+  await side.getByRole('button', { name: 'Expand sidebar' }).click()
+  await expect(side.getByText('Workflow')).toBeVisible()
+})

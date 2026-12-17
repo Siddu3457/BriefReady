@@ -16,6 +16,7 @@ import { navigate, rememberReturn, useRoute } from './lib/router'
 import { ToastProvider } from './lib/toast'
 
 const THEME_KEY = 'briefready-theme'
+const RAIL_KEY = 'briefready-sidebar-collapsed'
 const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/check-email']
 const LEGAL_PATHS = ['/privacy', '/terms']
 
@@ -26,6 +27,9 @@ function initialDark(): boolean {
 }
 
 function Shell() {
+  // Desktop sidebar: full, or collapsed to an icon rail. The choice is kept in this browser.
+  const [railed, setRailed] = useState(() => { try { return localStorage.getItem(RAIL_KEY) === '1' } catch { return false } })
+  const toggleRail = () => setRailed(r => { try { localStorage.setItem(RAIL_KEY, r ? '0' : '1') } catch { /* storage blocked */ } return !r })
   const route = useRoute()
   const { configured, ready, user } = useAuth()
   const [dark, setDark] = useState(initialDark)
@@ -110,9 +114,9 @@ function Shell() {
 
       <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:min-h-[calc(var(--screen)-2rem)] lg:rounded-[28px] lg:border lg:border-line">
         {/* Desktop sidebar */}
-        <aside aria-label="Sidebar" className="hidden w-[272px] shrink-0 border-r border-line bg-side print:hidden lg:block lg:rounded-l-[28px]">
+        <aside aria-label="Sidebar" className={`hidden shrink-0 border-r border-line bg-side transition-[width] duration-200 print:hidden lg:block lg:rounded-l-[28px] ${railed ? 'w-[76px]' : 'w-[272px]'}`}>
           <div className="sticky top-4 max-h-[calc(var(--screen)-2rem)] overflow-y-auto">
-            <Sidebar dark={dark} onTheme={toggleTheme} path={route.path} onNavigate={() => {}} />
+            <Sidebar dark={dark} onTheme={toggleTheme} path={route.path} onNavigate={() => {}} collapsed={railed} onToggle={toggleRail} />
           </div>
         </aside>
 
