@@ -108,8 +108,11 @@ export function AiReview({ status, text, found, onAccept, fix }: { status: AiSta
           {rows.length === 0
             ? <p className="text-[15px]" data-testid="ai-summary">{current.suggestions.length || current.fixes.length ? 'All done.' : 'Nothing to add.'}</p>
             : <ul className="divide-y divide-line border-y border-line" data-testid="ai-rows">{rows.map(r => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5" data-testid="ai-row">
-                <p className="min-w-[11rem] flex-1 text-[15px]"><b className="font-semibold text-heading">{r.name}</b> <span className="ai-chip mx-1 normal-case tracking-normal">{r.what}</span>“{r.text}”</p>
+              <li key={r.id} className="flex items-center gap-2 py-2.5 text-[15px]" data-testid="ai-row">
+                <b className="shrink-0 font-semibold text-heading">{r.name}</b>{' '}
+                <span className="ai-chip shrink-0 normal-case tracking-normal max-2xl:sr-only">{r.what}</span>{' '}
+                {/* One line per suggestion: long text is cut with … and shown in full on hover (screen readers read it all) */}
+                <span className="min-w-0 flex-1 truncate" title={r.text} data-testid="ai-row-text">“{r.text}”</span>
                 <span className="flex shrink-0 items-center gap-1">
                   <button className="btn btn-sm btn-accent" onClick={() => { r.accept(); setHandled(h => [...h, r.id]) }}>Accept<span className="sr-only"> {r.name}</span></button>
                   <button type="button" aria-label={`Dismiss ${r.name}`} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-heading" onClick={() => setHandled(h => [...h, r.id])}><IconX className="size-4" /></button>

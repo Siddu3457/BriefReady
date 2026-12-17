@@ -851,7 +851,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <div className={demo ? '' : 'lg:hidden'}><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
         {/* On Review the AI second opinion sits in its own column on the right (wide screens), apart from the rules'
             results, so the two are never confused. On narrower screens it follows the results. */}
-        <div className={step === 1 ? 'space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_390px] 2xl:gap-10' : ''}>
+        <div className={step === 1 ? 'space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_460px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_540px] 2xl:gap-10' : ''}>
           <section key={step} aria-labelledby="step-title" className="rise min-w-0 space-y-10">
             {pageTitle(title, sub)}
             {body}

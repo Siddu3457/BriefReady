@@ -144,8 +144,13 @@ test('the AI second opinion is one button and a short list to accept, asked once
   expect(aiBox.x).toBeGreaterThan(origBox.x + origBox.width)
   await page.getByRole('button', { name: 'Get AI second opinion' }).click()
   const rows = page.getByTestId('ai-row')
-  await expect(rows.first()).toContainText('Features Found“online menu”')
-  await expect(ai).toContainText('Revisions Idea“2 rounds included”')
+  await expect(rows.first()).toContainText('Features Found “online menu”')
+  await expect(ai).toContainText('Revisions Idea “2 rounds included”')
+  // Each suggestion sits on one line: name, label, text and Accept share a row.
+  for (const row of await rows.all()) {
+    const r = (await row.boundingBox())!, a = (await row.getByRole('button', { name: /^Accept/ }).boundingBox())!
+    expect(r.height).toBeLessThan(a.height + 24)
+  }
   // Only the decisions the rules left open are sent, never the confirmed ones.
   expect(sent[0].keys).not.toContain('deliverable')
   // Same message: the button is gone, so there is no second call.
