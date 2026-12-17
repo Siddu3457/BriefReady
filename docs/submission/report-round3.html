@@ -94,7 +94,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <div class="linkbox"><b>Source code</b> <a href="https://github.com/Siddu3457/BriefReady">https://github.com/Siddu3457/BriefReady</a> (README: clone and run)</div>
 
   <div class="stats">
-    <div class="stat"><b>236 + 16</b><span>unit tests and browser end-to-end tests, all passing</span></div>
+    <div class="stat"><b>239 + 17</b><span>unit tests and browser end-to-end tests, all passing</span></div>
     <div class="stat"><b>0</b><span>invented quotes across all 75 labelled requests</span></div>
     <div class="stat"><b>119/120</b><span>English labels right on held-out requests</span></div>
     <div class="stat"><b>140/150</b><span>Hindi and Hinglish labels right on held-out messages</span></div>
@@ -102,7 +102,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 
   <div class="callout"><b>What it does.</b> Paste a client's message, or a whole WhatsApp or email thread, in English, Hindi or Hinglish. BriefReady labels every project decision <b>Confirmed</b>, <b>Unclear</b> or <b>Missing</b>, quotes the client's own words as proof, flags where the client changed their mind, builds an editable brief and checklist from confirmed details only, ranks the questions to send back, and shows exactly what the client's reply changed. An optional AI second opinion sees personal details masked, and the user sees what it will receive before anything is sent.</div>
 
-  <p class="coverfoot">Numbers in this document come from running the repository's own test suites and accuracy scripts on 17 December 2026 (commit be3fd20 on main). The commands to reproduce each number are given next to it.</p>
+  <p class="coverfoot">Numbers in this document come from running the repository's own test suites and accuracy scripts on 17 December 2026 (commit 6da873e on main). The commands to reproduce each number are given next to it.</p>
 </section>
 
 <!-- ================= 1. TRY IT ================= -->
@@ -120,7 +120,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <div class="crit">
   <div><b>Completeness 25</b>Sections 3 and 4: every feature, and the loose ends from Round 2 that are now closed.</div>
   <div><b>3 improvements 20</b>Section 2: each one promised, built, measured, with its limits.</div>
-  <div><b>Reliability 20</b>Sections 6 and 7: bad input, empty state, refresh, double action; 236 unit and 16 browser tests.</div>
+  <div><b>Reliability 20</b>Sections 6 and 7: bad input, empty state, refresh, double action; 239 unit and 17 browser tests.</div>
   <div><b>Usability 20</b>Section 6: first-visit guide, guided steps, samples, demo, plain-language errors, accessibility checks.</div>
   <div><b>Docs and roadmap 15</b>Sections 5 and 8, and the README (clone and run).</div>
 </div>
@@ -277,7 +277,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </svg>
 
 <h3>Stack</h3>
-<p>Vite 6, React 18, TypeScript 5, Tailwind CSS 4; Vitest 5 and Playwright; Supabase (Auth + Postgres with Row Level Security); a Vercel serverless function bundled with esbuild (<code>api/ai.js</code> is built from <code>server/vercel.ts</code> and <code>netlify/lib/aiCore.ts</code>); Google Gemini free tier. No analytics, no trackers, fonts bundled. About 6,400 lines of TypeScript in 79 source and test files.</p>
+<p>Vite 6, React 18, TypeScript 5, Tailwind CSS 4; Vitest 5 and Playwright; Supabase (Auth + Postgres with Row Level Security); a Vercel serverless function bundled with esbuild (<code>api/ai.js</code> is built from <code>server/vercel.ts</code> and <code>netlify/lib/aiCore.ts</code>); Google Gemini free tier. No analytics, no trackers, fonts bundled. About 7,000 lines of TypeScript in 85 source and test files.</p>
 
 <h3>Main technical decisions</h3>
 <ul>
@@ -300,7 +300,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <section>
 <h2>6. Reliability and usability</h2>
 <h3>What a judge might try, and what happens</h3>
-<p>We tried to break every main journey in a browser, the way a judge would, fixed the 14 problems found, and turned each case into an automated browser test (<code>npm run e2e</code>, 16 tests, all passing).</p>
+<p>We tried to break every main journey in a browser, the way a judge would, fixed the 14 problems found, and turned each case into an automated browser test (<code>npm run e2e</code>, 17 tests, all passing).</p>
 <table>
   <tr><th style="width:34%">Action</th><th>Result</th></tr>
   <tr><td>Check with an empty box, only spaces, or no words (“!!!! ####”)</td><td>Refused with a message; the Check button is disabled until there is text.</td></tr>
@@ -310,6 +310,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td>Refresh on Review, Brief, Ask or Update, or on Paste while typing</td><td>The work and the step are kept for that browser tab (cleared on sign-out).</td></tr>
   <tr><td>Double-click Next or Back</td><td>Moves one step, not two.</td></tr>
   <tr><td>Press “Update my brief” twice with the same reply</td><td>“This reply is already in your brief”; the list of changes stays.</td></tr>
+  <tr><td>Save a long conversation with “Also save the original request text” ticked</td><td>Saved; the stored original text keeps its first 3,000 characters.</td></tr>
   <tr><td>Press Save or Send to AI twice quickly</td><td>One save, one AI request.</td></tr>
   <tr><td>AI busy, quota used, no connection, rate limit, server error page, or no answer for 65 seconds</td><td>A plain message saying what happened and what to do; the button comes back and the rules result is never lost.</td></tr>
   <tr><td>Database slow or down (My briefs, Clients, Save)</td><td>Gives up after 20 seconds with the error and a <b>Try again</b> button, never an endless spinner or an empty list that looks like lost data.</td></tr>
@@ -338,7 +339,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <!-- ================= 7. TESTING ================= -->
 <section>
 <h2>7. Testing details</h2>
-<h3>Unit tests: 236 passing in 18 files (<code>npm test</code>)</h3>
+<h3>Unit tests: 239 passing in 18 files (<code>npm test</code>)</h3>
 <table>
   <tr><th>File</th><th class="num">Tests</th><th>What it checks</th></tr>
   <tr><td><code>engine/thread.test.ts</code></td><td class="num">78</td><td>12 labelled conversations: splitting, conflicts, merged labels, quotes from the right message; value comparison; latest-wins and switch back</td></tr>
@@ -350,7 +351,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td><code>lib/pii.test.ts</code></td><td class="num">13</td><td>Masking each kind of detail, restoring values, server masking, per-user rate limit</td></tr>
   <tr><td><code>engine/briefFields.test.ts</code></td><td class="num">10</td><td>Brief fields from confirmed details only</td></tr>
   <tr><td><code>lib/clients.test.ts</code></td><td class="num">7</td><td>Client form checks, saving blanks, a missing database table detected and handled</td></tr>
-  <tr><td>9 smaller files</td><td class="num">28</td><td>Checklist merging, chat and email file reading, print view, saved briefs, Supabase set-up, legal pages, field options, form checks, and <code>server/bundle.test.ts</code> (the deployed AI bundle matches its source)</td></tr>
+  <tr><td>9 smaller files</td><td class="num">31</td><td>Checklist merging, chat and email file reading, print view, saved briefs (including a long conversation saved with its original text), Supabase set-up, legal pages, field options, form checks, and <code>server/bundle.test.ts</code> (the deployed AI bundle matches its source)</td></tr>
 </table>
 
 <h3>Accuracy against hand-labelled sets (no invented quotes in any set)</h3>
@@ -375,8 +376,8 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </ul>
 
 <h3>End-to-end and user tests</h3>
-<h3>Browser end-to-end tests: 16 passing (<code>npm run e2e</code>, Playwright, Chromium)</h3>
-<p>The main journey (paste, review, brief, ask, update) and each case in the section 6 table: bad and empty input, Devanagari text, refresh, double clicks, the same reply twice, non-chat and oversized uploads, AI errors and duplicate sends, and signed-in saving, My briefs and Clients against a failing or silent database.</p>
+<h3>Browser end-to-end tests: 17 passing (<code>npm run e2e</code>, Playwright, Chromium)</h3>
+<p>The main journey (paste, review, brief, ask, update) and each case in the section 6 table: bad and empty input, Devanagari text, refresh, double clicks, the same reply twice, non-chat and oversized uploads, AI errors and duplicate sends, and signed-in saving (including a long conversation with its original text), My briefs and Clients against a failing or silent database.</p>
 <div class="fillbox"><b>User tests:</b> <span class="fill">[Team to fill in, only if sessions are run before submitting: number of testers, time to first review, how many would send the questions.]</span> Otherwise: formal user tests have not been run, so no user figures are reported. The kit is ready in <code>docs/testing/</code> (script, tester tasks, observer sheet, results sheet, <code>npm run summarise</code>).</div>
 </section>
 
@@ -421,7 +422,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </ul>
 
 <h3>Build window</h3>
-<p>All work is in the public commit history: 46 commits on main, 9 on 10 December 2026 from 16:17 IST (starting with the starting code), 26 on 11 December, and 11 merged pull requests on 17 December 2026 (the three improvements and the additional work above). <span class="fill">[Refresh at the end: final commit count and date.]</span></p>
+<p>All work is in the public commit history: 50 commits on main before this document was added. 9 on 10 December 2026 from 16:17 IST (starting with the starting code), 26 on 11 December (Round 2), and 15 on 17 December 2026 (Round 3: the three improvements and the additional work above, as merged pull requests), the last at 12:22 IST.</p>
 
 <h3>Libraries and services</h3>
 <p class="small">React, React DOM, Vite, @vitejs/plugin-react, esbuild, Tailwind CSS, Vitest, tsx (MIT); TypeScript (Apache-2.0); @supabase/supabase-js (MIT); axe-core (MPL-2.0, dev only); Inter and Outfit fonts (SIL OFL, bundled). Services: Google Gemini API, Supabase, Vercel, GitHub; Groq and OpenRouter supported. No UI template or component library; logo, illustration and icons are our own SVG. Design inspiration (mood and layout only): two Dribbble shots credited in the README.</p>

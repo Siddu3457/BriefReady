@@ -1,7 +1,7 @@
 # Round 3 PDF: what to refresh before submitting
 
 The PDF `NoGuessWork_BriefReady_Round3.pdf` is built from `report-round3.html` (screenshots in `round3/`).
-Every number in it came from runs on 17 December 2026 at commit be3fd20. Yellow `[ ... ]` marks in the PDF are
+Every number in it came from runs on 17 December 2026 at commit 6da873e (239 unit tests, 17 browser tests). Yellow `[ ... ]` marks in the PDF are
 spots the team must fill in or refresh. Remove each mark once it is done.
 
 ## Refresh at the end (after the last pull request merges)
@@ -10,7 +10,7 @@ spots the team must fill in or refresh. Remove each mark once it is done.
    `npx vitest run --reporter=verbose | grep -E "^ +[✓×]" | awk '{print $2}' | sort | uniq -c`).
 2. Accuracy: `npm run accuracy`, `npm run accuracy:holdout`, `npm run accuracy:hindi`. Update the cover stats and the
    section 7 table (and section 2 ② if the Hindi held-out score changed).
-3. End-to-end tests: add the suite name, command and pass count in section 7 ("End-to-end and user tests").
+3. Browser tests: `npm run e2e` (Playwright); update 17 in sections 1, 6 and 7.
 4. Reliability table (section 6): re-check each row on the live site.
 5. User tests: fill in only if sessions were really run (`npm run summarise`); otherwise delete the yellow mark and keep the
    "not run" sentence.
