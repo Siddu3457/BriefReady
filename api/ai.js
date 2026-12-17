@@ -25,6 +25,47 @@ var RULES = [
   ...DECISIONS
 ];
 
+// src/lib/pii.ts
+var WORD = { email: "email", card: "card number", id: "ID number", pan: "PAN", phone: "phone" };
+var PATTERNS = [
+  ["email", /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g],
+  ["card", /(?<![\d+])\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}(?:[ -]?\d{1,3})?(?!\d)/g],
+  ["id", /(?<![\d+])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?!\d)/g],
+  ["pan", /\b[A-Z]{5}\d{4}[A-Z]\b/g],
+  // A phone: optional +country code, then 10 to 13 digits that may be split by spaces, dots, dashes or brackets.
+  ["phone", /(?<![\w+])(?:\+\d{1,3}[ .-]?)?(?:\(\d{1,5}\)[ .-]?)?\d(?:[ .-]?\d){7,12}(?![\w])/g]
+];
+var digits = (s) => s.replace(/\D/g, "").length;
+var looksLikePhone = (s) => digits(s) >= 10 && digits(s) <= 13 && (/^[+(0]/.test(s) || /^[6-9]/.test(s) || /^\d{3}[ .-]\d{3}[ .-]\d{4}$/.test(s) || /^\d+$/.test(s));
+var PLACEHOLDER = /\[(email|card number|ID number|PAN|phone) \d+\]/g;
+function maskPii(input) {
+  const map = {};
+  const counts = {};
+  const seen = /* @__PURE__ */ new Map();
+  let text = input;
+  for (const [kind, re] of PATTERNS) {
+    text = text.replace(re, (found) => {
+      if (kind === "phone" && !looksLikePhone(found)) return found;
+      const prev = seen.get(found);
+      if (prev) return prev;
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      const tag = `[${WORD[kind]} ${counts[kind]}]`;
+      seen.set(found, tag);
+      map[tag] = found;
+      return tag;
+    });
+  }
+  return { text, map, counts };
+}
+var maskedCount = (m) => Object.values(m.counts).reduce((a, b) => a + (b ?? 0), 0);
+function unmaskPii(value, map) {
+  if (!Object.keys(map).length) return value;
+  if (typeof value === "string") return value.replace(PLACEHOLDER, (tag) => map[tag] ?? tag);
+  if (Array.isArray(value)) return value.map((v) => unmaskPii(v, map));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, unmaskPii(v, map)]));
+  return value;
+}
+
 // netlify/lib/aiCore.ts
 var DEFAULT_MODEL = "gemini-3.8-flash";
 var PROVIDERS = {
@@ -217,21 +258,50 @@ async function listModels(env, fetchImpl = fetch) {
   cache = { at: Date.now(), sig, data };
   return data;
 }
-async function isSignedIn(token, env, fetchImpl) {
-  if (!token) return false;
+async function signedInUser(token, env, fetchImpl) {
+  if (!token) return null;
   try {
     const r2 = await fetchImpl(`${env.VITE_SUPABASE_URL.replace(/\/$/, "")}/auth/v1/user`, { headers: { apikey: env.VITE_SUPABASE_ANON_KEY, authorization: `Bearer ${token}` } });
-    return r2.ok;
+    if (!r2.ok) return null;
+    const u = await r2.json().catch(() => ({}));
+    return typeof u.id === "string" && u.id ? u.id : `token:${token.slice(-24)}`;
   } catch {
-    return false;
+    return null;
   }
+}
+var WINDOW_MS = 60 * 60 * 1e3;
+var DEFAULT_LIMIT = 30;
+var calls = /* @__PURE__ */ new Map();
+var rateLimit = (env) => {
+  const n = Number(env.AI_RATE_LIMIT ?? DEFAULT_LIMIT);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_LIMIT;
+};
+function takeCall(who, env, now = Date.now()) {
+  const limit = rateLimit(env);
+  if (limit === 0) return 0;
+  const recent = (calls.get(who) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= limit) {
+    calls.set(who, recent);
+    return Math.max(1, Math.ceil((recent[0] + WINDOW_MS - now) / 1e3));
+  }
+  recent.push(now);
+  calls.set(who, recent);
+  if (calls.size > 5e3) {
+    for (const [k, v] of calls) if (!v.some((t) => now - t < WINDOW_MS)) calls.delete(k);
+  }
+  return 0;
 }
 var needsSignIn = (env) => !!(env.VITE_SUPABASE_URL?.trim() && env.VITE_SUPABASE_ANON_KEY?.trim());
 var err = (status, error) => ({ status, json: { error } });
-async function handleAi(method, body, env, fetchImpl = fetch, query = "", token) {
+async function handleAi(method, body, env, fetchImpl = fetch, query = "", token, ip = "") {
   const on = configured(env);
   const wantsList = method === "GET" && new URLSearchParams(query).get("list") === "1";
-  if ((method === "POST" || wantsList) && needsSignIn(env) && !await isSignedIn(token, env, fetchImpl)) return err(401, "Sign in to use AI assist.");
+  let who = `ip:${ip || "unknown"}`;
+  if ((method === "POST" || wantsList) && needsSignIn(env)) {
+    const user2 = await signedInUser(token, env, fetchImpl);
+    if (!user2) return err(401, "Sign in to use AI assist.");
+    who = `user:${user2}`;
+  }
   if (method === "GET") {
     if (wantsList) return { status: 200, json: on.length ? await listModels(env, fetchImpl) : { models: [], errors: {} } };
     return { status: 200, json: {
@@ -244,23 +314,31 @@ async function handleAi(method, body, env, fetchImpl = fetch, query = "", token)
   if (method !== "POST") return err(405, "Use GET or POST.");
   if (!on.length) return err(503, "AI assist is not set up on this site.");
   const b = body ?? {};
-  let system, user;
+  let system, user, pii = {}, masked = 0;
   if (b.task === "review") {
     if (typeof b.text !== "string" || !b.text.trim()) return err(400, 'Send the client\u2019s message as "text".');
     if (b.text.length > MAX_TEXT) return err(413, `The message is longer than ${MAX_TEXT} characters.`);
+    const m = maskPii(b.text);
+    pii = m.map;
+    masked = maskedCount(m);
     system = REVIEW_PROMPT;
     user = `<message>
-${b.text}
+${m.text}
 </message>`;
   } else if (b.task === "polish") {
     const qs = Array.isArray(b.questions) ? b.questions.filter((q) => typeof q === "string" && !!q.trim()) : [];
     if (!qs.length) return err(400, "Send at least one question.");
     if (qs.length > MAX_QUESTIONS || qs.some((q) => q.length > 400)) return err(413, "Too many or too long questions.");
+    const m = maskPii(qs.map((q, i) => `${i + 1}. ${q}`).join("\n"));
+    pii = m.map;
+    masked = maskedCount(m);
     system = polishPrompt(b.format === "chat" ? "chat" : "email");
     user = `<questions>
-${qs.map((q, i) => `${i + 1}. ${q}`).join("\n")}
+${m.text}
 </questions>`;
   } else return err(400, "Unknown task.");
+  const wait = takeCall(who, env);
+  if (wait) return { status: 429, json: { error: `You have used AI assist ${rateLimit(env)} times in the last hour. Try again in ${Math.ceil(wait / 60)} minute${Math.ceil(wait / 60) === 1 ? "" : "s"}.`, retryAfter: wait } };
   const chosen = (Array.isArray(b.models) ? b.models : []).map((r2) => parseRef(r2, env)).filter(Boolean).map((r2) => `${r2.provider}:${r2.model}`);
   const team = b.mode === "team" && b.task === "review";
   const refs = [...new Set(team ? (chosen.length ? chosen : primaryRefs(env)).slice(0, MAX_TEAM) : [...chosen, ...autoRefs(env)])];
@@ -268,13 +346,13 @@ ${qs.map((q, i) => `${i + 1}. ${q}`).join("\n")}
     const runs = await Promise.all(refs.map(async (ref) => {
       const { provider, model } = parseRef(ref, env);
       try {
-        return { model: ref, ok: true, result: await callModel(provider, model, system, user, env, fetchImpl) };
+        return { model: ref, ok: true, result: unmaskPii(await callModel(provider, model, system, user, env, fetchImpl), pii) };
       } catch (e) {
         return { model: ref, ok: false, error: e.message };
       }
     }));
     if (!runs.some((r2) => r2.ok)) return err(502, runs.map((r2) => r2.error).join(" "));
-    return { status: 200, json: { mode: "team", runs } };
+    return { status: 200, json: { mode: "team", runs, masked } };
   }
   const skipped = [];
   const start = Date.now();
@@ -285,8 +363,8 @@ ${qs.map((q, i) => `${i + 1}. ${q}`).join("\n")}
     }
     const { provider, model } = parseRef(ref, env);
     try {
-      const result = await callModel(provider, model, system, user, env, fetchImpl);
-      return { status: 200, json: { mode: "single", model: ref, result, skipped, runs: [{ model: ref, ok: true, result }] } };
+      const result = unmaskPii(await callModel(provider, model, system, user, env, fetchImpl), pii);
+      return { status: 200, json: { mode: "single", model: ref, result, skipped, runs: [{ model: ref, ok: true, result }], masked } };
     } catch (e) {
       skipped.push({ model: ref, error: e.message });
     }
@@ -335,10 +413,11 @@ async function handler(req, res) {
   if (method === "POST" && body === null) return send(400, { error: "Send JSON." });
   if (JSON.stringify(body ?? "").length > 2e4) return send(413, { error: "Request too large." });
   const e = process.env;
-  const keys = { GEMINI_API_KEY: e.GEMINI_API_KEY, GEMINI_MODEL: e.GEMINI_MODEL, GROQ_API_KEY: e.GROQ_API_KEY, GROQ_MODEL: e.GROQ_MODEL, OPENROUTER_API_KEY: e.OPENROUTER_API_KEY, OPENROUTER_MODEL: e.OPENROUTER_MODEL, VITE_SUPABASE_URL: e.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: e.VITE_SUPABASE_ANON_KEY };
+  const keys = { GEMINI_API_KEY: e.GEMINI_API_KEY, GEMINI_MODEL: e.GEMINI_MODEL, GROQ_API_KEY: e.GROQ_API_KEY, GROQ_MODEL: e.GROQ_MODEL, OPENROUTER_API_KEY: e.OPENROUTER_API_KEY, OPENROUTER_MODEL: e.OPENROUTER_MODEL, VITE_SUPABASE_URL: e.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: e.VITE_SUPABASE_ANON_KEY, AI_RATE_LIMIT: e.AI_RATE_LIMIT };
   const query = (req.url ?? "").split("?")[1] ?? "";
   const auth = String(req.headers.authorization ?? "").replace(/^Bearer /i, "") || void 0;
-  const r2 = await handleAi(method, body, keys, fetch, query, auth);
+  const ip = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+  const r2 = await handleAi(method, body, keys, fetch, query, auth, ip);
   send(r2.status, r2.json);
 }
 export {
