@@ -2,12 +2,14 @@
 
 Paste a client's project request. BriefReady shows what is **Confirmed**, what is **Unclear** and what is **Missing**, quotes the client's own words as evidence, and produces an editable brief, a deliverables checklist and a ranked list of questions to send back.
 
-> Team **No Guess Work** (Dinakaran S, Siddhartha) · CodeEncoders · Round 2: The Build
+> Team **No Guess Work** (Dinakaran S, Siddhartha) · CodeEncoders · Round 2: The Build · Round 3: the finished product
 
 **Live demo:** https://brief-ready-livid-iota.vercel.app (no account needed: press “Try the demo”)  
 **Repository:** https://github.com/Siddu3457/BriefReady
 
 The main analysis runs in the browser with fixed rules. An optional AI second opinion and message polish use Google Gemini through a server-side function, only when you press them. The demo needs no account. On the live site the tools need a free sign-in (email and password, or Google). Nothing a user pastes is sent anywhere or stored, unless they choose to sign in and press **Save**. Accounts are optional: see [Accounts](#accounts-optional).
+
+**Documentation:** [Run it](#run-it) (clone and run in five minutes) · [Features](docs/FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md) · [Conversations](docs/CONVERSATIONS.md) · [Accessibility](docs/ACCESSIBILITY.md) · [AI evaluation](docs/AI_EVALUATION.md) · [Database SQL](docs/supabase.sql)
 
 ## Screenshots
 
@@ -26,7 +28,7 @@ Requests like "Build a modern website quickly." leave out the pages, features, c
 
 ## How it works
 
-1. **Paste.** The home page (`#/`) is the tool. A calm greeting, “Hello, what’s the client asking for?”, sits above one floating box. Paste a message (up to 3,000 characters), use **Paste from clipboard**, or pick a sample. Then press **Check this request →**, or Ctrl/⌘ + Enter. After a paste, focus moves to that button so Enter submits. You can also paste a whole WhatsApp chat or email thread, or press **Upload chat or email** to load a WhatsApp export (.txt or .zip) or a saved email (.txt, .eml). The file is read in the browser, never uploaded. A conversation is split into messages, each is checked with the same rules, and decisions the client stated two different ways (budget, deadline, pages, revisions) are flagged as contradictions, with the latest one winning. See [docs/CONVERSATIONS.md](docs/CONVERSATIONS.md). Hindi (Devanagari) and Hinglish messages work too: see [Hindi and Hinglish](#hindi-and-hinglish).
+1. **Paste.** The home page (`#/`) is the tool. A calm greeting, “Hello, what’s the client asking for?”, sits above one floating box. Paste a message (up to 3,000 characters for one message, or 12,000 for a whole conversation), use **Paste from clipboard**, or pick a sample. Then press **Check this request →**, or Ctrl/⌘ + Enter. After a paste, focus moves to that button so Enter submits. You can also paste a whole WhatsApp chat or email thread, or press **Upload chat or email** to load a WhatsApp export (.txt or .zip) or a saved email (.txt, .eml). The file is read in the browser, never uploaded. A conversation is split into messages, each is checked with the same rules, and decisions the client stated two different ways (budget, deadline, pages, revisions) are flagged as contradictions, with the latest one winning. See [docs/CONVERSATIONS.md](docs/CONVERSATIONS.md). Hindi (Devanagari) and Hinglish messages work too: see [Hindi and Hinglish](#hindi-and-hinglish).
 2. **Review.** The screen opens with one sentence, such as “9 of 15 items still need an answer.”, then three summary figures. An **Original message** card shows the client's words, with every cited phrase underlined (thin indigo = Confirmed, thin dotted = Unclear) and a small reference number that jumps to its finding. Below it, the findings are grouped as Confirmed, Unclear and Missing, each with its quoted proof. Click a “↳ quote” to outline that phrase in the message. The **Did we miss something?** panel lets you select words the tool missed and confirm them against a decision.
 3. **Brief.** Fields are grouped, Confirmed first and then Needs confirming and Not yet stated, in two columns on desktop and one on mobile. Quiet text labels replace coloured badges. An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy it as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. When signed in, **Save to my account** stores it. In **My briefs** and on each client's page, one click marks a saved brief **Draft**, **Sent** or **Approved**. Anything you type yourself is marked **Added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
 4. **Ask.** Up to 8 questions, ranked by how much each answer changes scope, cost and timeline. Questions quote the client's vague wording ("You said “quickly”. What is the delivery date, and is it fixed?"). Edit or untick questions, choose Email or Chat format, then copy the message, download Markdown or print.
@@ -43,6 +45,16 @@ If the tool missed something, select the words in the original message and confi
 | 1 | Verified-evidence engine | Every finding must pass two checks: the quoted phrase exists in the request, and a rule supports the label. A hand-labelled answer key measures accuracy. | 34 labelled requests, `npm test`, live panel in the app (see [Accuracy](#accuracy)). |
 | 2 | Client-reply loop | A pasted reply resolves open items with quotes from the reply. Confirmed items are never downgraded. A change log lists every change. | `src/engine/replyLoop.ts`, tests in `engine.test.ts`, example reply in the app. |
 | 3 | Ranked, channel-ready questions | Each decision has a 0–3 effect on scope, cost and timeline. Unclear items rank above the same item when Missing. Output formatted for email or chat. | `src/engine/questions.ts`, 18 tests (ranking, quoting, formats, export). User test target (4 of 5 testers would send them with minor edits) is **not yet measured**. |
+
+## The three improvements named at Round 2 (delivered in Round 3)
+
+| # | Improvement | What was built | Evidence |
+|---|---|---|---|
+| 1 | Privacy masking before AI, and a per-user AI limit | Emails, links, phone numbers, exact amounts, card numbers, Aadhaar-style IDs and PAN are masked in the browser and again on the server; a preview shows what the AI will see before **Send to AI**; 30 AI calls per user per hour. | `src/lib/pii.ts`, `netlify/lib/aiCore.ts`, 13 tests in `src/lib/pii.test.ts`. See [Responsible design](#responsible-design). |
+| 2 | Hindi and Hinglish | Devanagari and Latin-script Hindi rules with their own labelled tuning and held-out keys. | `src/data/hindiRules.ts`, `src/data/hindiKey.ts`, 21 tests, `npm run accuracy:hindi`. See [Hindi and Hinglish](#hindi-and-hinglish). |
+| 3 | Whole-conversation analysis | WhatsApp exports, email threads and chats are split into messages and merged; contradictions in budget, deadline, pages and revisions are flagged, latest wins. | `src/engine/thread.ts`, 78 tests in `thread.test.ts`, [docs/CONVERSATIONS.md](docs/CONVERSATIONS.md). |
+
+The full list of what is built, with its limits, is in [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Design
 
@@ -87,16 +99,20 @@ Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`, `npm run 
 
 ## Architecture
 
+The full technical summary (data flow, the AI route step by step, the Supabase schema and RLS, deployment, how `api/ai.js` is built) is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The short map:
+
 ```
 index.html ─ src/main.tsx ─ src/App.tsx            shell: top bar, hash routes, footer, theme
                               ├─ Workspace.tsx      the five steps (home = Paste)
-                              ├─ pages/             Landing.tsx (the public welcome page, also How it works), AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs), Clients.tsx and ClientPage.tsx (client list and one client)
+                              ├─ pages/             Landing.tsx (the public welcome page, also How it works), AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs), Clients.tsx and ClientPage.tsx (client list and one client), AiSettings.tsx, Legal.tsx (privacy, terms)
                               ├─ components/        Arrow (arrows, idle pulse), Wayfinding (step bar, next bar), Sidebar (steps, tools, account), PublicBar and AuthLayout (welcome bar, split-screen sign-in),
                               │                     HeroArt (original SVG), HowItWorks (method dialog + AccuracyPanel), Meter, Confetti, PrintBrief, Icons
                               ├─ lib/               router (hash), auth + supabase (optional, lazy-loaded), briefs (CRUD),
-                              │                     snapshot (save/open a brief), toast, validate
+                              │                     clients, snapshot (save/open a brief), ai + aiCheck (AI client, quote check), pii (masking),
+                              │                     chatFile (WhatsApp/email upload), toast, validate
                               └─ engine/ (pure TypeScript, no DOM)
                                    ruleEngine.ts       findOne / analyze: existence + support checks, hedge handling
+                                   thread.ts           whole conversations: split, merge, contradictions
                                    replyLoop.ts        apply a client reply to open findings
                                    questions.ts        scoring, ranking, email/chat formatting
                                    checklist.ts        merge Confirmed items into the user's editable checklist
@@ -125,17 +141,48 @@ The engine has no React or DOM code, so it can be tested on its own and could la
 
 ## Run it
 
-Requires Node.js 20 or later.
+Requires **Node.js 20 or later** and npm (checked with Node 22 and npm 10). No accounts or keys are needed: with no `.env.local`, the app runs as a full guest tool with the AI buttons switched off.
 
 ```bash
-npm install
+git clone https://github.com/Siddu3457/BriefReady.git
+cd BriefReady
+npm ci             # installs exactly what package-lock.json lists (npm install also works)
 npm run dev        # http://localhost:5173
-npm test           # 209 tests
-npm run build      # type-check and production build into dist/
-npm run accuracy          # accuracy on the tuning set
-npm run accuracy:holdout  # accuracy on the held-out set
-npm run accuracy:hindi    # Hindi/Hinglish tuning and held-out sets
 ```
+
+Open http://localhost:5173 and paste a request, or press a sample. In a fresh checkout there is no sign-in screen, because accounts are off.
+
+Other commands:
+
+```bash
+npm test                  # 217 Vitest tests (unit, regression and accuracy thresholds), about 2 seconds
+npm run build             # type-check (tsc) and production build into dist/
+npx vite preview          # serve dist/ at http://localhost:4173, with the same /api/ai route
+npm run accuracy          # accuracy on the English tuning set
+npm run accuracy:holdout  # accuracy on the English held-out set
+npm run accuracy:hindi    # Hindi/Hinglish tuning and held-out sets
+npm run summarise         # counts from the filled-in user test and chatbot sheets
+npm run build:api         # rebuild api/ai.js (the Vercel AI route) after changing server code
+npm run eval:ai           # AI vs rules evaluation; needs GEMINI_API_KEY and uses its quota
+```
+
+### Environment variables (all optional)
+
+Copy `.env.example` to `.env.local` (git-ignored) and fill in only what you need, then restart `npm run dev`.
+
+| Variable | Where it is used | What it does |
+|---|---|---|
+| `VITE_SUPABASE_URL` | Browser and AI route | Supabase Project URL (**Project Settings → API**). With this and the next one set, sign-in turns on and the tools need an account. |
+| `VITE_SUPABASE_ANON_KEY` | Browser and AI route | Supabase **anon / publishable** key. Never the `service_role` key. |
+| `GEMINI_API_KEY` | Server only | Turns on AI assist with Google Gemini free models. |
+| `GEMINI_MODEL` | Server only | Default Gemini model; `gemini-3.8-flash` if empty. |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Server only | Adds Groq free models; default `llama-3.3-70b-versatile`. |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Server only | Adds OpenRouter `:free` models; default `openrouter/free`. |
+| `AI_RATE_LIMIT` | Server only | AI calls per user per hour; default 30, `0` turns the limit off. Leave it unset for the default: an empty value counts as `0`. |
+
+`VITE_` variables are baked into the browser bundle at build time, so a change needs a restart locally or a redeploy online. The others never reach the browser.
+
+To turn on accounts, also run the database SQL once: see [Accounts → Setup](#setup).
 
 ## AI assist (optional, free models)
 
@@ -197,7 +244,9 @@ The site is a static Vite app plus one small serverless function for the AI rout
    | `VITE_SUPABASE_URL` | your Supabase Project URL |
    | `VITE_SUPABASE_ANON_KEY` | your Supabase publishable (anon) key |
    | `GEMINI_API_KEY` | your Google AI Studio key (optional; add `GROQ_API_KEY` or `OPENROUTER_API_KEY` for more models) |
+   | `AI_RATE_LIMIT` | optional, AI calls per user per hour (default 30) |
 
+   Before the first deploy, also do steps 1 to 3 of [Accounts → Setup](#setup) in Supabase (run the SQL), or sign-in will work but saving will fail.
 4. Click **Deploy**. Changing an environment variable later needs a **Redeploy**, because the two `VITE_` values are baked in at build time.
 5. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to your Vercel address (for example `https://briefready.vercel.app`) and add the same address, plus `http://localhost:5173`, under **Redirect URLs**.
 6. Open the live site. Check that Sign up works, that **Try the demo** works while signed out, and that **Get a second opinion** works while signed in.
@@ -224,7 +273,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` and `clients` tables, turns on Row Level Security so each user can only read and change their own rows, links each brief to at most one of the same user's clients, and adds `delete_my_account()`. The file is safe to run again on a database that already has `briefs`. Until the Clients part has been run, the app works as before and the Clients screen says a database update is needed. Until the Brief status part has been run, the Draft / Sent / Approved buttons stay hidden.
 3. In **Authentication → URL Configuration**, set the Site URL to your deployed address and add `http://localhost:5173` to the redirect URLs.
 4. Optional, for **Continue with Google** (free): see [Google sign-in](#google-sign-in-optional) below. The button appears by itself once Google is switched on in Supabase, and stays hidden until then.
-5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, which come from **Project Settings → API**. Use the **anon** key only; never put the `service_role` key in this app. On a host such as Netlify, set the same two variables in its settings.
+5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, which come from **Project Settings → API**. Use the **anon** key only; never put the `service_role` key in this app. On Vercel or Netlify, set the same two variables in the project's environment variables and redeploy.
 6. Restart `npm run dev`.
 
 **Netlify:**
@@ -233,7 +282,9 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 3. In Supabase, go to **Authentication → URL Configuration**. Set **Site URL** to your Netlify address, for example `https://your-site.netlify.app`, and add the same address plus `http://localhost:5173` under **Redirect URLs**.
 4. Sign-in emails such as confirm, magic link and reset use Supabase's built-in mail service, which is rate-limited. For a demo, either confirm test users yourself in **Authentication → Users**, or turn off **Confirm email** under **Authentication → Providers → Email**.
 
-**Google sign-in (optional):** free on both sides. Supabase Auth includes Google at no cost, and a Google Cloud OAuth client is free.
+#### Google sign-in (optional)
+
+Free on both sides. Supabase Auth includes Google at no cost, and a Google Cloud OAuth client is free.
 1. In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services → OAuth consent screen**, choose **External**, and fill in the app name and your email. Add `<project-ref>.supabase.co` under authorised domains.
 2. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**. Under **Authorised redirect URIs** add `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase shows this exact URL on its Google provider page).
 3. In Supabase, open **Authentication → Providers (Sign In / Providers) → Google**, switch it on, and paste the client ID and client secret. Keep the secret there only; it never goes in this app or its `.env`.
@@ -254,14 +305,16 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 ## Tests
 
-`npm test` runs 80 Vitest tests:
+`npm test` runs **217 Vitest tests in 16 files** (checked on a fresh clone on 17 December 2026). They include:
 
-- accuracy thresholds on both answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed);
-- regression tests for each bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
-- reply loop (quotes come from the reply, nothing is downgraded, an unrelated reply changes nothing);
-- question ranking, quoting, channel formats and Markdown export;
-- checklist merging (user edits and removals survive);
-- sign-in form checks and error wording (`src/lib/validate.test.ts`).
+- accuracy thresholds on the English and Hindi/Hinglish answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed on the English sets);
+- regression tests for each rule bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
+- whole-conversation splitting, merging and contradictions on 11 labelled threads (78 tests);
+- privacy masking and the per-user AI rate limit; the AI route with faked provider replies;
+- reply loop, question ranking, channel formats, Markdown export, checklist merging, "Added by you" labelling;
+- sign-in form checks, client form checks, brief status and legal pages.
+
+No test calls Supabase or an AI provider. What is tested, the current accuracy numbers, the manual checks and the user-test status are in [docs/TESTING.md](docs/TESTING.md).
 
 ## Accessibility
 
@@ -274,7 +327,7 @@ Target WCAG 2.2 AA. **Lighthouse (Chrome 159, local site) scored Accessibility 1
 - **Fair use: a per-user AI limit.** Each signed-in user may make 30 AI calls an hour (set `AI_RATE_LIMIT` on the server to change it, or `0` to switch it off). Over the limit, the route answers 429 with how long to wait. The count is kept in the server's memory, so no database is needed; on serverless hosts each warm instance counts on its own, so it is a soft cap against runaway use rather than an exact quota.
 - **Privacy: the tool stores nothing by itself.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
 - **Privacy: saving is opt-in.** Nothing goes to the server until a signed-in user presses **Save**. The save panel says what will be stored. **Also save the original request text** is off by default, so by default only the brief is saved. Users can delete any brief, or their whole account and all its data, from **My briefs**.
-- **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters, and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).
+- **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters for one message and 12,000 for a conversation (3,000 for anything sent to AI), and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).
 - **Human oversight.** Every field and question is editable and shows its source phrase. Nothing is sent to the client automatically. Every output carries "Draft for your review, not a contract."
 - **Honesty.** Only the client's words count as Confirmed. Text the user types is labelled as theirs in every output. The app never presents a guess as fact: unresolved fields say "To be confirmed", and the accuracy panel lists known misses and limits.
 
@@ -338,6 +391,8 @@ These need real people and cannot be generated:
 - The AI second opinion can raise false alarms on clean messages and is slower than the rules (see [its evaluation](docs/AI_EVALUATION.md)). It only suggests; you accept or dismiss each item.
 
 ## Roadmap
+
+The full product roadmap and future development plan is in [docs/ROADMAP.md](docs/ROADMAP.md). In short:
 
 1. Larger and independently written answer keys; report accuracy per decision.
 2. Screen-reader and assistive-technology user testing.
