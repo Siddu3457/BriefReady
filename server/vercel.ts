@@ -31,10 +31,11 @@ export default async function handler(req: Req, res: Res) {
   if (method === 'POST' && body === null) return send(400, { error: 'Send JSON.' })
   if (JSON.stringify(body ?? '').length > 20_000) return send(413, { error: 'Request too large.' })
   const e = process.env
-  const keys = { GEMINI_API_KEY: e.GEMINI_API_KEY, GEMINI_MODEL: e.GEMINI_MODEL, GROQ_API_KEY: e.GROQ_API_KEY, GROQ_MODEL: e.GROQ_MODEL, OPENROUTER_API_KEY: e.OPENROUTER_API_KEY, OPENROUTER_MODEL: e.OPENROUTER_MODEL, VITE_SUPABASE_URL: e.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: e.VITE_SUPABASE_ANON_KEY }
+  const keys = { GEMINI_API_KEY: e.GEMINI_API_KEY, GEMINI_MODEL: e.GEMINI_MODEL, GROQ_API_KEY: e.GROQ_API_KEY, GROQ_MODEL: e.GROQ_MODEL, OPENROUTER_API_KEY: e.OPENROUTER_API_KEY, OPENROUTER_MODEL: e.OPENROUTER_MODEL, VITE_SUPABASE_URL: e.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: e.VITE_SUPABASE_ANON_KEY, AI_RATE_LIMIT: e.AI_RATE_LIMIT }
   const query = (req.url ?? '').split('?')[1] ?? ''
   const auth = String(req.headers.authorization ?? '').replace(/^Bearer /i, '') || undefined
-  const r = await handleAi(method, body, keys, fetch, query, auth)
+  const ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()
+  const r = await handleAi(method, body, keys, fetch, query, auth, ip)
   send(r.status, r.json)
 }
 declare const process: { env: Record<string, string | undefined> }
