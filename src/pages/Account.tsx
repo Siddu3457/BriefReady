@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
 import { IconPencil, IconTrash } from '../components/Icons'
 import { useAuth, deleteAccount } from '../lib/auth'
-import { deleteBrief, getBrief, listBriefs, renameBrief, type BriefSummary } from '../lib/briefs'
+import { deleteBrief, getBrief, listBriefs, renameBrief, setBriefClient, type BriefSummary } from '../lib/briefs'
+import { listClients, type Client } from '../lib/clients'
 import { navigate, rememberReturn } from '../lib/router'
 import { loadWork } from '../lib/snapshot'
 import { useToast } from '../lib/toast'
@@ -20,12 +21,15 @@ export default function Account() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [busy, setBusy] = useState('')
   const [leaving, setLeaving] = useState(false)
+  // null: clients are not available (not loaded, or the database lacks the clients update). Briefs still work.
+  const [clients, setClients] = useState<Client[] | null>(null)
 
   useEffect(() => { h.current?.focus() }, [ready, user])
   useEffect(() => {
     if (!user) return
     setRows(null)
     listBriefs().then(setRows).catch(e => { setRows([]); setError(`Could not load your briefs. ${authMessage(e)}`) })
+    listClients().then(setClients).catch(() => setClients(null))
   }, [user])
 
   const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">{children}</div>
@@ -61,16 +65,25 @@ export default function Account() {
     try { await deleteBrief(id); setRows(r => r?.filter(x => x.id !== id) ?? r); setConfirmDelete(null); notify('Brief deleted'); h.current?.focus() }
     catch (e) { setError(`Could not delete. ${authMessage(e)}`) } finally { setBusy('') }
   }
+  async function move(r: BriefSummary, clientId: string | null) {
+    setBusy(r.id)
+    try {
+      await setBriefClient(r.id, clientId)
+      setRows(x => x?.map(b => b.id === r.id ? { ...b, client_id: clientId } : b) ?? x)
+      const name = clients?.find(c => c.id === clientId)?.name
+      notify(name ? `Moved “${r.title}” to ${name}` : `“${r.title}” has no client now`)
+    } catch (e) { setError(`Could not change the client. ${authMessage(e)}`) } finally { setBusy('') }
+  }
   async function removeAccount() {
     setBusy('account')
-    try { await deleteAccount(); notify('Your account and all saved briefs were deleted'); navigate('/') }
+    try { await deleteAccount(); notify('Your account, saved briefs and clients were deleted'); navigate('/') }
     catch (e) { setError(`Could not delete your account. ${authMessage(e)}`) } finally { setBusy('') }
   }
 
   return frame(<div className="space-y-6">
     <div>
       <h1 ref={h} tabIndex={-1} className="text-[32px] font-semibold tracking-[-0.02em] outline-none">My briefs</h1>
-      <p className="mt-1 text-muted">Signed in as {user.email}</p>
+      <p className="mt-1 text-muted">Signed in as {user.email}{clients && <> · <a href="#/clients" className="underline underline-offset-4">Clients</a></>}</p>
     </div>
     {error && <p role="alert" className="rounded-[16px] border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
 
@@ -102,6 +115,14 @@ export default function Account() {
                         <p className="truncate font-semibold">{r.title}</p>
                         <p className="text-[14px] text-muted">{when(r.created_at)}{r.has_original ? ' · includes the original request' : ''}</p>
                       </div>
+                      {clients && <>
+                        <label htmlFor={`c-${r.id}`} className="sr-only">Client for {r.title}</label>
+                        <select id={`c-${r.id}`} className="btn btn-sm max-w-[12rem]" value={r.client_id ?? ''} disabled={busy === r.id}
+                          onChange={e => move(r, e.target.value || null)}>
+                          <option value="">No client</option>
+                          {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                      </>}
                       <ArrowButton onClick={() => open(r.id)} disabled={busy === r.id} aria-label={`Open ${r.title}`}>{busy === r.id ? 'Opening…' : 'Open'}</ArrowButton>
                       <button className="btn !px-3" aria-label={`Rename ${r.title}`} onClick={() => setRenaming({ id: r.id, title: r.title })}><IconPencil className="size-4" /></button>
                       <button className="btn !px-3" aria-label={`Delete ${r.title}`} onClick={() => setConfirmDelete(r.id)}><IconTrash className="size-4" /></button>
@@ -111,7 +132,7 @@ export default function Account() {
 
     <section aria-labelledby="danger" className="rounded-[16px] border border-line p-5 sm:p-6">
       <h2 id="danger" className="text-lg font-semibold">Delete my account and all data</h2>
-      <p className="mt-1 text-[15px] text-muted">Removes your sign-in and every saved brief from our database. This can’t be undone.</p>
+      <p className="mt-1 text-[15px] text-muted">Removes your sign-in, every saved brief and every client from our database. This can’t be undone.</p>
       {leaving
         ? <div className="mt-3 flex flex-wrap gap-2">
             <button className="btn !border-error !text-error" onClick={removeAccount} disabled={busy === 'account'}>{busy === 'account' ? 'Deleting…' : 'Yes, delete everything'}</button>
