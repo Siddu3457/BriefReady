@@ -54,7 +54,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: 'What is sent to AI services',
       blocks: [
-        'AI help is optional and needs you to be signed in. Nothing goes to an AI service until you press an AI button, check what will be sent, and press Send to AI.',
+        'AI help is optional and needs you to be signed in. Nothing goes to an AI service until you press an AI button. “See what’s sent” beside it shows exactly what the AI will get.',
         [
           'AI second opinion: the client message you pasted is sent to the AI model, so it can check the review.',
           'Polish questions: the questions you chose are sent, so the AI can reword them as an email or chat message.',

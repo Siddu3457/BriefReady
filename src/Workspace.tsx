@@ -28,7 +28,7 @@ import { ORIGINAL_LIMIT, saveBrief } from './lib/briefs'
 import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
-import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
+import { aiStatus, type AiFix, type AiStatus, type AiSuggestion } from './lib/ai'
 import { AiPolish, AiReview, AiReviewTeaser } from './components/AiPanels'
 
 const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
@@ -141,6 +141,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
   const [aiPrev, setAiPrev] = useState<Record<string, Finding>>({})
+  // The AI's ideas for open items (answers to propose, a question to send), from the last second opinion.
+  const [aiFix, setAiFix] = useState<Record<string, AiFix>>({})
   // Set when the pasted text is a conversation (WhatsApp, email thread); null for a single message.
   const [thread, setThread] = useState<ThreadResult | null>(null)
   const nextId = useRef(0)
@@ -179,7 +181,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function countAuthors(list: string[]) {
     const r = analyzeThread(text, list)
     lastCount.current = confirmedCount(r.findings)
-    setThread(r); setFound(r.findings); setAiKeys([]); setAiPrev({})
+    setThread(r); setFound(r.findings); setAiKeys([]); setAiPrev({}); setAiFix({})
   }
   function pickSide(c: Conflict, o: Source) {
     setFound(fs => resolveConflict(fs, c, o))
@@ -231,7 +233,27 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setAiKeys(k => k.filter(x => x !== key))
     setAiPrev(p => { const n = { ...p }; delete n[key]; return n })
     notify(`${prev.name} restored`)
+  }  // The AI's fix ideas. Picking an answer fills the brief as the user's own choice ("Added by you"), never as the client's words.
+  const pickAiOption = (key: string, option: string, onlyAdd = false) => {
+    const f = found.find(x => x.key === key)
+    if (!f) return
+    const multi = !!FIELD_OPTIONS[key]?.multi
+    if (onlyAdd && aiPicked(key, option)) return
+    const next = pickOption(edits[key] ?? clientWords(f), option, multi)
+    setEdits(e => ({ ...e, [key]: next }))
+    notify(next ? `${f.name} set to “${next}” in your brief, as your own choice` : `${f.name} cleared`)
   }
+  const aiPicked = (key: string, option: string) => { const f = found.find(x => x.key === key); return !!f && edits[key] !== undefined && isPicked(edits[key], option, !!FIELD_OPTIONS[key]?.multi) }
+  const applyAiQuestion = (key: string, q: string) => {
+    const name = found.find(x => x.key === key)?.name ?? 'Question'
+    if (!rank.has(key)) { copy(q, `${name} question`); return }
+    setQEdits(e => ({ ...e, [key]: q })); setQOff(o => ({ ...o, [key]: false }))
+    notify(`${name} question updated on the Ask step`)
+  }
+  const aiActions = { onFixes: (list: AiFix[]) => setAiFix(Object.fromEntries(list.map(x => [x.key, x]))), onPick: (key: string, o: string) => pickAiOption(key, o, true) }
+  // Offer the AI's options to the client inside the question: “… For example: 2 rounds, 3 rounds or 4 rounds.”
+  const withOptions = (q: string, opts: string[]) => `${q.trim()} For example: ${opts.length > 1 ? `${opts.slice(0, -1).join(', ')} or ${opts[opts.length - 1]}` : opts[0]}.`
+
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
   useEffect(() => { setItems(prev => mergeChecklist(prev, found, removed)) }, [found, removed])
@@ -308,7 +330,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (people.length > 1) res = analyzeThread(t, [people[0]])
     setThread(res.messages.length ? res : null)
     setText(t); setFound(res.findings); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({})
+    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({}); setAiFix({})
     go(1)
     // go() clears the status line, so say this after it.
     if (nothingFound(res.findings)) setNote('Nothing in this text matched a project detail, so everything shows as Missing. If this is not the client’s message, press Back and paste it again.')
@@ -515,7 +537,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         ))}
       </dl>
-      {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} />}
+      {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} fix={aiActions} />}
       {thread && <section aria-labelledby="thread-title" className="panel">
         <h2 id="thread-title" className="text-[24px]">Conversation of {thread.messages.length} messages</h2>
         <p className="mt-2 text-[15px] text-muted">Each message was checked on its own, then merged. Every quote below names the message it came from.</p>
@@ -636,7 +658,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               return <div key={f.key}>
                 <label htmlFor={`field-${f.key}`} className="flex flex-wrap items-baseline justify-between gap-2 font-medium text-heading">
                   {f.name}{s.source === 'you' ? <span className="quiet-label"><span aria-hidden="true">✎</span>Added by you</span>
-                    : aiKeys.includes(f.key) && <span className="quiet-label" title="You accepted this from the AI second opinion. The words are the client’s own."><IconSpark className="size-3.5 text-accent" />Found by AI, client’s words</span>}
+                    : aiKeys.includes(f.key) && <span className="quiet-label" title="You accepted this from the AI second opinion. The words are the client’s own."><IconSpark className="size-3.5 text-accent" />Found by AI</span>}
                 </label>
                 <input id={`field-${f.key}`} className={`field mt-2 ${s.source === 'open' ? 'border-dashed' : ''} ${s.source === 'you' ? '!border-heading' : ''}`} placeholder="To be confirmed" value={shownField(f)} onChange={e => setEdits({ ...edits, [f.key]: e.target.value })} />
                 {FIELD_OPTIONS[f.key] && <div role="group" aria-label={`Options for ${f.name}`} className="mt-2 flex flex-wrap gap-2">
@@ -645,6 +667,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                     const on = isPicked(shownField(f), o, multi)
                     return <button key={o} type="button" aria-pressed={on} onClick={() => setEdits(e => ({ ...e, [f.key]: pickOption(e[f.key] ?? clientWords(f), o, multi) }))}
                       className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-accent'}`}>
+                      {on && <IconTick className="size-3.5" />}{o}
+                    </button>
+                  })}
+                </div>}
+                {f.label !== 'confirmed' && aiFix[f.key]?.options.length > 0 && <div role="group" aria-label={`AI ideas for ${f.name}`} className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />AI ideas</span>
+                  {aiFix[f.key].options.map(o => {
+                    const on = aiPicked(f.key, o)
+                    return <button key={o} type="button" aria-pressed={on} onClick={() => pickAiOption(f.key, o)}
+                      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>
                       {on && <IconTick className="size-3.5" />}{o}
                     </button>
                   })}
@@ -719,6 +751,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               <span className="quiet-label ml-auto">{isOff(q.key) ? 'Not asked · ' : ''}{q.priority} priority</span>
             </div>
             <textarea id={`q-${q.key}`} className="field mt-3 text-[16px]" rows={2} maxLength={300} aria-label={`Question ${i + 1}: ${q.name}`} value={qText(q)} onChange={e => setQEdits({ ...qEdits, [q.key]: e.target.value })} />
+            {aiFix[q.key] && (aiFix[q.key].options.length > 0 || aiFix[q.key].ask) && <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px]" role="group" aria-label={`AI options for ${q.name}`} data-testid="ai-question-options">
+              <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />AI</span>
+              {aiFix[q.key].options.map(o => {
+                const on = aiPicked(q.key, o)
+                return <button key={o} type="button" aria-pressed={on} title="Fill in this answer yourself" onClick={() => pickAiOption(q.key, o)}
+                  className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>{on && <IconTick className="size-3.5" />}{o}</button>
+              })}
+              {aiFix[q.key].options.length > 1 && !qText(q).includes('For example:') && <button type="button" className="link text-[14px]" onClick={() => { setQEdits(e => ({ ...e, [q.key]: withOptions(qText(q), aiFix[q.key].options) })); setQOff(o => ({ ...o, [q.key]: false })) }}>Offer these to the client<span className="sr-only"> for {q.name}</span></button>}
+              {aiFix[q.key].ask && qText(q) !== aiFix[q.key].ask && <button type="button" className="link text-[14px]" onClick={() => applyAiQuestion(q.key, aiFix[q.key].ask)}>Use AI wording<span className="sr-only"> for {q.name}</span></button>}
+            </div>}
             <p className="mt-2 text-[14px] text-muted">Affects {q.impact}</p>
             {byYou(q.key) && <p className="mt-1 text-[14px] text-muted"><span aria-hidden="true">✎ </span>You filled this in yourself (“{edits[q.key]?.trim()}”). {isOff(q.key) ? 'Tick it to ask the client anyway.' : 'You are asking the client anyway.'}</p>}
           </div>

@@ -114,50 +114,55 @@ test('AI errors show a clear message, keep the rules result, and offer Try again
   await check(page)
   const ai = page.locator('section[aria-labelledby=ai-review-title]')
   await page.getByRole('button', { name: 'Get AI second opinion' }).click()
-  await page.getByRole('button', { name: 'Send to AI' }).click()
   await expect(ai).toContainText('30 times in the last hour')
-  await expect(ai).toContainText('the rules’ review on this page still stands')
-  await expect(page.getByTestId('ai-state')).toHaveText('Did not finish')
   await expect(h1(page)).toContainText('still need an answer')
   reply = { status: 504, body: '<html>Gateway timeout</html>' }
   await page.getByRole('button', { name: 'Try again' }).click()
-  await page.getByRole('button', { name: 'Send to AI' }).click()
   await expect(ai).toContainText('took too long')
   reply = null
   await page.getByRole('button', { name: 'Try again' }).click()
-  await page.getByRole('button', { name: 'Send to AI' }).click()
   await expect(ai).toContainText('Could not reach the AI service')
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
 })
 
-test('the AI second opinion sits above the findings, says what it adds, and asks only once per message', async ({ page }) => {
+test('the AI second opinion is one button and a short list to accept, asked once per message', async ({ page }) => {
   const sent: Record<string, unknown>[] = []
-  await aiOn(page, b => { sent.push(b); return { status: 200, json: { left: 29, runs: [{ model: 'gemini:x', ok: true, result: { findings: [{ key: 'features', label: 'confirmed', quote: 'online menu', note: 'A concrete feature.' }] } }] } } })
+  await aiOn(page, b => { sent.push(b); return { status: 200, json: { left: 29, runs: [{ model: 'gemini:x', ok: true, result: { findings: [
+    { key: 'features', label: 'confirmed', quote: 'online menu', note: 'A concrete feature.' },
+    { key: 'revisions', label: 'missing', quote: '', options: ['2 rounds included', '3 rounds included'], ask: 'How many rounds of changes would you like included?' },
+  ] } }] } } })
   await check(page, 'Hi, I need a 5 page website for my bakery with an online menu by March 10. Budget is 40000 rupees.')
   const ai = page.locator('section[aria-labelledby=ai-review-title]')
-  await expect(page.getByTestId('ai-state')).toHaveText('Not run yet')
-  await expect(page.getByTestId('ai-purpose')).toContainText('Catch what the rules missed')
+  await expect(page.getByTestId('ai-purpose')).toHaveText('Find what the rules missed.')
+  await expect(ai).toContainText('Personal info hidden')
+  // Nothing is sent until the button is pressed; what would be sent can be checked first.
+  await ai.getByText('See what’s sent').click()
+  await expect(ai.getByRole('region', { name: 'What the AI will see' })).toContainText('[amount 1]')
+  expect(sent).toHaveLength(0)
   // Above the original message and the findings, so it is seen without scrolling past everything.
-  const aiTop = (await ai.boundingBox())!.y
-  const origTop = (await page.locator('#orig-title').boundingBox())!.y
-  expect(aiTop).toBeLessThan(origTop)
+  expect((await ai.boundingBox())!.y).toBeLessThan((await page.locator('#orig-title').boundingBox())!.y)
   await page.getByRole('button', { name: 'Get AI second opinion' }).click()
-  await page.getByRole('button', { name: 'Send to AI' }).click()
-  await expect(page.getByTestId('ai-state')).toHaveText('Done')
-  await expect(page.getByTestId('ai-summary')).toHaveText('The AI found 1 thing the rules missed.')
-  await expect(ai).toContainText('Rules: Missing')
-  await expect(ai).toContainText('AI: Confirmed')
+  const rows = page.getByTestId('ai-row')
+  await expect(rows.first()).toContainText('Features Found“online menu”')
+  await expect(ai).toContainText('Revisions Idea“2 rounds included”')
   // Only the decisions the rules left open are sent, never the confirmed ones.
-  expect(Array.isArray(sent[0].keys)).toBe(true)
   expect(sent[0].keys).not.toContain('deliverable')
-  // Same message: no button to ask again, and no second call.
-  await expect(page.getByTestId('ai-reused')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Get AI second opinion|Ask with the new settings/ })).toHaveCount(0)
-  await page.getByRole('button', { name: /Accept Features/ }).click()
-  await expect(page.getByTestId('ai-summary')).toHaveText('All AI suggestions handled.')
+  // Same message: the button is gone, so there is no second call.
+  await expect(page.getByRole('button', { name: 'Get AI second opinion' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Accept Features' }).click()
+  await page.getByRole('button', { name: 'Accept Revisions' }).click()
+  await expect(page.getByTestId('ai-summary')).toHaveText('All done.')
   await expect(page.locator('#finding-features')).toContainText('Accepted from AI')
   await page.getByRole('button', { name: /Build my brief/ }).click()
-  await expect(page.getByText('Found by AI, client’s words')).toBeVisible()
+  await expect(page.getByText('Found by AI', { exact: true })).toBeVisible()
+  await expect(page.locator('#field-revisions')).toHaveValue('2 rounds included')
+  await expect(page.getByRole('group', { name: 'AI ideas for Revisions' })).toBeVisible()
+  // Ask: each question with AI options can offer them to the client.
+  await page.locator('#field-revisions').fill('')
+  await page.getByRole('button', { name: /Get my questions/ }).click()
+  await expect(page.getByRole('group', { name: 'AI options for Revisions' })).toBeVisible()
+  await page.getByRole('button', { name: 'Offer these to the client for Revisions' }).click()
+  await expect(page.locator('#q-revisions')).toHaveValue(/For example: 2 rounds included or 3 rounds included\.$/)
   expect(sent).toHaveLength(1)
 })
 
@@ -166,8 +171,8 @@ test('the demo explains the AI second opinion without calling it', async ({ page
   await page.route('**/api/ai*', r => { called = true; return r.abort() })
   await page.goto('http://localhost:4174/#/demo')
   const ai = page.locator('section[aria-labelledby=ai-review-title]')
-  await expect(ai).toContainText('Catch what the rules missed')
-  await expect(ai.getByRole('link', { name: 'Create a free account to use AI' })).toBeVisible()
+  await expect(ai).toContainText('Find what the rules missed')
+  await expect(ai.getByRole('link', { name: 'Sign up to use AI' })).toBeVisible()
   expect(called).toBe(false)
 })
 
@@ -177,8 +182,7 @@ test('a whole conversation goes to the AI in one request, even when sent twice q
   const long = Array.from({ length: 70 }, (_, i) => `[12/03/2026, 10:${String(i % 60).padStart(2, '0')}] Priya: we want a website with a menu page and an order form, message ${i}`).join('\n')
   expect(long.length).toBeGreaterThan(3000)
   await check(page, long)
-  await page.getByRole('button', { name: 'Get AI second opinion' }).click()
-  await page.getByRole('button', { name: 'Send to AI' }).dblclick()
+  await page.getByRole('button', { name: 'Get AI second opinion' }).dblclick()
   await expect(page.locator('section[aria-labelledby=ai-review-title]')).toContainText('Nothing to add')
   expect(sent).toHaveLength(1)
   expect(sent[0].length).toBeGreaterThan(3000)

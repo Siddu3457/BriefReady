@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import { authConfigured, getSupabase } from './supabase'
-import { checkAiFindings, type AiSuggestion } from './aiCheck'
+import { aiFixesFrom, checkAiFindings, type AiFix, type AiSuggestion } from './aiCheck'
 import { describeMasked, maskPii, unmaskPii, type Masked } from './pii'
-export type { AiSuggestion } from './aiCheck'
+export type { AiFix, AiSuggestion } from './aiCheck'
 
 // Optional AI assist through our own /api/ai route. Keys live on the server; the browser never sees them.
 // Nothing is sent until the user presses an AI button, and every quote an AI returns is checked against the message.
@@ -216,5 +216,8 @@ export function mergeRuns(text: string, runs: Run[], current: Finding[], agreeOn
   suggestions = suggestions.filter(s => (seen.has(s.key) ? false : (seen.add(s.key), true)))
   const hidden = agreeOnly && answered.length > 1 ? suggestions.filter(s => s.votes * 2 <= answered.length).length : 0
   if (agreeOnly && answered.length > 1) suggestions = suggestions.filter(s => s.votes * 2 > answered.length)
-  return { suggestions, dropped, answered: answered.length, failed: runs.filter(r => !r.ok), hidden }
+  // Fix ideas come from the same answer, so they cost no extra call: the first model that gave ideas for an item wins.
+  const fixes: AiFix[] = []
+  for (const run of answered) for (const f of aiFixesFrom(run.result, current)) if (!fixes.some(x => x.key === f.key)) fixes.push(f)
+  return { suggestions, dropped, answered: answered.length, failed: runs.filter(r => !r.ok), hidden, fixes }
 }

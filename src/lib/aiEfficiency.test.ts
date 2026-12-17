@@ -115,3 +115,38 @@ describe('telling the user how many AI checks are left', () => {
     expect(callsLeft('x', { AI_RATE_LIMIT: '0' })).toBeNull()
   })
 })
+
+describe('AI ideas to fix what is still open', () => {
+  it('keeps short, tidy options and a question for open items only', async () => {
+    const { aiFixesFrom } = await import('./aiCheck')
+    const open = found.find(f => f.label !== 'confirmed')!
+    const confirmed = found.find(f => f.label === 'confirmed')!
+    const raw = { findings: [
+      { key: open.key, label: 'missing', options: ['  "Two rounds"  ', 'Two rounds', 'x'.repeat(200), 'Three rounds', 'Four'], ask: 'How many  rounds\nof changes?' },
+      { key: confirmed.key, label: 'confirmed', options: ['Should be ignored'], ask: 'Ignored?' },
+      { key: 'nonsense', options: ['a'] },
+      { key: open.key, options: ['duplicate key'] },
+    ] }
+    const fixes = aiFixesFrom(raw, found)
+    expect(fixes).toHaveLength(1)
+    expect(fixes[0].key).toBe(open.key)
+    expect(fixes[0].options).toHaveLength(3)
+    expect(fixes[0].options[0]).toBe('Two rounds')
+    expect(fixes[0].options[1].length).toBeLessThanOrEqual(60)
+    expect(fixes[0].ask).toBe('How many rounds of changes?')
+    expect(aiFixesFrom(null, found)).toEqual([])
+  })
+  it('come from the same answer as the suggestions, with no extra call', async () => {
+    const open = found.find(f => f.label !== 'confirmed')!
+    fakeFetch(() => reply({ ...ok, runs: [{ model: 'gemini:x', ok: true, result: { findings: [{ key: open.key, label: 'missing', quote: '', options: ['A', 'B'], ask: 'Which one?' }] } }] }))
+    const { mergeRuns } = await import('./ai')
+    const r = await aiReview(TEXT, DEFAULT_SETTINGS, openKeys(found))
+    const merged = mergeRuns(TEXT, r.runs, found, true)
+    expect(merged.fixes.map(f => f.key)).toEqual([open.key])
+    expect(calls).toHaveLength(1)
+  })
+  it('the prompt asks for options and a question on open items', () => {
+    expect(reviewPrompt()).toContain('"options"')
+    expect(reviewPrompt()).toContain('"ask"')
+  })
+})
