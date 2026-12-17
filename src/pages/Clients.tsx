@@ -84,6 +84,7 @@ export default function Clients() {
           ? <div className="space-y-3 p-4">
               <p className="font-medium">No clients yet.</p>
               <p className="text-[15px] text-muted">Add a client, then pick them when you save a brief, or move briefs to them from My briefs.</p>
+              {!adding && <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><IconPlus className="size-4" />Add your first client</button>}
             </div>
           : <ul className="divide-y divide-line">{rows.map(c => {
               const n = counts[c.id] ?? 0
