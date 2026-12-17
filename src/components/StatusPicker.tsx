@@ -9,7 +9,7 @@ export default function StatusPicker({ value, title, busy, onChange }: { value: 
         return <button key={s.value} type="button" aria-pressed={on} disabled={busy}
           onClick={() => { if (!on) onChange(s.value) }}
           className={`min-h-8 cursor-pointer px-3 font-medium transition-colors disabled:cursor-wait ${on
-            ? s.value === 'approved' ? 'bg-accent text-surface' : s.value === 'sent' ? 'bg-tint text-accent' : 'bg-raised text-heading'
+            ? s.value === 'approved' ? 'bg-accent text-surface' : s.value === 'sent' ? 'bg-accent/15 text-accent' : 'bg-raised text-heading'
             : 'text-muted hover:bg-raised hover:text-heading'}`}>{s.label}</button>
       })}
     </div>

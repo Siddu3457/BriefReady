@@ -8,9 +8,22 @@ const MAX_BYTES = 5_000_000
 const u16 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8)
 const u32 = (b: Uint8Array, i: number) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0
 
-async function inflate(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
+// Unzipped text is capped like the file itself, so a small "zip bomb" cannot fill the tab's memory.
+export async function inflate(data: Uint8Array, max = MAX_BYTES): Promise<Uint8Array> {
+  const reader = new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+  const parts: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.length
+    if (total > max) { await reader.cancel(); throw new Error('That chat is too large once unzipped. Export the chat without media, or upload the .txt file.') }
+    parts.push(value)
+  }
+  const out = new Uint8Array(total)
+  let at = 0
+  for (const p of parts) { out.set(p, at); at += p.length }
+  return out
 }
 
 // The chat text inside a WhatsApp export zip: "_chat.txt" (iPhone) or "WhatsApp Chat with ….txt" (Android).
