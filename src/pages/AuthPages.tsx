@@ -179,6 +179,7 @@ export function SignupPage() {
         <EmailField value={email} onChange={setEmail} error={eErr} onBlur={() => setTouched(t => ({ ...t, email: true }))} />
         <PasswordField rules value={password} onChange={setPassword} error={pErr} onBlur={() => setTouched(t => ({ ...t, password: !!password }))} autoComplete="new-password" />
         <button type="submit" className="btn btn-primary group min-h-12 w-full text-base" disabled={busy}>{busy ? 'Creating account…' : <>Create account<Arrow /></>}</button>
+        <p className="text-[14px] text-muted">If we need to confirm your email, we’ll send you a link. Open it and you’re signed in.</p>
       </form>
       <Agree action="creating an account" />
     </AuthCard>
@@ -253,10 +254,10 @@ export function CheckEmailPage({ route }: { route: Route }) {
   return (
     <AuthCard title="Check your email">
       <p className="text-muted">{text}</p>
-      <p className="mt-3 text-[15px] text-muted">Nothing there? Check spam, or wait a minute and try again.</p>
+      <p className="mt-3 text-[15px] text-muted">Nothing there? Check your spam or promotions folder, or wait a minute and try again.</p>
       <div className="mt-6 flex flex-col gap-2">
-        <ArrowButton variant="primary" onClick={() => navigate('/')}>Back to BriefReady</ArrowButton>
-        <a href="#/login" className="btn btn-ghost">Use a different email</a>
+        <ArrowButton variant="primary" onClick={() => navigate(kind === 'signup' ? '/demo' : '/')}>{kind === 'signup' ? 'Try the demo while you wait' : 'Back to BriefReady'}</ArrowButton>
+        <a href={kind === 'signup' ? '#/signup' : '#/login'} className="btn btn-ghost">Use a different email</a>
       </div>
     </AuthCard>
   )

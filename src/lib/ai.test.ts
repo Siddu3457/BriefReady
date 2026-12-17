@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { analyze } from '../engine/ruleEngine'
 import { bestModel, bestTeam, checkAiFindings, mergeRuns, modelsFor, DEFAULT_SETTINGS, type ModelInfo } from './ai'
-import { handleAi, listModels, parseJson, parseRef, resetRateLimits } from '../../netlify/lib/aiCore'
+import { handleAi, MAX_TEXT, listModels, parseJson, parseRef, resetRateLimits } from '../../netlify/lib/aiCore'
 
 beforeEach(resetRateLimits)
 
@@ -126,7 +126,7 @@ describe('server route', () => {
     expect(ids).toEqual(['gemini:gemini-3.8-flash', 'groq:llama-3.3-70b-versatile', 'openrouter:meta/llama:free', 'openrouter:openrouter/free'])
   })
   it('validates input and reads JSON wrapped in prose', async () => {
-    expect((await handleAi('POST', { task: 'review', text: 'x'.repeat(3001) }, env)).status).toBe(413)
+    expect((await handleAi('POST', { task: 'review', text: 'x'.repeat(MAX_TEXT + 1) }, env)).status).toBe(413)
     expect((await handleAi('POST', { task: 'nope' }, env)).status).toBe(400)
     expect(parseJson('Here you go: {"a":1} thanks')).toEqual({ a: 1 })
     expect(parseJson('not json')).toBeNull()

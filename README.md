@@ -130,8 +130,11 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 209 tests
+npm test           # 236 unit tests (Vitest), including a check that api/ai.js matches its source
 npm run build      # type-check and production build into dist/
+npx playwright install chromium   # once, for the browser tests
+npm run e2e        # 16 end-to-end browser tests (starts its own local servers; no keys or database needed)
+npm run build:api  # after editing server/vercel.ts or netlify/lib/aiCore.ts: rebuild the committed api/ai.js
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
 npm run accuracy:hindi    # Hindi/Hinglish tuning and held-out sets
@@ -261,7 +264,11 @@ The app asks Supabase's public settings whether Google is on, and only then show
 - reply loop (quotes come from the reply, nothing is downgraded, an unrelated reply changes nothing);
 - question ranking, quoting, channel formats and Markdown export;
 - checklist merging (user edits and removals survive);
-- sign-in form checks and error wording (`src/lib/validate.test.ts`).
+- sign-in form checks and error wording (`src/lib/validate.test.ts`);
+- reliability (`src/lib/reliability.test.ts`): wordless or binary input, work kept across a refresh, database and AI requests that never answer, AI error pages, the 12,000-character AI limit, an empty `AI_RATE_LIMIT`;
+- `server/bundle.test.ts`: fails if the committed `api/ai.js` (what Vercel runs) is older than its TypeScript source.
+
+`npm run e2e` runs Playwright browser tests (`e2e/`) for the main journey and the cases a reviewer will try: empty and wordless input, Devanagari text, refresh mid-journey, double clicks on Next, Back, Update and Send to AI, a PNG or empty file uploaded as a chat, an over-long chat, AI rate limit, timeout and offline errors, saving twice, and My briefs or Clients when the database fails or never answers. The signed-in tests answer a fake Supabase address themselves, so they never touch a real database.
 
 ## Accessibility
 
