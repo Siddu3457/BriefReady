@@ -26,6 +26,7 @@ export default function ClientPage({ id }: { id: string }) {
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => { if (state !== 'loading') h.current?.focus() }, [state])
   useEffect(() => {
@@ -38,7 +39,7 @@ export default function ClientPage({ id }: { id: string }) {
         else if ((e as { code?: string })?.code === 'PGRST116') setState('notfound')
         else { setState('notfound'); setError(`Could not load this client. ${authMessage(e)}`) }
       })
-  }, [user, id])
+  }, [user, id, attempt])
 
   async function save(input: ClientInput) {
     setBusy('client'); setError('')
@@ -77,7 +78,10 @@ export default function ClientPage({ id }: { id: string }) {
   if (state === 'notfound' || !client) return frame(<div className="card space-y-4">
     <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold outline-none">Client not found</h1>
     <p className="text-muted">{error || 'It may have been deleted.'}</p>
-    <ArrowButton variant="primary" onClick={() => navigate('/clients')}>Back to clients</ArrowButton>
+    <div className="flex flex-wrap gap-3">
+      {error && <button className="btn" onClick={() => setAttempt(n => n + 1)}>Try again</button>}
+      <ArrowButton variant="primary" onClick={() => navigate('/clients')}>Back to clients</ArrowButton>
+    </div>
   </div>)
 
   const details: [string, ReactNode][] = ([

@@ -2,7 +2,7 @@
 import { handleAi } from '../lib/aiCore'
 
 export default async (req: Request): Promise<Response> => {
-  if (Number(req.headers.get('content-length') ?? 0) > 20_000) return Response.json({ error: 'Request too large.' }, { status: 413 })
+  if (Number(req.headers.get('content-length') ?? 0) > 60_000) return Response.json({ error: 'The message is too long for AI assist. Trim older messages and try again.' }, { status: 413 })
   let body: unknown = null
   if (req.method === 'POST') {
     try { body = await req.json() } catch { return Response.json({ error: 'Send JSON.' }, { status: 400 }) }
