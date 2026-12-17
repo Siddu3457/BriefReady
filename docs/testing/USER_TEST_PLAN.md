@@ -1,5 +1,7 @@
 # User test plan
 
+Ready-to-use materials for the day (facilitator script, tester handout, observer sheet, summary template) are in [USER_TEST_KIT.md](USER_TEST_KIT.md).
+
 Goal: find out whether real freelancers and small-team members can use BriefReady, whether they trust what it labels, and whether they would actually send the questions it writes.
 
 Round 1 targets this test must answer:
@@ -22,7 +24,7 @@ Say this to the tester:
 
 > This tool is being tested, not you. There are no wrong answers. You can stop at any time. We will write down what you do and say, but not your name. If you use your own client request, remove names, prices and anything confidential first. The text you paste stays in your browser and is not sent anywhere.
 
-**Signing in.** The tools now need a sign-in. Before each session, sign in yourself on the laptop the tester will use (any test account), so the tester starts straight on the Paste screen. Or let the tester create their own account (about 30 seconds, no email confirmation needed). A tester who does not want an account can still do Task A with the built-in **Try the demo** on the welcome page, but not Task B (their own request).
+**Signing in.** The tools now need a sign-in. Before each session, sign in yourself on the laptop the tester will use (any test account), so the tester starts straight on the Paste screen. Or let the tester create their own account (about 30 seconds, no email confirmation needed). Use email and password: **Continue with Google** only works for Google accounts listed as test users while the Google consent screen is in Testing mode. A tester who does not want an account can still do Task A with the built-in **Try the demo** on the welcome page, but not Task B (their own request).
 
 Ask for a clear yes before starting. Do not coach during the tasks. If they are stuck for more than 60 seconds, note it as a problem, then give a hint.
 
@@ -34,7 +36,7 @@ Give each tester the app open on the first step. Start a stopwatch for Task A.
 
 > We need a 4 page website for our salon with a booking form and gallery. It must be mobile friendly. Budget is ₹30,000.
 
-(Or let them press the Salon website example.) Stop the watch when the review (Check step) is on screen. Note the time.
+(Or let them press the Salon website example.) Stop the watch when the Review screen (step 2) is on screen. Note the time.
 
 **Task B: your own request.** "Think of a real client request you received, or make one up that sounds real. Paste it in." Let them type or paste. Note whether any result surprised them.
 
@@ -53,7 +55,7 @@ Write one row per tester in `user-test-results.csv`. Columns you fill during the
 
 Allowed values: `would_send_questions` = `yes_small`, `yes_big` or `no`; `would_use_before_quoting` = `yes`, `maybe` or `no`; `task_b_own_request_used` = `y` or `n`. Put any text that contains a comma in double quotes.
 
-**Wrongly confirmed:** after Task B, read the green items against the original text. Count every item marked Confirmed that the client did not clearly state (or that the tester disagrees with). This is the most important number in the test.
+**Wrongly confirmed:** after Task B, read every item marked Confirmed against the original text. Count every item marked Confirmed that the client did not clearly state (or that the tester disagrees with). This is the most important number in the test.
 
 ## Questions for the tester (paste into a form, or read aloud)
 

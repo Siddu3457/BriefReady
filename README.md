@@ -7,7 +7,7 @@ Paste a client's project request. BriefReady shows what is **Confirmed**, what i
 **Live demo:** https://brief-ready-livid-iota.vercel.app (no account needed: press “Try the demo”)  
 **Repository:** https://github.com/Siddu3457/BriefReady
 
-The main analysis runs in the browser with fixed rules. An optional AI second opinion and message polish use Google Gemini through a server-side function, only when you press them. You don't need an account. Nothing a user pastes is sent anywhere or stored, unless they choose to sign in and press **Save**. Accounts are optional: see [Accounts](#accounts-optional).
+The main analysis runs in the browser with fixed rules. An optional AI second opinion and message polish use Google Gemini through a server-side function, only when you press them. The demo needs no account. On the live site the tools need a free sign-in (email and password, or Google). Nothing a user pastes is sent anywhere or stored, unless they choose to sign in and press **Save**. Accounts are optional: see [Accounts](#accounts-optional).
 
 ## Screenshots
 
@@ -218,6 +218,8 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 2. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**. Under **Authorised redirect URIs** add `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase shows this exact URL on its Google provider page).
 3. In Supabase, open **Authentication → Providers (Sign In / Providers) → Google**, switch it on, and paste the client ID and client secret. Keep the secret there only; it never goes in this app or its `.env`.
 4. In **Authentication → URL Configuration**, keep the Site URL as your deployed address and make sure `http://localhost:5173` and your deployed address are under **Redirect URLs**.
+**On the live site** Google is switched on. Its Google consent screen is still in **Testing** mode, so only Google accounts added as test users in Google Cloud can use it; everyone else should use email and password until the consent screen is published (that needs a home page and privacy policy link on its Branding page).
+
 The app asks Supabase's public settings whether Google is on, and only then shows the button. Google brings the user back to the site's root with `?code=`; the hash route they came from is remembered for the tab.
 
 **What is sent where:** the auth service only ever receives an email address and password, or a Google sign-in. Pasted client text is never sent to it. A brief goes to the `briefs` table only when a signed-in user presses **Save**, and the original message goes too only if they tick that box.
@@ -228,7 +230,7 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 **Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, sign out, and delete their account with all its data.
 
-**Verification status:** we tested locally: the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. We have **not yet** tested sign-up, Google, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check.
+**Verification status:** we tested locally: the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. We have **not yet** tested sign-up, Google, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check. **[Team to fill in: which of these have since been tried on the live site (for example sign-up, Continue with Google, saving a brief), and on what date. Delete this note when done.]**
 
 ## Tests
 
@@ -293,11 +295,11 @@ Templates, boilerplate and generated code are not hidden: anything not written b
 | Rate limiting, server-side key | Server-side key **done** (keys never reach the browser, and AI calls need a sign-in). **Rate limiting is not built.** |
 | "A finding that fails the existence check is discarded and never shown as Missing" | Differs: such a finding is shown as Missing, so every decision keeps a row. It is never shown as Confirmed. |
 | Test with 5+ users; chatbot comparison | Chatbot comparison **done** (single rater, 3 requests, 2 models; see [results](docs/testing/CHATBOT_RESULTS.md)). **User tests not done yet.** See below. |
-| Deployed link and public repository | _To do_ |
+| Deployed link and public repository | Done: [live demo](https://brief-ready-livid-iota.vercel.app) and [repository](https://github.com/Siddu3457/BriefReady) |
 
 ## Evidence still to add
 
-Materials are ready in [docs/testing](docs/testing): the [user test plan](docs/testing/USER_TEST_PLAN.md) with the questions to ask, the [chatbot comparison protocol](docs/testing/CHATBOT_COMPARISON.md), and blank result sheets. After filling the sheets, `npm run summarise` prints the counts.
+Materials are ready in [docs/testing](docs/testing): the [user test kit](docs/testing/USER_TEST_KIT.md) for running sessions (facilitator script, [tester tasks](docs/testing/TESTER_TASKS.md), [observer sheet](docs/testing/OBSERVER_SHEET.md) and a one-page [summary template](docs/testing/USER_TEST_SUMMARY_TEMPLATE.md)), the [user test plan](docs/testing/USER_TEST_PLAN.md) with the questions to ask, the [chatbot comparison protocol](docs/testing/CHATBOT_COMPARISON.md), and blank result sheets. After filling the sheets, `npm run summarise` prints the counts.
 
 These need real people and cannot be generated:
 
