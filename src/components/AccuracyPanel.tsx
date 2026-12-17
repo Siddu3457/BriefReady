@@ -30,7 +30,7 @@ function Column({ title, note, rep }: { title: string; note: string; rep: Report
 
 export default function AccuracyPanel() {
   const { tuning, holdout, hindi, hindiHoldout } = useMemo(() => ({ tuning: evaluate(ANSWER_KEY), holdout: evaluate(HOLDOUT_KEY), hindi: evaluate(HINDI_KEY), hindiHoldout: evaluate(HINDI_HOLDOUT_KEY) }), [])
-  const summary = `${holdout.inventedQuotes + tuning.inventedQuotes + hindi.inventedQuotes + hindiHoldout.inventedQuotes} invented quotes · ${pct(holdout.gapsCaught, holdout.gapsKnown)} of gaps caught on held-out requests`
+  const summary = `${holdout.inventedQuotes + tuning.inventedQuotes + hindi.inventedQuotes + hindiHoldout.inventedQuotes} invented quotes · held-out exact labels: English ${pct(holdout.labelsCorrect, holdout.labelsChecked)}, Hindi/Hinglish ${pct(hindiHoldout.labelsCorrect, hindiHoldout.labelsChecked)}`
   return (
     <details className="rounded-[16px] border border-line p-5" open>
       <summary className="cursor-pointer text-lg font-semibold">How accurate is the analysis? <span className="block text-sm font-normal text-muted">{summary}</span></summary>
@@ -45,8 +45,8 @@ export default function AccuracyPanel() {
           <Column title="Tuning requests" rep={tuning} note="Used to fix the rules, so this score is flattering." />
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <Column title="Hindi and Hinglish held-out" rep={hindiHoldout} note="Hindi in Devanagari or in Latin letters, written after the Hindi rules were frozen." />
-          <Column title="Hindi and Hinglish tuning" rep={hindi} note="Used to write the Hindi and Hinglish rules, so this score is flattering." />
+          <Column title="Hindi and Hinglish held-out" rep={hindiHoldout} note="Hindi in Devanagari or in Latin letters, written after the Hindi rules were frozen and never used to tune them. Written by AI, not yet checked by a native speaker." />
+          <Column title="Hindi and Hinglish tuning" rep={hindi} note="Used to write and fix the Hindi and Hinglish rules (including an earlier held-out set whose misses were fixed), so this score is flattering." />
         </div>
         {holdout.mismatches.length > 0 && <div>
           <h3 className="font-bold">Known misses on held-out requests</h3>

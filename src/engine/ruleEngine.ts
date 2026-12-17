@@ -1,5 +1,5 @@
 import { RULES, type Rule } from '../data/decisionsAndRules'
-import { HINDI_RULES, HEDGE_AFTER_HI, HEDGE_BEFORE_HI, isDevanagari } from '../data/hindiRules'
+import { HINDI_RULES, FLEX_AFTER_HI, HEDGE_AFTER_HI, HEDGE_BEFORE_HI, isDevanagari } from '../data/hindiRules'
 export type Label = 'confirmed' | 'unclear' | 'missing'
 // `quote` is the main cited phrase. `also` holds further vague phrases for the same item (e.g. "simple" and "clean").
 // `lang` is set when a Hindi (Devanagari) or Hinglish (Hindi in Latin letters) rule made the finding.
@@ -19,7 +19,8 @@ function isHedged(text: string, index: number, matched: string): boolean {
   const cut = Math.max(...SENTENCE_END.map(s => before.lastIndexOf(s)))
   if (cut >= 0) before = before.slice(cut + 1)
   const after = text.slice(index + matched.length, index + matched.length + 20)
-  return HEDGE_BEFORE.test(before) || HEDGE_AFTER.test(after) || HEDGE_BEFORE_HI.test(before) || HEDGE_AFTER_HI.test(after)
+  const longAfter = text.slice(index + matched.length, index + matched.length + 40)
+  return HEDGE_BEFORE.test(before) || HEDGE_AFTER.test(after) || HEDGE_BEFORE_HI.test(before) || HEDGE_AFTER_HI.test(after) || FLEX_AFTER_HI.test(longAfter)
 }
 
 function vaguePhrases(rule: Rule, text: string): string[] {

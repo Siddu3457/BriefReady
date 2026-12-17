@@ -46,6 +46,9 @@ describe('Hindi and Hinglish rules', () => {
     expect(get('Website chahiye, shayad 6 page', 'pages').label).toBe('unclear')
     expect(get('ब्लॉग नहीं चाहिए', 'features').label).toBe('unclear')
   })
+  it('reads a flexible amount as unclear, even past a comma', () => expect(get('Budget 2000 tak hai, shayad thoda upar ja sakte hain.', 'budget').label).toBe('unclear'))
+  it('a plain doubt word after a comma does not hit an earlier decision', () => expect(get('Website chahiye, shayad 6 page', 'deliverable').label).toBe('confirmed'))
+  it('reads maintenance with the time after it', () => expect(get('Maintenance har mahine chahiye.', 'maintenance')).toMatchObject({ label: 'confirmed', lang: 'hinglish' }))
   it('cites a lakh budget whole', () => expect(get('budget 1.5 lakh rupaye', 'budget').quote).toBe('budget 1.5 lakh'))
   it('resolves open items from a Hinglish reply, quoting the reply', () => {
     const reply = 'Paanch page chahiye, 10 din mein. Photos hum denge.'

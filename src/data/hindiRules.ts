@@ -29,7 +29,7 @@ const WE_HL = '(?:hum|ham|main|mai|mein)'
 type Pair = [confirm: string | undefined, vague: string | undefined]
 const PATTERNS: Record<string, { latin: Pair; devanagari: Pair }> = {
   deliverable: {
-    latin: [undefined, undefined],
+    latin: ['(?:t-?shirt|visiting card|card|menu|invitation|packaging|banner|poster|logo)(?: ka| ki| ke)? design', undefined],
     devanagari: ['वेबसाइट|साइट|वेब ऐप|ऐप|एप|एप्लिकेशन|लैंडिंग पेज|ऑनलाइन स्टोर|ऑनलाइन दुकान|पोर्टफोलियो|लोगो|पोस्टर|ब्रोशर|फ़्लायर|बैनर|वीडियो|डैशबोर्ड|ब्लॉग', undefined],
   },
   style: {
@@ -57,8 +57,8 @@ const PATTERNS: Record<string, { latin: Pair; devanagari: Pair }> = {
     devanagari: ['(?:काम |प्रोजेक्ट )?(?:तब|तभी) (?:पूरा|पूर्ण|कम्प्लीट|ख़त्म)[^।.\\n]*?जब[^।.\\n]+', 'एकदम परफ़ेक्ट|बिल्कुल परफ़ेक्ट|परफ़ेक्ट'],
   },
   content: {
-    latin: [`${WE_HL} (?:aapko |apko |aap ko )?(?:saare |sare |sab |sabhi |saari |sari )?(?:text|content|photos?|images?|videos?|tasveer\\w*)(?: aur (?:text|content|photos?|images?|videos?|tasveer\\w*))? (?:de denge|denge|bhej denge|bhejenge|dunga|doonga|dungi|bhejunga|bhejungi|likhenge|provide karenge|share karenge)|(?:text|content|photos?|images?|videos?|tasveer\\w*)(?: aur \\w+)? (?:hum|ham|main) (?:de denge|denge|bhej denge|bhejenge|dunga|likhenge)`, 'tasveer\\w*|photo'],
-    devanagari: ['(?:हम|मैं)(?: [^\\s।.]+){0,3} (?:टेक्स्ट|कंटेंट|सामग्री|फ़ोटो|तस्वीरें|तस्वीर|इमेज|वीडियो)(?: और (?:टेक्स्ट|कंटेंट|सामग्री|फ़ोटो|तस्वीरें|इमेज|वीडियो))? (?:देंगे|दे देंगे|भेजेंगे|भेज देंगे|दूंगा|दूंगी|लिखेंगे|भेजूंगा)', 'कंटेंट|फ़ोटो|तस्वीर|तस्वीरें|टेक्स्ट|सामग्री'],
+    latin: [`${WE_HL} (?:aapko |apko |aap ko )?(?:saare |sare |sab |sabhi |saari |sari )?(?:text|content|photos?|images?|videos?|tasveer\\w*)(?: aur (?:text|content|photos?|images?|videos?|tasveer\\w*))? (?:de denge|denge|bhej denge|bhejenge|dunga|doonga|dungi|bhejunga|bhejungi|likhenge|provide karenge|share karenge)|(?:text|content|photos?|images?|videos?|tasveer\\w*)(?: aur \\w+)? (?:hum|ham|main|hamari team|humari team|meri team)(?: \\w+){0,3} (?:de denge|denge|de dunga|bhej denge|bhejenge|bhej dunga|bhej dungi|dunga|likhenge|likhegi|likhega)`, 'tasveer\\w*|photo'],
+    devanagari: ['(?:हम|मैं)(?: [^\\s।.]+){0,3} (?:टेक्स्ट|कंटेंट|सामग्री|फ़ोटो|तस्वीरें|तस्वीर|इमेज|वीडियो)(?: और (?:टेक्स्ट|कंटेंट|सामग्री|फ़ोटो|तस्वीरें|इमेज|वीडियो))? (?:देंगे|दे देंगे|भेजेंगे|भेज देंगे|दूंगा|दूंगी|लिखेंगे|भेजूंगा)|(?:टेक्स्ट|कंटेंट|सामग्री|फ़ोटो|तस्वीरें|इमेज|वीडियो)(?: और \\S+)? (?:हम|मैं|हमारी टीम|मेरी टीम)(?: [^\\s।.]+){0,3} (?:देंगे|दे देंगे|भेजेंगे|भेज देंगे|दूंगा|दूंगी|लिखेंगे|लिखेगी|लिखेगा|भेजूंगा)', 'कंटेंट|फ़ोटो|तस्वीर|तस्वीरें|टेक्स्ट|सामग्री'],
   },
   revisions: {
     latin: [`${NUM_HL} (?:baar |bar )?(?:revisions?|changes?|badlav|badlaav|sudhar)`, 'badlav|badlaav|sudhar'],
@@ -73,16 +73,16 @@ const PATTERNS: Record<string, { latin: Pair; devanagari: Pair }> = {
     devanagari: ['(?:हमारे|मेरे) पास (?:पहले से )?(?:एक |अपना )?(?:लोगो|ब्रांड गाइड\\S*|फ़ॉन्ट|रंग|कलर)(?: और \\S+)?(?: (?:है|हैं))?|(?:हमारा|मेरा|हमारे|मेरे) (?:लोगो|ब्रांड गाइड\\S*|फ़ॉन्ट|रंग|कलर) (?:तैयार|पहले से) (?:है|हैं)', 'लोगो फ़ाइल|ब्रांड'],
   },
   hosting: {
-    latin: ['(?:hamare|humare|mere) paas (?:pehle se |already )?(?:domain|hosting)(?: aur (?:domain|hosting))?(?: (?:hai|hain))?|(?:domain|hosting)(?: aur (?:domain|hosting))? (?:bhi )?(?:hamare|humare|mere) paas (?:pehle se |already )?(?:hai|hain)|\\w+ (?:par|pe) host (?:karenge|karna hai|hoga|hogi)', undefined],
-    devanagari: ['(?:हमारे|मेरे) पास (?:पहले से )?(?:डोमेन|होस्टिंग)(?: और (?:डोमेन|होस्टिंग))?(?: (?:है|हैं))?|[^\\s।.]+ (?:पर|पे) होस्ट (?:करेंगे|करना है|होगी|होगा)', 'डोमेन|होस्टिंग'],
+    latin: ['(?:hamare|humare|mere) paas (?:pehle se |already )?(?:domain|hosting)(?: aur (?:domain|hosting))?(?: (?:hai|hain))?|(?:domain|hosting)(?: aur (?:domain|hosting))? (?:bhi )?(?:hamare|humare|mere) paas (?:pehle se |already )?(?:hai|hain)|\\w+ (?:par|pe) host (?:karenge|karna hai|hoga|hogi)|(?:domain|hosting) (?:maine |humne |hamne |pehle se )?(?:le liya|le li|le rakha|le rakhi|kharid liya|kharid li|book kar liya|book kar li)(?: hai)?', undefined],
+    devanagari: ['(?:हमारे|मेरे) पास (?:पहले से )?(?:डोमेन|होस्टिंग)(?: और (?:डोमेन|होस्टिंग))?(?: (?:है|हैं))?|[^\\s।.]+ (?:पर|पे) होस्ट (?:करेंगे|करना है|होगी|होगा)|(?:डोमेन|होस्टिंग) (?:मैंने |हमने |पहले से )?(?:ले लिया|ले ली|ले रखा|ले रखी|ख़रीद लिया|ख़रीद ली)(?: है)?', 'डोमेन|होस्टिंग'],
   },
   mobile: {
     latin: ['(?:mobile|phone|phones) (?:pe|par|mein|me) (?:bhi )?(?:(?:accha|achha|acha|achhi|acchi|sahi|theek|thik|badhiya) )?(?:chalna|chale|chalni|chalega|chalegi|dikhna|dikhe|dikhega|kaam karna|kaam kare)(?: chahiye)?', undefined],
     devanagari: ['(?:मोबाइल|फ़ोन) (?:पर|पे|में) (?:भी )?(?:(?:अच्छा|अच्छी|अच्छे|सही|ठीक|बढ़िया) )?(?:चलना|चले|चलनी|चलेगा|चलेगी|दिखना|दिखे|दिखेगा|काम करना|काम करे)(?: चाहिए)?|मोबाइल[- ]फ़्रेंडली|रिस्पॉन्सिव', 'मोबाइल(?! ऐप)'],
   },
   maintenance: {
-    latin: [`${NUM_HL} (?:mahine|mahina|saal) (?:ka |ki |tak )?(?:support|maintenance|dekhbhal|dekh-rekh)|har mahine (?:ka |ki )?(?:maintenance|support|dekhbhal)`, 'dekhbhal|dekh-rekh|dekh rekh'],
-    devanagari: [`${NUM_HI} (?:महीने|महीनों|साल) (?:का |की |तक )?(?:सपोर्ट|मेंटेनेंस|रखरखाव|देखभाल|देख-रेख)|(?:हर महीने|मासिक) (?:का |की )?(?:सपोर्ट|मेंटेनेंस|रखरखाव|देखभाल)`, 'सपोर्ट|मेंटेनेंस|रखरखाव|देखभाल'],
+    latin: [`${NUM_HL} (?:mahine|mahina|saal) (?:ka |ki |tak )?(?:support|maintenance|dekhbhal|dekh-rekh)|har mahine (?:ka |ki )?(?:maintenance|support|dekhbhal)|(?:maintenance|support|dekhbhal) (?:bhi )?har mahine`, 'dekhbhal|dekh-rekh|dekh rekh'],
+    devanagari: [`${NUM_HI} (?:महीने|महीनों|साल) (?:का |की |तक )?(?:सपोर्ट|मेंटेनेंस|रखरखाव|देखभाल|देख-रेख)|(?:हर महीने|मासिक) (?:का |की )?(?:सपोर्ट|मेंटेनेंस|रखरखाव|देखभाल)|(?:सपोर्ट|मेंटेनेंस|रखरखाव|देखभाल) (?:भी )?हर महीने`, 'सपोर्ट|मेंटेनेंस|रखरखाव|देखभाल'],
   },
   accessibility: {
     latin: ['screen ?reader (?:pe|par|ke saath|se) (?:bhi )?(?:chalni|chalna|chale|kaam kare|kaam karna)(?: chahiye)?', undefined],
@@ -102,4 +102,7 @@ export const HINDI_RULES: Record<string, Rule> = Object.fromEntries(Object.entri
 // so the after-list matters more than in English.
 export const HEDGE_BEFORE_HI = new RegExp(`\\b(?:shayad|lagbhag|kareeb|qareeb|takriban|karib)\\b|${dev('शायद|लगभग|करीब|करीबन|तकरीबन')}`, 'iu')
 export const HEDGE_AFTER_HI = new RegExp(`^[^.!?।,\\n]{0,15}?(?:\\b(?:shayad|nahi|nahin|pakka nahi|pata nahi|ke aas ?paas|ya (?:usse |us se )?(?:zyada|kam))\\b|${dev('शायद|नहीं|पक्का नहीं|पता नहीं|के आसपास')})`, 'iu')
+// "Budget 2000 tak hai, shayad thoda upar ja sakte hain": a flexible amount, even when the doubt is in the next clause.
+// Only these flexibility phrases may cross a comma; plain doubt words there may belong to another decision.
+export const FLEX_AFTER_HI = new RegExp(`^[^.!?।\\n]{0,30}?(?:\\b(?:thoda (?:upar|zyada|kam)|upar[- ]neeche|(?:kam|zyada)[- ]zyada|flexible)\\b|${dev('थोड़ा (?:ऊपर|ज़्यादा|कम)|ऊपर-नीचे|कम-ज़्यादा')})`, 'iu')
 export const isDevanagari = (s: string) => /[\u0900-\u097F]/.test(s)

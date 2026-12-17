@@ -2,7 +2,7 @@ import type { KeyedRequest } from './answerKey'
 
 // Hindi (Devanagari) and Hinglish (Hindi in Latin letters) answer key, same rules as ANSWER_KEY:
 // decisions not listed in `expect` are 'missing'; a negated or hedged mention is 'unclear'.
-// Labels were written by reading each message, before the Hindi/Hinglish rules existed. These messages were
+// Labels were written by reading each message, before the rules that handle it existed. These messages were
 // then used to write and tune those rules, so this score is flattering. HINDI_HOLDOUT_KEY is the fairer test.
 // Written by the project's AI assistant: one author's judgement, not native-speaker reviewed yet.
 export const HINDI_KEY: KeyedRequest[] = [
@@ -27,11 +27,8 @@ export const HINDI_KEY: KeyedRequest[] = [
   { id: 'hl-chatty', text: 'Hello ji, kaise ho? Kal call pe baat karte hain.', expect: {} },
   { id: 'hl-lakh', text: 'Hume ek e-commerce app chahiye, budget 1.5 lakh rupaye, 3 mahine mein delivery.', expect: { deliverable: 'confirmed', budget: 'confirmed', deadline: 'confirmed' } },
   { id: 'hl-wcag', text: 'School ki website WCAG AA follow karni chahiye aur screen reader pe chalni chahiye.', expect: { deliverable: 'confirmed', accessibility: 'confirmed' } },
-]
-
-// Held-out Hindi/Hinglish set: written and labelled AFTER the Hindi/Hinglish rules were frozen, and never used
-// to tune them. Its misses are reported as they are. Same author and caveats as HINDI_KEY.
-export const HINDI_HOLDOUT_KEY: KeyedRequest[] = [
+  // First held-out set (written after the first rule freeze). Its 6 misses were fixed with general patterns,
+  // so it became tuning data and a new held-out set was written below.
   { id: 'hh-clinic', text: 'नमस्ते, मेरे क्लिनिक के लिए वेबसाइट बनवानी है। उसमें अपॉइंटमेंट बुकिंग होनी चाहिए। बजट 25 हज़ार रुपये है और 10 दिन में चाहिए।', expect: { deliverable: 'confirmed', features: 'confirmed', budget: 'confirmed', deadline: 'confirmed' } },
   { id: 'hh-coaching', text: 'Hamare coaching centre ke liye ek app chahiye jisme students login kar sakein. Kitna kharcha aayega? Agle mahine tak ho jaye toh accha.', expect: { deliverable: 'confirmed', features: 'confirmed', budget: 'unclear', deadline: 'unclear' } },
   { id: 'hh-restaurant', text: 'Restaurant ka menu aur photos main WhatsApp pe bhej dunga. Website bas simple honi chahiye, teen page kaafi hain.', expect: { deliverable: 'confirmed', content: 'confirmed', style: 'unclear', pages: 'confirmed' } },
@@ -42,4 +39,19 @@ export const HINDI_HOLDOUT_KEY: KeyedRequest[] = [
   { id: 'hh-greeting', text: 'Kal milte hain, details baad mein bhejunga.', expect: {} },
   { id: 'hh-poster', text: 'पोस्टर में तीन बार बदलाव कर सकते हैं। रंग हमारे ब्रांड के हिसाब से हों।', expect: { deliverable: 'confirmed', revisions: 'confirmed', brand: 'unclear' } },
   { id: 'hh-portfolio', text: 'Mera portfolio website 20 December tak live hona chahiye. Domain maine le liya hai.', expect: { deliverable: 'confirmed', deadline: 'confirmed', hosting: 'confirmed' } },
+]
+
+// Held-out Hindi/Hinglish set: written and labelled AFTER the second rule freeze, and never used to tune the
+// rules. Its misses are reported as they are. Same author and caveats as HINDI_KEY.
+export const HINDI_HOLDOUT_KEY: KeyedRequest[] = [
+  { id: 'hn-tuition', text: 'Mujhe apni tuition classes ke liye ek website chahiye. Teen-chaar page chalenge. Budget abhi socha nahi hai.', expect: { deliverable: 'confirmed', pages: 'unclear', budget: 'unclear' } },
+  { id: 'hn-jewellery', text: 'हमारी ज्वेलरी शॉप के लिए ऑनलाइन स्टोर बनाना है जिसमें पेमेंट गेटवे हो। 50 हज़ार तक का बजट है। दिवाली से पहले लाइव होना चाहिए।', expect: { deliverable: 'confirmed', features: 'confirmed', budget: 'confirmed', deadline: 'unclear' } },
+  { id: 'hn-yoga', text: 'Yoga studio ke liye landing page, bilkul minimal look. Logo hamara ready hai. Kal tak mil jaye toh best.', expect: { deliverable: 'confirmed', style: 'unclear', brand: 'confirmed', deadline: 'unclear' } },
+  { id: 'hn-app-changes', text: 'App mein login aur chat dono chahiye. Unlimited changes nahi milenge, sirf 2 baar revision.', expect: { deliverable: 'confirmed', features: 'confirmed', revisions: 'confirmed' } },
+  { id: 'hn-dev-photos', text: 'मैं अपने रेस्टोरेंट की फ़ोटो और मेन्यू भेज दूंगा। वेबसाइट फ़ोन पर ठीक से दिखनी चाहिए।', expect: { deliverable: 'confirmed', content: 'confirmed', mobile: 'confirmed' } },
+  { id: 'hn-approve', text: 'Design final karne se pehle meri partner bhi dekhegi. Hum dono milke approve karenge.', expect: { approvals: 'confirmed' } },
+  { id: 'hn-chat', text: 'ठीक है, मैं कल फ़ोन करता हूँ।', expect: {} },
+  { id: 'hn-brochure', text: 'Ek brochure chahiye, kharcha 8 hazaar se zyada nahi hona chahiye, aur ek hafte mein de dena.', expect: { deliverable: 'confirmed', budget: 'confirmed', deadline: 'confirmed' } },
+  { id: 'hn-portal', text: 'सरकारी पोर्टल है, इसलिए स्क्रीन रीडर सपोर्ट ज़रूरी है। रखरखाव एक साल तक चाहिए।', expect: { deliverable: 'confirmed', accessibility: 'confirmed', maintenance: 'confirmed' } },
+  { id: 'hn-premium', text: 'Kuch badhiya aur premium type ka chahiye, paise ki tension mat lo.', expect: { style: 'unclear', budget: 'unclear' } },
 ]
