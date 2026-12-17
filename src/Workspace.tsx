@@ -20,6 +20,7 @@ import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
 import { registerWorkspace, takeStash, type Snapshot } from './lib/snapshot'
 import { saveBrief } from './lib/briefs'
+import { addClient, emptyClient, listClients, type Client } from './lib/clients'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
@@ -108,6 +109,10 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [saving, setSaving] = useState<'closed' | 'open' | 'busy'>('closed')
   const [saveTitle, setSaveTitle] = useState('')
   const [saveOriginal, setSaveOriginal] = useState(false)
+  // Client picker on the save form. null: clients are not available, so the picker is hidden.
+  const [saveClients, setSaveClients] = useState<Client[] | null>(null)
+  const [saveClient, setSaveClient] = useState('')
+  const [newClientName, setNewClientName] = useState('')
   const [tipClosed, setTipClosed] = useState(false)
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
@@ -324,16 +329,26 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setNote(`Showing “${quote}” in the original message.`)
   }
   async function save() {
+    if (saveClient === 'new' && !newClientName.trim()) { setNote('Enter the new client’s name, or pick “No client”.'); document.getElementById('save-new-client')?.focus(); return }
     setSaving('busy')
     try {
-      await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null)
-      setSaving('closed'); notify('Saved to My briefs')
+      let clientId: string | null = saveClient && saveClient !== 'new' ? saveClient : null
+      let clientName = saveClients?.find(c => c.id === clientId)?.name
+      if (saveClient === 'new') {
+        const c = await addClient({ ...emptyClient(), name: newClientName.slice(0, 120) })
+        clientId = c.id; clientName = c.name
+        setSaveClients(l => [...(l ?? []), c]); setSaveClient(c.id); setNewClientName('')
+      }
+      await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null, clientId)
+      setSaving('closed'); notify(clientName ? `Saved to My briefs, under ${clientName}` : 'Saved to My briefs')
     } catch (e) { setSaving('open'); setNote(`Not saved. ${authMessage(e)}`) }
   }
   function openSave() {
     const deliverable = found.find(f => f.key === 'deliverable' && f.label !== 'missing')?.quote
     setSaveTitle(deliverable ? `${deliverable.charAt(0).toUpperCase()}${deliverable.slice(1)} brief` : text.trim().slice(0, 48) || 'Untitled brief')
     setSaveOriginal(false); setSaving('open')
+    setNewClientName('')
+    listClients().then(l => { setSaveClients(l); setSaveClient(c => l.some(x => x.id === c) ? c : '') }).catch(() => { setSaveClients(null); setSaveClient('') })
   }
 
   const statusLine = <p id="status" role="status" className="min-h-6 text-[15px] font-medium text-heading">{note}</p>
@@ -561,6 +576,20 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <label htmlFor="save-title" className="font-medium">Title</label>
           <input id="save-title" className="field mt-1" maxLength={120} value={saveTitle} onChange={e => setSaveTitle(e.target.value)} />
         </div>
+        {saveClients && <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="save-client" className="font-medium">Client<span className="font-normal text-muted"> · Optional</span></label>
+            <select id="save-client" className="field mt-1" value={saveClient} onChange={e => setSaveClient(e.target.value)}>
+              <option value="">No client</option>
+              {saveClients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <option value="new">New client…</option>
+            </select>
+          </div>
+          {saveClient === 'new' && <div>
+            <label htmlFor="save-new-client" className="font-medium">New client’s name</label>
+            <input id="save-new-client" className="field mt-1" maxLength={120} autoComplete="off" value={newClientName} onChange={e => setNewClientName(e.target.value)} />
+          </div>}
+        </div>}
         <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={saveOriginal} disabled={!text} onChange={e => setSaveOriginal(e.target.checked)} />Also save the original request text</label>
         <div className="flex gap-2">
           <button type="submit" className="btn btn-primary" disabled={saving === 'busy'}>{saving === 'busy' ? 'Saving…' : 'Save'}</button>
