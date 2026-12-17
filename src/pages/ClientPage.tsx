@@ -121,7 +121,7 @@ export default function ClientPage({ id }: { id: string }) {
               <ArrowButton variant="primary" onClick={() => navigate('/app')}>Check a request</ArrowButton>
             </div>
           : <ul className="divide-y divide-line">{briefs.map(b => <li key={b.id} className="flex flex-wrap items-center gap-2 p-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_14rem]">
                 <p className="truncate font-semibold">{b.title}</p>
                 <p className="text-[14px] text-muted">{when(b.created_at)}{b.has_original ? ' · includes the original request' : ''}</p>
               </div>

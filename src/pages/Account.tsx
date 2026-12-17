@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
 import { IconPencil, IconTrash } from '../components/Icons'
 import { useAuth, deleteAccount } from '../lib/auth'
+import Select from '../components/Select'
 import StatusPicker from '../components/StatusPicker'
 import { BRIEF_STATUSES, deleteBrief, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { listClients, type Client } from '../lib/clients'
@@ -120,22 +121,22 @@ export default function Account() {
                       <button className="btn btn-ghost" onClick={() => setConfirmDelete(null)}>Cancel</button>
                     </div>
                   : <div className="flex flex-wrap items-center gap-2">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-[1_1_14rem]">
                         <p className="truncate font-semibold">{r.title}</p>
                         <p className="text-[14px] text-muted">{when(r.created_at)}{r.has_original ? ' · includes the original request' : ''}</p>
                       </div>
-                      {r.status && <StatusPicker value={r.status} title={r.title} busy={busy === r.id} onChange={s => changeStatus(r, s)} />}
-                      {clients && <>
-                        <label htmlFor={`c-${r.id}`} className="sr-only">Client for {r.title}</label>
-                        <select id={`c-${r.id}`} className="btn btn-sm max-w-[12rem]" value={r.client_id ?? ''} disabled={busy === r.id}
-                          onChange={e => move(r, e.target.value || null)}>
-                          <option value="">No client</option>
-                          {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
-                      </>}
-                      <ArrowButton onClick={() => open(r.id)} disabled={busy === r.id} aria-label={`Open ${r.title}`}>{busy === r.id ? 'Opening…' : 'Open'}</ArrowButton>
-                      <button className="btn !px-3" aria-label={`Rename ${r.title}`} onClick={() => setRenaming({ id: r.id, title: r.title })}><IconPencil className="size-4" /></button>
-                      <button className="btn !px-3" aria-label={`Delete ${r.title}`} onClick={() => setConfirmDelete(r.id)}><IconTrash className="size-4" /></button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {r.status && <StatusPicker value={r.status} title={r.title} busy={busy === r.id} onChange={s => changeStatus(r, s)} />}
+                        {clients && <>
+                          <label htmlFor={`c-${r.id}`} className="sr-only">Client for {r.title}</label>
+                          <Select id={`c-${r.id}`} variant="pill" size="sm" className="max-w-[13rem]" value={r.client_id ?? ''} disabled={busy === r.id}
+                            options={[{ value: '', label: 'No client' }, ...clients.map(c => ({ value: c.id, label: c.name }))]}
+                            onChange={v => move(r, v || null)} />
+                        </>}
+                        <ArrowButton onClick={() => open(r.id)} disabled={busy === r.id} aria-label={`Open ${r.title}`}>{busy === r.id ? 'Opening…' : 'Open'}</ArrowButton>
+                        <button className="btn !px-3" aria-label={`Rename ${r.title}`} onClick={() => setRenaming({ id: r.id, title: r.title })}><IconPencil className="size-4" /></button>
+                        <button className="btn !px-3" aria-label={`Delete ${r.title}`} onClick={() => setConfirmDelete(r.id)}><IconTrash className="size-4" /></button>
+                      </div>
                     </div>}
             </li>)}</ul>}
     </section>

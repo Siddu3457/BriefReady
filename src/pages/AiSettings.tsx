@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowButton } from '../components/Arrow'
+import Select from '../components/Select'
 import { IconStar, IconTick, IconUsers, ProviderIcon } from '../components/Icons'
 import { aiModels, aiStatus, bestModel, bestTeam, MAX_TEAM, modelName, PROVIDER_NAME, providerOf, scoreModel, useAiSettings, type AiMode, type AiStatus, type ModelInfo } from '../lib/ai'
 import { navigate } from '../lib/router'
@@ -15,13 +16,11 @@ function ModelSelect({ id, label, value, models, best, onChange }: { id: string;
   return (
     <div>
       <label htmlFor={id} className="font-medium text-heading">{label}</label>
-      <select id={id} className="field mt-2" value={value ?? ''} onChange={e => onChange(e.target.value || null)}>
-        <option value="">Best available{best ? ` (${modelName(best)})` : ''}</option>
-        {(['gemini', 'groq', 'openrouter'] as const).map(p => {
-          const list = models.filter(m => m.provider === p)
-          return list.length ? <optgroup key={p} label={PROVIDER_NAME[p]}>{list.map(m => <option key={m.id} value={m.id}>{m.id === best ? '★ ' : ''}{m.label}{m.id === best ? ' (best)' : ''}</option>)}</optgroup> : null
-        })}
-      </select>
+      <Select id={id} className="mt-2" value={value ?? ''} onChange={v => onChange(v || null)} options={[
+        { value: '', label: `Best available${best ? ` (${modelName(best)})` : ''}` },
+        ...(['gemini', 'groq', 'openrouter'] as const).flatMap(p => models.filter(m => m.provider === p)
+          .map(m => ({ value: m.id, group: PROVIDER_NAME[p], label: `${m.id === best ? '★ ' : ''}${m.label}${m.id === best ? ' (best)' : ''}` }))),
+      ]} />
     </div>
   )
 }
