@@ -204,3 +204,16 @@ dialog::backdrop { background: rgb(12 23 38 / .5); }
 .select-menu.origin-bottom { animation-name: menu-in-up; }
 @keyframes menu-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
 .select-trigger[data-open]:focus-visible { outline-color: transparent; }
+
+/* Paste page picture: message -> Confirmed / Unclear / Missing -> brief, lit up in turn */
+.flow-art .flow-step { animation: flow-step 6s ease-out infinite both; animation-delay: var(--d, 0s); }
+.flow-art .flow-dash { animation: flow-dash 1.2s linear infinite; }
+@keyframes flow-step {
+  0% { opacity: 0; transform: translateY(4px); }
+  8%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes flow-dash { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) {
+  .flow-art .flow-step, .flow-art .flow-dash { animation: none; opacity: 1; transform: none; }
+}
