@@ -48,6 +48,8 @@ export function StatusLabel({ label }: { label: Label }) {
 }
 
 const DECISION_KEYS = DECISIONS.map(d => d.key)
+// Shown beside a finding that a Hindi (Devanagari) or Hinglish (Hindi in Latin letters) rule made.
+const LANG_NAME = { hindi: 'Hindi', hinglish: 'Hinglish' } as const
 const confirmedCount = (list: Finding[]) => list.filter(f => f.label === 'confirmed' && DECISION_KEYS.includes(f.key)).length
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const SHORTCUT = IS_MAC ? '⌘ + Enter' : 'Ctrl + Enter'
@@ -194,7 +196,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   useEffect(() => { if (!demo) aiStatus().then(setAi) }, [demo])
   // Accepting an AI suggestion: its quote was already checked against the message, so it is the client's own words.
   function acceptAi(s: AiSuggestion) {
-    setFound(fs => fs.map(f => f.key === s.key ? { ...f, label: s.to, quote: s.quote, also: undefined, fromReply: false } : f))
+    setFound(fs => fs.map(f => f.key === s.key ? { ...f, label: s.to, quote: s.quote, also: undefined, fromReply: false, lang: undefined } : f))
     setAiKeys(k => [...k, s.key])
     setAiPrev(p => (p[s.key] ? p : { ...p, [s.key]: found.find(f => f.key === s.key)! }))
     notify(`${s.name} updated from the AI suggestion`)
@@ -310,7 +312,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function promote() {
     const quote = window.getSelection()?.toString().trim() ?? ''
     if (!quote || !text.includes(quote)) return setNote('First select some words in the client’s message below, then press Confirm selection.')
-    setFound(found.map(f => f.key === pick ? { ...f, label: 'confirmed', quote, fromReply: false } : f))
+    setFound(found.map(f => f.key === pick ? { ...f, label: 'confirmed', quote, fromReply: false, lang: undefined } : f))
     setNote('')
     notify('Marked as confirmed')
   }
@@ -501,6 +503,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <b className="font-semibold text-heading">{f.name}</b>
                     {aiKeys.includes(f.key) && <span className="quiet-label">Accepted from AI<button type="button" onClick={() => undoAi(f.key)} className="link inline-flex min-h-6 items-center text-[13px] font-medium normal-case tracking-normal">Undo</button></span>}
+                    {f.lang && f.label !== 'missing' && <span className="quiet-label" title={`Found by a ${LANG_NAME[f.lang]} rule. The quote is the client’s own words.`}>{LANG_NAME[f.lang]} rule</span>}
                     <span className="sr-only">{STATUS[f.label].word}</span>
                   </div>
                   {f.label === 'missing'

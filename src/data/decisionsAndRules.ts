@@ -5,8 +5,8 @@ const r = (key: string, name: string, confirm: RegExp | undefined, vague: RegExp
 const M = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 const DAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?'
 const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)'
-// Amounts end on a digit, so "₹30,000, ASAP" cites "₹30,000" and not the comma after it.
-const MONEY = '\\bbudget\\s*(?:is|of|:)?\\s*\\d(?:[\\d,]*\\d)?k?\\b|(?:₹|\\$|€|£|\\bRs\\.? ?|\\bINR ?|\\bUSD ?)\\s?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?)?\\b|\\b\\d(?:[\\d,]*\\d)?\\s?(?:rupees|inr|usd|dollars|euros|eur|pounds)\\b'
+// Amounts end on a digit (or k / lakh), so "budget 1.5 lakh" is cited whole and "₹30,000, ASAP" cites "₹30,000" and not the comma after it.
+const MONEY = '\\bbudget\\s*(?:is|of|:)?\\s*\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?)?\\b|(?:₹|\\$|€|£|\\bRs\\.? ?|\\bINR ?|\\bUSD ?)\\s?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?)?\\b|\\b\\d(?:[\\d,]*\\d)?\\s?(?:rupees|inr|usd|dollars|euros|eur|pounds)\\b'
 
 // The 13 decisions are listed in question-ranking order
 export const DECISIONS: Rule[] = [
