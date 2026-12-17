@@ -343,7 +343,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   useEffect(() => { publishNav({ step, reached, has: hasResult, go: stableGo }) }, [step, reached, hasResult, stableGo])
   function hideGuide() { if (guide) { setGuide(false); try { localStorage.setItem(GUIDE_KEY, '1') } catch { /* ignore */ } } }
   function onType(v: string) { setInput(v); if (v.trim()) hideGuide(); if (!v.trim()) setJustPasted(false); if (note) setNote('') }
-  // After a real paste, offer "Check now" and move focus to the main button so Enter submits.
+  // After a real paste, move focus to the main button so Enter submits.
   function afterPaste(t: string) {
     hideGuide()
     if (t.trim().length >= 20) { setJustPasted(true); setTimeout(() => checkBtn.current?.focus(), 0) }
@@ -478,16 +478,22 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               <button type="button" onClick={pasteClipboard} className="btn btn-sm"><IconPaste className="size-4" />Paste from clipboard</button>}
             <button type="button" onClick={() => fileInput.current?.click()} className="btn btn-sm" title="WhatsApp “Export chat” file (.txt or .zip) or a saved email">Upload chat or email</button>
             <input ref={fileInput} type="file" accept={CHAT_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={e => uploadChat(e.target.files?.[0])} />
-            {justPasted && input.trim() && <button type="button" onClick={run} className="group inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-tint px-4 text-[14px] font-medium text-heading">Check now<Arrow /></button>}
-            <span className="hidden px-1 text-[13px] text-muted md:inline">{SHORTCUT} to check</span>
-            <span id="request-count" className="ml-auto px-2 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / {REQUEST_LIMIT.toLocaleString()}</span>
-            <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} className="min-h-11 px-6">Check this request</ArrowButton>
+            {/* One row: tools on the left, the count and Check on the right. Ctrl/Cmd + Enter still checks (named in the tooltip). */}
+            <span className="ml-auto flex items-center gap-2">
+              <span id="request-count" className="px-1 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / {REQUEST_LIMIT.toLocaleString()}</span>
+              <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} title={`Check this request (${SHORTCUT})`} className="min-h-11 px-6">Check this request</ArrowButton>
+            </span>
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Sample messages">
-          <span className="text-[14px] text-muted">Try a sample:</span>
-          {ALL_SAMPLES.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
+        {/* Samples in two tidy rows: three, then two */}
+        <div className="mt-5 flex flex-col items-center gap-2" role="group" aria-label="Sample messages">
+          <span className="text-[14px] text-muted">Try a sample</span>
+          {[ALL_SAMPLES.slice(0, 3), ALL_SAMPLES.slice(3)].map((row, r) => (
+            <div key={r} className="flex flex-wrap justify-center gap-2">
+              {row.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm max-sm:gap-1 max-sm:px-2.5 max-sm:text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
+            </div>
+          ))}
         </div>
         <div className="mt-4 text-center">{statusLine}</div>
         {guide && <aside aria-labelledby="first-run" className="mt-2 w-full rounded-[20px] border border-line bg-raised p-4 sm:p-5">
