@@ -600,7 +600,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
           <ol className={`[&>li:first-child]:border-t-0 ${g.label === 'missing' ? 'grid sm:grid-cols-2 sm:gap-x-10 sm:[&>li:nth-child(2)]:border-t-0' : ''}`}>
             {g.list.map(f => (
-              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="grid grid-cols-[40px_1fr] gap-3 border-t border-line py-4 outline-none focus-visible:bg-tint">
+              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="row-hov -mx-2 grid grid-cols-[40px_1fr] gap-3 border-t border-line px-2 py-4 outline-none focus-visible:bg-tint">
                 <span className="pt-0.5 text-[13px] font-semibold text-muted tabular-nums">{pad(refs.get(f.key) ?? 0)}</span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -614,7 +614,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                     : <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[16px]">
                         {[f.quote, ...(f.also ?? [])].map(q => (
                           <button key={q} type="button" onClick={() => showProof(f, q)} aria-label={`Show “${q}” in the original message`}
-                            className="cursor-pointer rounded-[6px] text-left text-ink underline decoration-line underline-offset-4 hover:decoration-accent">
+                            className="quote-hov -mx-1 cursor-pointer rounded-[6px] px-1 text-left text-ink underline decoration-line underline-offset-4 hover:decoration-accent">
                             <span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”
                             {fromMsg(f.key, q) && <span className="ml-1.5 text-[13px] text-muted no-underline">({msgName(fromMsg(f.key, q)!)})</span>}
                           </button>
@@ -669,7 +669,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                     const multi = FIELD_OPTIONS[f.key].multi
                     const on = isPicked(shownField(f), o, multi)
                     return <button key={o} type="button" aria-pressed={on} onClick={() => setEdits(e => ({ ...e, [f.key]: pickOption(e[f.key] ?? clientWords(f), o, multi) }))}
-                      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-accent'}`}>
+                      className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-accent'}`}>
                       {on && <IconTick className="size-3.5" />}{o}
                     </button>
                   })}
@@ -679,7 +679,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                   {aiFix[f.key].options.map(o => {
                     const on = aiPicked(f.key, o)
                     return <button key={o} type="button" aria-pressed={on} onClick={() => pickAiOption(f.key, o)}
-                      className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>
+                      className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>
                       {on && <IconTick className="size-3.5" />}{o}
                     </button>
                   })}
@@ -759,7 +759,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               {aiFix[q.key].options.map(o => {
                 const on = aiPicked(q.key, o)
                 return <button key={o} type="button" aria-pressed={on} title="Fill in this answer yourself" onClick={() => pickAiOption(q.key, o)}
-                  className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>{on && <IconTick className="size-3.5" />}{o}</button>
+                  className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>{on && <IconTick className="size-3.5" />}{o}</button>
               })}
               {aiFix[q.key].options.length > 1 && !qText(q).includes('For example:') && <button type="button" className="link text-[14px]" onClick={() => { setQEdits(e => ({ ...e, [q.key]: withOptions(qText(q), aiFix[q.key].options) })); setQOff(o => ({ ...o, [q.key]: false })) }}>Offer these to the client<span className="sr-only"> for {q.name}</span></button>}
               {aiFix[q.key].ask && qText(q) !== aiFix[q.key].ask && <button type="button" className="link text-[14px]" onClick={() => applyAiQuestion(q.key, aiFix[q.key].ask)}>Use AI wording<span className="sr-only"> for {q.name}</span></button>}

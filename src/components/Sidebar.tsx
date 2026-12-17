@@ -14,7 +14,7 @@ const STEPS = [
   { name: 'Update', Icon: IconRefresh },
 ]
 
-const itemBase = 'flex min-h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left text-[15px]'
+const itemBase = 'side-item flex min-h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left text-[15px]'
 
 // The app's left sidebar: the five steps, tools, and the account. Used as a fixed column on desktop and as a drawer on mobile.
 // On desktop it can be collapsed to an icon rail (`collapsed`); every icon then keeps its name as a tooltip and for screen readers.
@@ -34,7 +34,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
     try { await signOut(); notify('Signed out'); navigate('/') } catch { notify('Could not sign out. Check your connection and try again.') }
   }
   const c = collapsed
-  const item = c ? 'flex min-h-11 w-11 items-center justify-center rounded-[12px] text-[15px]' : itemBase
+  const item = c ? 'side-item flex min-h-11 w-11 items-center justify-center rounded-[12px] text-[15px]' : itemBase
   const label = (t: string) => <span className={c ? 'sr-only' : ''}>{t}</span>
   const link = (href: string, text: string, Icon: typeof IconGear, current: boolean) => (
     <a href={href} onClick={onNavigate} aria-current={current ? 'page' : undefined} title={c ? text : undefined}

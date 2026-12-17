@@ -252,3 +252,18 @@ test('Review shows the counts and each group of findings in its own rounded box'
     expect(parseFloat(await box.evaluate(el => getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(16)
   }
 })
+
+test('buttons react to hover (lift and glow), but a disabled button does not', async ({ page }) => {
+  await page.goto(GUEST)
+  const check = page.getByRole('button', { name: 'Check this request' })
+  const style = () => check.evaluate(el => { const s = getComputedStyle(el); return { t: s.transform, sh: s.boxShadow } })
+  await check.hover({ force: true })
+  await page.waitForTimeout(250)
+  expect((await style()).sh).toBe('none') // disabled while the box is empty
+  await page.getByRole('button', { name: 'Vague request' }).click()
+  await check.hover()
+  await page.waitForTimeout(250)
+  const on = await style()
+  expect(on.sh).not.toBe('none')
+  expect(on.t).not.toBe('none')
+})

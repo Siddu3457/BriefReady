@@ -112,7 +112,35 @@ mark.hl-unclear { text-decoration-color: var(--color-slate); text-decoration-sty
 .ref:hover { color: var(--color-heading); text-decoration: underline; }
 
 /* ---------- Motion. Everything below is switched off for people who ask for reduced motion. ---------- */
-.btn, .field, .nav-link { transition: background-color .18s ease, border-color .18s ease, color .18s ease, text-decoration-color .18s ease; }
+.btn, .field, .nav-link { transition: background-color .15s ease, border-color .15s ease, color .15s ease, text-decoration-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+
+/* ---------- Hover, press and focus: one system for every button ----------
+   .btn: lifts 1px with a soft indigo glow, its arrow slides, it presses in when clicked.
+   Any other button or link: icon pops a little and it presses in. Chips (.chip-hov) and sidebar items
+   (.side-item) get their own gentle version. Disabled controls never react. */
+.btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 20px -10px rgb(51 58 177 / .45); border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); }
+.btn-primary:not(:disabled):hover { box-shadow: 0 10px 24px -10px rgb(51 58 177 / .6), 0 0 0 3px var(--color-tint); border-color: var(--color-primary-hover); }
+.btn-ghost:not(:disabled):hover { transform: none; box-shadow: none; border-color: transparent; }
+.btn:not(:disabled):active { transform: translateY(0) scale(.98); box-shadow: none; }
+.btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.btn:hover .arrow-right, .btn:focus-visible .arrow-right { transform: translateX(4px); }
+.btn:hover .arrow-left, .btn:focus-visible .arrow-left { transform: translateX(-4px); }
+:where(button, a[href], summary):not(.btn):not(:disabled) { transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .15s ease; }
+:where(button, a[href]):not(.btn):not(:disabled):active { transform: scale(.97); }
+:where(button, a[href]):not(.btn):not(:disabled) > svg { transition: transform .15s ease, color .15s ease; }
+:where(button, a[href]):not(.btn):not(:disabled):hover > svg { transform: scale(1.1); }
+.chip-hov:not(:disabled):hover { transform: translateY(-1px); border-color: var(--color-accent); box-shadow: 0 6px 14px -8px rgb(51 58 177 / .45); }
+.side-item:not(:disabled):hover { color: var(--color-heading); box-shadow: 0 0 0 1px var(--color-line); }
+.side-item:not(:disabled):hover > svg { color: var(--color-accent); transform: none; }
+.dark .btn:not(:disabled):hover { box-shadow: 0 8px 22px -10px rgb(157 163 255 / .45); }
+.dark .btn-primary:not(:disabled):hover { box-shadow: 0 10px 26px -10px rgb(157 163 255 / .55), 0 0 0 3px var(--color-tint); }
+/* Cards on Review stay calm: a soft border shift and shadow, no movement. Rows and quotes get a light tint. */
+.box, .panel, .ai-panel { transition: border-color .2s ease, box-shadow .2s ease; }
+.box:hover, .panel:hover { border-color: color-mix(in srgb, var(--color-accent) 28%, var(--color-line)); box-shadow: 0 12px 30px -20px rgb(51 58 177 / .4); }
+.ai-panel:hover { border-color: var(--color-accent); box-shadow: 0 14px 34px -18px rgb(51 58 177 / .5); }
+.row-hov { transition: background-color .15s ease; }
+.row-hov:hover { background: color-mix(in srgb, var(--color-tint) 55%, transparent); }
+.quote-hov:hover { background: var(--color-tint); text-decoration-color: var(--color-accent); }
 .nav-link { text-decoration: underline transparent; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .nav-link:hover, .nav-link[aria-current] { text-decoration-color: var(--color-accent); }
 
@@ -178,6 +206,7 @@ dialog::backdrop { background: rgb(12 23 38 / .5); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .group:hover .arrow, .group:focus-visible .arrow { transform: none !important; }
+  .btn:hover, .btn:active, .chip-hov:hover, :where(button, a[href]):active, :where(button, a[href]):hover > svg, .btn:hover .arrow { transform: none !important; }
   html { scroll-behavior: auto; }
 }
 
