@@ -26,9 +26,9 @@ Requests like "Build a modern website quickly." leave out the pages, features, c
 
 ## How it works
 
-1. **Paste.** The home page (`#/`) is the tool. A calm greeting, “Hello, what’s the client asking for?”, sits above one floating box. Paste a message (up to 3,000 characters), use **Paste from clipboard**, or pick a sample. Then press **Check this request →**, or Ctrl/⌘ + Enter. After a paste, focus moves to that button so Enter submits.
+1. **Paste.** The home page (`#/`) is the tool. A calm greeting, “Hello, what’s the client asking for?”, sits above one floating box. Paste a message (up to 3,000 characters), use **Paste from clipboard**, or pick a sample. Then press **Check this request →**, or Ctrl/⌘ + Enter. After a paste, focus moves to that button so Enter submits. You can also paste a whole WhatsApp chat or email thread, or press **Upload chat or email** to load a WhatsApp export (.txt or .zip) or a saved email (.txt, .eml). The file is read in the browser, never uploaded. A conversation is split into messages, each is checked with the same rules, and decisions the client stated two different ways (budget, deadline, pages, revisions) are flagged as contradictions, with the latest one winning. See [docs/CONVERSATIONS.md](docs/CONVERSATIONS.md). Hindi (Devanagari) and Hinglish messages work too: see [Hindi and Hinglish](#hindi-and-hinglish).
 2. **Review.** The screen opens with one sentence, such as “9 of 15 items still need an answer.”, then three summary figures. An **Original message** card shows the client's words, with every cited phrase underlined (thin indigo = Confirmed, thin dotted = Unclear) and a small reference number that jumps to its finding. Below it, the findings are grouped as Confirmed, Unclear and Missing, each with its quoted proof. Click a “↳ quote” to outline that phrase in the message. The **Did we miss something?** panel lets you select words the tool missed and confirm them against a decision.
-3. **Brief.** Fields are grouped, Confirmed first and then Needs confirming and Not yet stated, in two columns on desktop and one on mobile. Quiet text labels replace coloured badges. An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy it as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. When signed in, **Save to my account** stores it. Anything you type yourself is marked **Added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
+3. **Brief.** Fields are grouped, Confirmed first and then Needs confirming and Not yet stated, in two columns on desktop and one on mobile. Quiet text labels replace coloured badges. An editable brief (13 decisions plus deliverable and style) and a deliverables checklist built only from Confirmed items. Open fields show "To be confirmed" until you type in them. The checklist can be edited, ticked, added to and pruned. Copy it as Markdown, download a `.md` file, or **Print / PDF** a clean one-page brief. When signed in, **Save to my account** stores it. In **My briefs** and on each client's page, one click marks a saved brief **Draft**, **Sent** or **Approved**. Anything you type yourself is marked **Added by you** on screen and in every export ("added by you, not stated by the client"), never shown as the client's words, and its question on the Ask step starts unticked (you can still ask). If a client reply later answers a field you filled in, you choose between your text and the client's words.
 4. **Ask.** Up to 8 questions, ranked by how much each answer changes scope, cost and timeline. Questions quote the client's vague wording ("You said “quickly”. What is the delivery date, and is it fixed?"). Edit or untick questions, choose Email or Chat format, then copy the message, download Markdown or print.
 5. **Update.** Paste the client's reply. Open items that it answers are filled in with quotes from the reply. A before/after card shows each change, with the old and new label and quote, and how far the completeness count moved. When every key decision is confirmed, a short celebration plays (not with reduced motion).
 
@@ -161,6 +161,7 @@ Gemini is Google's hosted model, not open source. Many Groq and OpenRouter model
 
 **What it does in the tool**
 - **Review → AI second opinion.** A suggestion is kept only if its quote appears **word for word** in the client's message, the same rule the engine follows. Dropped answers are counted. Nothing changes until you press **Accept**, and accepted items are marked “Accepted from AI”.
+- **Preview before sending.** Pressing either AI button first shows exactly what the AI will see, with emails, links, phone numbers, amounts and ID numbers swapped for placeholders such as `[email 1]`. Nothing is sent until you press **Send to AI**. See [Responsible design](#responsible-design) for details.
 - **Ask → Polish with AI.** This writes a friendlier email or chat message as a separate draft you can edit, copy or discard, and names the model that wrote it. The prompt forbids adding prices, dates or promises.
 
 **How keys are kept safe.** The browser calls `/api/ai` on our own site. On Vercel that is `api/ai.js`, on Netlify it is `netlify/functions/ai.mts`, and with `npm run dev` it is Vite middleware. Both use `netlify/lib/aiCore.ts` and read the keys on the server. The keys have no `VITE_` prefix, so they never reach the bundle, and status replies never include them. The server limits input size, accepts only free models from connected providers, never logs the text, and treats the client's message as data, not instructions.
@@ -181,7 +182,7 @@ What this means, plainly:
 
 Honest limits of this evidence: the messy set is small (15) and its labels were written by one author (the project's AI assistant), not an independent person. **The prompt was improved after the first run, using the same messages**, so the second run's numbers are optimistic. The first run, with a generic prompt, gave 74% → 95% on the messy set with 18 false alarms on the clean sets. The model fell back to the lighter Gemini Flash-Lite in these runs because the main model timed out, and 2 requests failed and were excluded. Answers vary from run to run. Groq and OpenRouter were not run live.
 
-**Known limits.** There is no per-user rate limit, so anyone with the link can spend the free quotas. Free tiers may let providers use what you send to improve their models, so check each provider's terms before using real client messages. The ranking is a heuristic, not a benchmark. Unit tests use faked provider replies (`src/lib/ai.test.ts`). The evaluation above, and a manual check of Gemini's model list, ran against the live Gemini API. Groq and OpenRouter have **not** been run live.
+**Known limits.** The per-user limit (30 AI calls an hour by default, `AI_RATE_LIMIT`) is kept in each server instance's memory, so it is a soft cap, not an exact quota. Free tiers may let providers use what you send to improve their models, so check each provider's terms before using real client messages. The ranking is a heuristic, not a benchmark. Unit tests use faked provider replies (`src/lib/ai.test.ts`). The evaluation above, and a manual check of Gemini's model list, ran against the live Gemini API. Groq and OpenRouter have **not** been run live.
 
 ## Deploy on Vercel
 
@@ -312,8 +313,8 @@ Templates, boilerplate and generated code are not hidden: anything not written b
 | Character limit and clear loading, empty, error and success states | Character limit and status messages done. There is no loading state because analysis is instant. |
 | Two panes: request beside the review | Done in a different layout: the original message sits in a card directly above the findings (not side by side), with its cited phrases underlined and numbered. |
 | Accessibility: text and icons as well as colour, keyboard, contrast | Done and audited with axe. No screen-reader test yet. |
-| Optional opt-in AI layer, masking of emails, phones, links and amounts | AI layer **built** (optional, server-side, opt-in; see [AI assist](#ai-assist-optional-free-models) and [its evaluation](docs/AI_EVALUATION.md)). **Masking of personal details is not built**: the message goes to the AI provider as typed, so the screen says so before each use. |
-| Rate limiting, server-side key | Server-side key **done** (keys never reach the browser, and AI calls need a sign-in). **Rate limiting is not built.** |
+| Optional opt-in AI layer, masking of emails, phones, links and amounts | AI layer **built** (optional, server-side, opt-in; see [AI assist](#ai-assist-optional-free-models) and [its evaluation](docs/AI_EVALUATION.md)). **Masking built**: emails, links, phone numbers, amounts and ID numbers are replaced with placeholders in the browser and again on the server, and the user sees what the AI will receive before anything is sent. |
+| Rate limiting, server-side key | Server-side key **done** (keys never reach the browser, and AI calls need a sign-in). **Per-user rate limit built** (30 AI calls an hour by default; a soft, in-memory cap). |
 | "A finding that fails the existence check is discarded and never shown as Missing" | Differs: such a finding is shown as Missing, so every decision keeps a row. It is never shown as Confirmed. |
 | Test with 5+ users; chatbot comparison | Chatbot comparison **done** (single rater, 3 requests, 2 models; see [results](docs/testing/CHATBOT_RESULTS.md)). **User tests not done yet.** See below. |
 | Deployed link and public repository | Done: [live demo](https://brief-ready-livid-iota.vercel.app) and [repository](https://github.com/Siddu3457/BriefReady) |
@@ -330,8 +331,8 @@ These need real people and cannot be generated:
 
 ## Known limitations
 
-- English only. Rules match words and patterns, so unusual phrasing, slang, typos and other languages can be missed or misread (for example "Let us catch up soon." is read as a vague deadline).
-- It does not understand the whole request. It checks 13 standard decisions plus deliverable and style, and does not catch contradictions between sentences.
+- English, Hindi and Hinglish only. Rules match words and patterns, so unusual phrasing, slang, typos and other languages can be missed or misread (for example "Let us catch up soon." is read as a vague deadline).
+- It does not understand the whole request. It checks 13 standard decisions plus deliverable and style, In a conversation it flags contradictions only for budget, deadline, pages and revisions (see [docs/CONVERSATIONS.md](docs/CONVERSATIONS.md)); within a single message it does not catch contradictions between sentences.
 - Highlights are by exact phrase. A phrase repeated in the request is highlighted everywhere.
 - Accuracy numbers come from small, team-written sets.
 - The AI second opinion can raise false alarms on clean messages and is slower than the rules (see [its evaluation](docs/AI_EVALUATION.md)). It only suggests; you accept or dismiss each item.
@@ -340,8 +341,8 @@ These need real people and cannot be generated:
 
 1. Larger and independently written answer keys; report accuracy per decision.
 2. Screen-reader and assistive-technology user testing.
-3. Masking of personal details before anything goes to an AI provider, per-user rate limits on the AI route, and a stricter AI check that also verifies a quote actually supports its label.
-4. More languages (starting with Hindi), and import from email and chat exports.
+3. A stricter AI check that also verifies a quote actually supports its label, and an exact (database-backed) AI rate limit.
+4. More languages beyond Hindi and Hinglish, and contradiction checks for more decisions in conversations.
 5. Save and compare briefs across versions of a request.
 
 ## Team and contributions
