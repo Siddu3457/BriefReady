@@ -203,3 +203,23 @@ test('the sidebar collapses to an icon rail, keeps the choice, and expands again
   await side.getByRole('button', { name: 'Expand sidebar' }).click()
   await expect(side.getByText('Workflow')).toBeVisible()
 })
+
+test('the sidebar can be hidden for the full width, by button or Ctrl+\\, and shown again', async ({ page }) => {
+  await page.goto(GUEST)
+  const side = page.getByRole('complementary', { name: 'Sidebar' })
+  const main = page.locator('#main')
+  const before = (await main.boundingBox())!.width
+  await side.getByRole('button', { name: 'Hide sidebar' }).click()
+  await expect(side).toHaveCount(0)
+  const show = page.getByRole('button', { name: 'Show sidebar' })
+  await expect(show).toBeFocused()
+  await expect.poll(async () => (await main.boundingBox())!.width).toBeGreaterThan(before + 150)
+  await page.reload()
+  await expect(show).toBeVisible()
+  await show.click()
+  await expect(side.getByText('Workflow')).toBeVisible()
+  await page.keyboard.press('Control+Backslash')
+  await expect(side).toHaveCount(0)
+  await page.keyboard.press('Control+Backslash')
+  await expect(side).toBeVisible()
+})

@@ -18,7 +18,7 @@ const itemBase = 'flex min-h-11 w-full items-center gap-3 rounded-[12px] px-3 te
 
 // The app's left sidebar: the five steps, tools, and the account. Used as a fixed column on desktop and as a drawer on mobile.
 // On desktop it can be collapsed to an icon rail (`collapsed`); every icon then keeps its name as a tooltip and for screen readers.
-export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = false, onToggle }: { dark: boolean; onTheme: () => void; path: string; onNavigate: () => void; collapsed?: boolean; onToggle?: () => void }) {
+export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = false, onToggle, onHide }: { dark: boolean; onTheme: () => void; path: string; onNavigate: () => void; collapsed?: boolean; onToggle?: () => void; onHide?: () => void }) {
   const nav = useNav()
   const { user, configured } = useAuth()
   const notify = useToast()
@@ -51,13 +51,22 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
     </button>
   )
 
+  const hide = onHide && (
+    <button type="button" data-sidebar-hide onClick={onHide} aria-label="Hide sidebar" title="Hide sidebar (Ctrl+\)"
+      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[12px] text-muted hover:bg-surface hover:text-heading">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
+        <path d="m15 6-6 6 6 6" /><path d="M5 5v14" />
+      </svg>
+    </button>
+  )
+
   return (
     <div className={`flex h-full flex-col gap-4 ${c ? 'items-center px-2 py-4' : 'p-4'}`}>
       <div className={`flex items-center gap-1 ${c ? 'flex-col' : 'justify-between'}`}>
         <a href="#/" onClick={() => { onNavigate(); nav.go(0) }} className="flex items-center gap-3 rounded-[12px] px-2 py-1" aria-label={c ? 'BriefReady home' : undefined} title={c ? 'BriefReady' : undefined}>
           <Logo className="size-9" />{!c && <span className="serif text-[22px] font-medium leading-none">BriefReady</span>}
         </a>
-        {toggle}
+        <span className={`flex ${c ? 'flex-col' : ''}`}>{toggle}{hide}</span>
       </div>
 
       <nav aria-label="Steps">
