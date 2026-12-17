@@ -466,8 +466,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
           <span className="text-muted">Hello, what’s the client</span> asking for?
         </h1>
-        <p className="mt-4 max-w-[36rem] text-center text-[17px] text-muted">Paste their message below. You’ll see what they confirmed, what is still vague and what is missing, then get a brief and the questions to send back.</p>
-
         <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
           <label htmlFor="request" className="sr-only">Client’s message</label>
           <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={REQUEST_LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
