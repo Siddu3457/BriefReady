@@ -101,6 +101,11 @@ const peekReturn = () => { try { return sessionStorage.getItem('briefready-after
 
 let lastEmail = ''
 
+// Shown under the sign-in and sign-up forms, so the policy is one click away before an account is made.
+function Agree({ action }: { action: string }) {
+  return <p className="mt-6 text-center text-[13px] text-muted">By {action}, you agree to the <a href="#/terms" className="link">Terms</a> and <a href="#/privacy" className="link">Privacy Policy</a>.</p>
+}
+
 export function LoginPage() {
   const { configured, user } = useAuth()
   const notify = useToast()
@@ -138,6 +143,7 @@ export function LoginPage() {
         <button type="submit" className="btn btn-primary group min-h-12 w-full text-base" disabled={!!busy}>{busy === 'password' ? 'Signing in…' : <>Sign in<Arrow /></>}</button>
         <button type="button" className="btn w-full" onClick={magic} disabled={!!busy}><IconMail className="size-4" />{busy === 'magic' ? 'Sending link…' : 'Email me a sign-in link instead'}</button>
       </form>
+      <Agree action="signing in" />
     </AuthCard>
   )
 }
@@ -174,6 +180,7 @@ export function SignupPage() {
         <PasswordField rules value={password} onChange={setPassword} error={pErr} onBlur={() => setTouched(t => ({ ...t, password: !!password }))} autoComplete="new-password" />
         <button type="submit" className="btn btn-primary group min-h-12 w-full text-base" disabled={busy}>{busy ? 'Creating account…' : <>Create account<Arrow /></>}</button>
       </form>
+      <Agree action="creating an account" />
     </AuthCard>
   )
 }
