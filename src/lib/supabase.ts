@@ -20,3 +20,16 @@ export function getSupabase(): Promise<SupabaseClient> {
 
 // Where sign-in links and Google send the user back: this page, without any hash route.
 export const returnUrl = () => window.location.origin + window.location.pathname
+
+// Is "Continue with Google" switched on in Supabase (Authentication > Providers > Google)? Supabase's public
+// settings endpoint says so. Asked once per page load. If it is off or cannot be reached, the button stays hidden,
+// so nobody is sent to a Supabase error page.
+let google: Promise<boolean> | null = null
+export function googleEnabled(): Promise<boolean> {
+  if (!authConfigured) return Promise.resolve(false)
+  google ??= fetch(`${url!.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: anonKey! } })
+    .then(r => (r.ok ? r.json() : null))
+    .then(s => !!s?.external?.google)
+    .catch(() => false)
+  return google
+}
