@@ -1,4 +1,4 @@
-import { IconChat, IconConfirmed, IconDoc, IconGear, IconMoon, IconPaste, IconRefresh, IconSave, IconSun, IconTick, IconInfo, Logo } from './Icons'
+import { IconChat, IconConfirmed, IconDoc, IconGear, IconMoon, IconPaste, IconRefresh, IconSave, IconSun, IconTick, IconInfo, IconUsers, Logo } from './Icons'
 import HowItWorks from './HowItWorks'
 import { signOut, useAuth } from '../lib/auth'
 import { navigate } from '../lib/router'
@@ -73,6 +73,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate }: { dark: boo
         <ul className="space-y-1">
           <li>{link('#/settings', 'AI settings', IconGear, path === '/settings')}</li>
           {configured && <li>{link('#/account', 'My briefs', IconSave, path === '/account')}</li>}
+          {configured && <li>{link('#/clients', 'Clients', IconUsers, path === '/clients' || path === '/client')}</li>}
           <li>{link('#/about', 'How it works', IconInfo, path === '/about')}</li>
         </ul>
       </nav>

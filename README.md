@@ -74,7 +74,7 @@ Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same 
 ```
 index.html ─ src/main.tsx ─ src/App.tsx            shell: top bar, hash routes, footer, theme
                               ├─ Workspace.tsx      the five steps (home = Paste)
-                              ├─ pages/             Landing.tsx (the public welcome page, also How it works), AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs)
+                              ├─ pages/             Landing.tsx (the public welcome page, also How it works), AuthPages.tsx (sign in, sign up, reset, check email), Account.tsx (My briefs), Clients.tsx and ClientPage.tsx (client list and one client)
                               ├─ components/        Arrow (arrows, idle pulse), Wayfinding (step bar, next bar), Sidebar (steps, tools, account), PublicBar and AuthLayout (welcome bar, split-screen sign-in),
                               │                     HeroArt (original SVG), HowItWorks (method dialog + AccuracyPanel), Meter, Confetti, PrintBrief, Icons
                               ├─ lib/               router (hash), auth + supabase (optional, lazy-loaded), briefs (CRUD),
@@ -201,7 +201,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 **Sign-in is required to use the tools when accounts are set up, except for a built-in demo.** The welcome page has a **Try the demo** button (`#/demo`) that opens a fixed sample message so a visitor, or a judge, can click through Review, Brief, Ask and Update in seconds without an account. The demo skips AI and saving, and offers sign-up throughout. Visitors who are not signed in see the welcome page and the Sign in and Create account screens. Every tool page (the workspace, AI settings, My briefs) sends them to Sign in, and the workspace does not even load. The AI route (`/api/ai`) also refuses a call that has no valid Supabase sign-in, so the check cannot be bypassed from the browser's address bar. **If the two Supabase variables are not set, accounts are off and the whole app stays open as a guest tool**, which is how it behaves in a fresh checkout. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
 
 1. Create a Supabase project.
-2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` table, turns on Row Level Security so each user can only read and change their own rows, and adds `delete_my_account()`.
+2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` and `clients` tables, turns on Row Level Security so each user can only read and change their own rows, links each brief to at most one of the same user's clients, and adds `delete_my_account()`. The file is safe to run again on a database that already has `briefs`. Until the Clients part has been run, the app works as before and the Clients screen says a database update is needed.
 3. In **Authentication → URL Configuration**, set the Site URL to your deployed address and add `http://localhost:5173` to the redirect URLs.
 4. Optional, for **Continue with Google** (free): see [Google sign-in](#google-sign-in-optional) below. The button appears by itself once Google is switched on in Supabase, and stays hidden until then.
 5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, which come from **Project Settings → API**. Use the **anon** key only; never put the `service_role` key in this app. On a host such as Netlify, set the same two variables in its settings.
@@ -226,7 +226,7 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 **Without the two variables**, the Supabase library is not even included in the build. The app makes no account calls, and the sign-in screens say “Accounts are not set up yet”.
 
-**Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, sign out, and delete their account with all its data.
+**Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, group briefs by client under **Clients** (name, plus optional email, phone, company and notes; pick a client when saving or move a brief later), sign out, and delete their account with all its data. Client details stay in Supabase and are never sent to the AI route.
 
 **Verification status:** we tested locally: the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. We have **not yet** tested sign-up, Google, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check.
 
