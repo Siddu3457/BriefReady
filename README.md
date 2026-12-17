@@ -67,7 +67,23 @@ Read these honestly:
 - The **held-out set** was written after tuning and is the fairer estimate. One rule (hedge words stop at a comma) was fixed after a miss there, so it is not fully unseen. One miss remains: "Let us catch up soon." is read as an unclear deadline.
 - Both sets are small and written by the team. This is not a representative study.
 
-Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same numbers appear live in the app under **How it works** → "How accurate is the analysis?".
+### Hindi and Hinglish
+
+The engine also reads Hindi in Devanagari ("पांच पेज", "15 मार्च तक") and Hinglish, Hindi typed in Latin letters ("2 hafte mein", "Photos hum denge"). English rules run first; a Hindi or Hinglish rule (`src/data/hindiRules.ts`) is used only when it confirms what English left open, or finds a vague mention where English found nothing. Hindi doubt and negation words ("shayad", "लगभग", "नहीं", "pakka nahi") count as hedges. Quotes still pass the same existence check, and a finding from these rules is marked **Hindi rule** or **Hinglish rule** on the Review screen.
+
+| | Hindi/Hinglish tuning (31) | Hindi/Hinglish held-out (10) |
+|---|---|---|
+| Invented quotes | 0 | 0 |
+| Known gaps caught | 358 of 358 | 117 of 118 |
+| Exact label correct, English rules only | 401 of 465 | 133 of 150 |
+| Exact label correct, with Hindi/Hinglish rules | 465 of 465 | 140 of 150 |
+| Gaps wrongly called Confirmed | 0 | 1 (0 with English rules only) |
+
+How the sets were made: 21 messages were labelled and used to write the rules. A first held-out set of 10 was then written and scored 144 of 150. Its 6 misses were fixed with general patterns (content sent by "main"/"hamari team" with words in between, "maintenance har mahine", "domain le liya hai", "t-shirt ka design", flexibility phrases such as "thoda upar" read as a hedge even after a comma), so those 10 moved into the tuning set and a new held-out set of 10 was written after that freeze. The table shows the new held-out set, never used to tune.
+
+Its 10 misses, as they are: "Teen-chaar page" (three or four pages) is wrongly Confirmed as "chaar page", which the English rules alone did not do; "दिवाली से पहले" and "Kal tak mil jaye toh best" are not seen as unclear deadlines; "Logo hamara ready hai" is not seen as brand assets; "मैं ... फ़ोटो और मेन्यू भेज दूंगा" is read as unclear content; "फ़ोन पर ठीक से दिखनी चाहिए" is not seen as a mobile requirement; "8 hazaar se zyada nahi" (a firm cap) is read as unclear; "सरकारी पोर्टल" is not seen as a deliverable; "रखरखाव एक साल तक" is read as unclear maintenance; "paise ki tension mat lo" is not seen as an unclear budget. All Hindi and Hinglish messages were written by the project's AI assistant and have not yet been checked by a native speaker.
+
+Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`, `npm run accuracy:hindi`. The same numbers appear live in the app under **How it works** → "How accurate is the analysis?".
 
 ## Architecture
 
@@ -92,6 +108,8 @@ src/data/
   decisionsAndRules.ts   13 decisions + deliverable + style: regexes, questions, sample requests
   answerKey.ts           26 hand-labelled requests (tuning)
   holdoutKey.ts          8 hand-labelled requests (held-out)
+  hindiRules.ts          Hindi (Devanagari) and Hinglish patterns for the same decisions
+  hindiKey.ts            31 + 10 hand-labelled Hindi/Hinglish messages (tuning + held-out)
 scripts/report.ts        prints accuracy to the terminal
 ```
 
@@ -112,10 +130,11 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 80 tests
+npm test           # 209 tests
 npm run build      # type-check and production build into dist/
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
+npm run accuracy:hindi    # Hindi/Hinglish tuning and held-out sets
 ```
 
 ## AI assist (optional, free models)
@@ -248,7 +267,7 @@ Target WCAG 2.2 AA. **Lighthouse (Chrome 159, local site) scored Accessibility 1
 ## Responsible design
 
 - **Privacy: AI is opt-in.** The rules run in the browser. Text goes to an AI provider only when the user presses **Get a second opinion** or **Polish with AI**, and each button says so. Our server passes it through without storing or logging it.
-- **Privacy: personal details are masked before AI.** Email addresses, phone numbers, card numbers, Aadhaar-style ID numbers and PAN numbers are swapped for placeholders such as `[email 1]` in the browser before anything goes to `/api/ai`, and the server masks again in case another client calls it. The AI answers with the placeholders, and the real details are put back on the user's screen, with a small note saying what was hidden. Money amounts and dates are kept, because the brief needs them (code: `src/lib/pii.ts`). Saved client details are never part of an AI request.
+- **Privacy: personal details are masked before AI, and shown first.** Email addresses, links, phone numbers, exact amounts of money, card numbers, Aadhaar-style ID numbers and PAN numbers are swapped for placeholders such as `[email 1]` or `[amount 1]` in the browser. Pressing an AI button first shows exactly what the AI will see, with the placeholders highlighted; nothing is sent until the user presses **Send to AI**. The server masks again in case another client calls `/api/ai`, and the prompt tells the model that `[amount N]` is a specific sum and `[link N]` a specific web address, so budget and reference-site judgements still work (hedges like "around" stay visible). The real details are put back in the answer on the user's screen, so quotes still match the message. Dates are kept. Names and street addresses are not detected (code: `src/lib/pii.ts`). Saved client details are never part of an AI request.
 - **Fair use: a per-user AI limit.** Each signed-in user may make 30 AI calls an hour (set `AI_RATE_LIMIT` on the server to change it, or `0` to switch it off). Over the limit, the route answers 429 with how long to wait. The count is kept in the server's memory, so no database is needed; on serverless hosts each warm instance counts on its own, so it is a soft cap against runaway use rather than an exact quota.
 - **Privacy: the tool stores nothing by itself.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
 - **Privacy: saving is opt-in.** Nothing goes to the server until a signed-in user presses **Save**. The save panel says what will be stored. **Also save the original request text** is off by default, so by default only the brief is saved. Users can delete any brief, or their whole account and all its data, from **My briefs**.

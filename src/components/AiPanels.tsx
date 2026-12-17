@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import { aiPolish, aiReview, mergeRuns, modelName, PROVIDER_NAME, providerOf, useAiSettings, type AiStatus, type AiSuggestion, type Run } from '../lib/ai'
+import { describeMasked, maskPii } from '../lib/pii'
 import { ArrowButton } from './Arrow'
 import { IconCopy, IconGear, IconShield, IconSpark, IconUsers, ProviderIcon } from './Icons'
 
@@ -17,6 +18,25 @@ function useSlow(busy: boolean, ms = 8000) {
   }, [busy, ms])
   return slow
 }
+// Shown before anything is sent: exactly the text the AI will get, with each hidden detail as a highlighted placeholder.
+// Nothing leaves the browser until the user presses Send.
+function SendPreview({ text, onSend, onCancel, busy }: { text: string; onSend: () => void; onCancel: () => void; busy: boolean }) {
+  const m = maskPii(text)
+  const what = describeMasked(m.counts)
+  const parts = m.text.split(/(\[(?:email|link|card number|ID number|PAN|phone|amount) \d+\])/)
+  return (
+    <div role="region" aria-label="What the AI will see" className="space-y-3 rounded-xl border border-line p-4">
+      <p className="quiet-label flex-wrap"><IconShield className="size-3.5" />{what ? `Hidden before sending: ${what}. They come back in the answer.` : 'No emails, phone numbers, links or amounts found to hide.'}</p>
+      <p className="text-[14px] text-muted">This is exactly what the AI will see:</p>
+      <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words font-sans text-[15px] leading-[1.6] text-ink">{parts.map((p, i) => (i % 2 ? <mark key={i} className="rounded bg-accent/15 px-1 text-heading">{p}</mark> : p))}</pre>
+      <div className="flex flex-wrap gap-3">
+        <button className="btn" onClick={onSend} disabled={busy}><IconSpark className="size-4 text-accent" />{busy ? 'Sending…' : 'Send to AI'}</button>
+        <button className="btn btn-ghost" onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
 // Shown after an AI call when personal details were swapped for placeholders before sending.
 const MaskedNote = ({ what }: { what: string }) => what ? <p role="note" className="quiet-label flex-wrap"><IconShield className="size-3.5" />Hidden from the AI: {what}. They were replaced with placeholders and put back here.</p> : null
 const SlowNote = () => <p role="status" className="text-[14px] text-muted">Still working… free models can take up to 30 seconds. You can wait, or pick a faster model in AI settings.</p>
@@ -41,6 +61,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
   const [error, setError] = useState('')
   const [result, setResult] = useState<(ReturnType<typeof mergeRuns> & { forText: string; runs: Run[]; skipped: { model: string; error: string }[]; masked: string }) | null>(null)
   const [handled, setHandled] = useState<string[]>([])
+  const [preview, setPreview] = useState(false)
   const slow = useSlow(busy)
   if (!status) return null
 
@@ -48,7 +69,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
     setBusy(true); setError('')
     try {
       const { runs, skipped, masked } = await aiReview(text, settings)
-      setResult({ ...mergeRuns(text, runs, found, settings.agreeOnly), forText: text, runs, skipped, masked }); setHandled([])
+      setResult({ ...mergeRuns(text, runs, found, settings.agreeOnly), forText: text, runs, skipped, masked }); setHandled([]); setPreview(false)
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const open = result && result.forText === text ? result.suggestions.filter(s => !handled.includes(s.key)) : []
@@ -61,9 +82,11 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
         <div className="flex flex-wrap items-center gap-4">{status.enabled && <ModeLine status={status} />}<SettingsLink /></div>
       </div>
       {!status.enabled ? <Off /> : <>
-        <p className="text-[15px] text-muted">{settings.mode === 'team' ? 'Several AI models read the message and look for anything the rules missed.' : 'An AI model reads the message and looks for anything the rules missed.'} <b className="font-medium text-ink">This sends the client’s message to the AI provider</b>, with emails, phone numbers and ID numbers hidden first. Every quote is checked against the message, and nothing changes until you accept it.</p>
+        <p className="text-[15px] text-muted">{settings.mode === 'team' ? 'Several AI models read the message and look for anything the rules missed.' : 'An AI model reads the message and looks for anything the rules missed.'} <b className="font-medium text-ink">This sends the client’s message to the AI provider</b>, with emails, phone numbers, links and amounts hidden first. You see what will be sent before it goes. Every quote is checked against the message, and nothing changes until you accept it.</p>
         {!text && <p className="text-[15px] text-muted">This brief was opened without its original message, so there is nothing to check.</p>}
-        {text && <ArrowButton onClick={run} disabled={busy}>{busy ? (settings.mode === 'team' ? 'Asking the team…' : 'Asking the AI…') : result ? 'Ask again' : 'Get a second opinion'}</ArrowButton>}
+        {text && !preview && <ArrowButton onClick={() => setPreview(true)}>{result ? 'Ask again' : 'Get a second opinion'}</ArrowButton>}
+        {text && preview && <SendPreview text={text} busy={busy} onSend={run} onCancel={() => setPreview(false)} />}
+        {busy && <p role="status" className="text-[14px] text-muted">{settings.mode === 'team' ? 'Asking the team…' : 'Asking the AI…'}</p>}
         {busy && slow && <SlowNote />}
         <p role="status" className="text-[15px] font-medium text-error empty:hidden">{error}</p>
         {result && result.forText === text && <div className="space-y-3">
@@ -102,22 +125,24 @@ export function AiPolish({ status, questions, format, onCopy }: { status: AiStat
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<{ text: string; model: string; skipped: { model: string; error: string }[]; masked: string } | null>(null)
+  const [preview, setPreview] = useState(false)
   const slow = useSlow(busy)
   if (!status) return null
   if (!status.enabled) return <div className="flex flex-wrap items-center gap-4"><Off /><SettingsLink /></div>
 
   async function run() {
     setBusy(true); setError('')
-    try { const r = await aiPolish(questions, format, settings); setDraft({ text: r.message, model: r.model, skipped: r.skipped, masked: r.masked }) }
+    try { const r = await aiPolish(questions, format, settings); setDraft({ text: r.message, model: r.model, skipped: r.skipped, masked: r.masked }); setPreview(false) }
     catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   return (
     <div className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-center gap-4">
-        <button className="btn" onClick={run} disabled={busy || !questions.length}><IconSpark className="size-4 text-accent" />{busy ? 'Polishing…' : draft ? 'Polish again' : 'Polish with AI'}</button>
-        <span className="text-[14px] text-muted">Sends these questions (including any quoted client words) to the AI provider, with emails and phone numbers hidden.</span>
+        <button className="btn" onClick={() => setPreview(true)} disabled={busy || preview || !questions.length}><IconSpark className="size-4 text-accent" />{busy ? 'Polishing…' : draft ? 'Polish again' : 'Polish with AI'}</button>
+        <span className="text-[14px] text-muted">Sends these questions (including any quoted client words) to the AI provider, with emails, phone numbers, links and amounts hidden. You see what will be sent first.</span>
         <SettingsLink />
       </div>
+      {preview && <SendPreview text={questions.map((q, i) => `${i + 1}. ${q}`).join('\n')} busy={busy} onSend={run} onCancel={() => setPreview(false)} />}
       {busy && slow && <SlowNote />}
       <p role="status" className="text-[15px] font-medium text-error empty:hidden">{error}</p>
       {draft && <div className="space-y-3">

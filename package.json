@@ -8,6 +8,7 @@
     "test": "vitest run",
     "accuracy": "tsx scripts/report.ts",
     "accuracy:holdout": "tsx scripts/report.ts holdout",
+    "accuracy:hindi": "tsx scripts/report.ts hindi && tsx scripts/report.ts hindi-holdout",
     "summarise": "tsx scripts/summarise-tests.ts",
     "eval:ai": "tsx scripts/ai-eval.ts",
     "build:api": "esbuild server/vercel.ts --bundle --platform=node --format=esm --target=node18 --outfile=api/ai.js",

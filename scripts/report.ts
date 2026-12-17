@@ -1,6 +1,9 @@
 import { evaluate } from '../src/engine/evaluate'
 import { HOLDOUT_KEY } from '../src/data/holdoutKey'
-const r = evaluate(process.argv[2] === 'holdout' ? HOLDOUT_KEY : undefined)
+import { HINDI_HOLDOUT_KEY, HINDI_KEY } from '../src/data/hindiKey'
+// npm run accuracy [holdout | hindi | hindi-holdout]
+const SETS = { holdout: HOLDOUT_KEY, hindi: HINDI_KEY, 'hindi-holdout': HINDI_HOLDOUT_KEY }
+const r = evaluate(SETS[process.argv[2] as keyof typeof SETS])
 const pct = (a: number, b: number) => `${Math.round((a / b) * 100)}%`
 console.log(`Requests: ${r.requests}`)
 console.log(`Invented quotes: ${r.inventedQuotes}`)
