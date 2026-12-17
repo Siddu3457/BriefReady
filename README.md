@@ -67,7 +67,23 @@ Read these honestly:
 - The **held-out set** was written after tuning and is the fairer estimate. One rule (hedge words stop at a comma) was fixed after a miss there, so it is not fully unseen. One miss remains: "Let us catch up soon." is read as an unclear deadline.
 - Both sets are small and written by the team. This is not a representative study.
 
-Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same numbers appear live in the app under **How it works** → "How accurate is the analysis?".
+### Hindi and Hinglish
+
+The engine also reads Hindi in Devanagari ("पांच पेज", "15 मार्च तक") and Hinglish, Hindi typed in Latin letters ("2 hafte mein", "Photos hum denge"). English rules run first; a Hindi or Hinglish rule (`src/data/hindiRules.ts`) is used only when it confirms what English left open, or finds a vague mention where English found nothing. Hindi doubt and negation words ("shayad", "लगभग", "नहीं", "pakka nahi") count as hedges. Quotes still pass the same existence check, and a finding from these rules is marked **Hindi rule** or **Hinglish rule** on the Review screen.
+
+| | Hindi/Hinglish tuning (31) | Hindi/Hinglish held-out (10) |
+|---|---|---|
+| Invented quotes | 0 | 0 |
+| Known gaps caught | 358 of 358 | 117 of 118 |
+| Exact label correct, English rules only | 401 of 465 | 133 of 150 |
+| Exact label correct, with Hindi/Hinglish rules | 465 of 465 | 140 of 150 |
+| Gaps wrongly called Confirmed | 0 | 1 (0 with English rules only) |
+
+How the sets were made: 21 messages were labelled and used to write the rules. A first held-out set of 10 was then written and scored 144 of 150. Its 6 misses were fixed with general patterns (content sent by "main"/"hamari team" with words in between, "maintenance har mahine", "domain le liya hai", "t-shirt ka design", flexibility phrases such as "thoda upar" read as a hedge even after a comma), so those 10 moved into the tuning set and a new held-out set of 10 was written after that freeze. The table shows the new held-out set, never used to tune.
+
+Its 10 misses, as they are: "Teen-chaar page" (three or four pages) is wrongly Confirmed as "chaar page", which the English rules alone did not do; "दिवाली से पहले" and "Kal tak mil jaye toh best" are not seen as unclear deadlines; "Logo hamara ready hai" is not seen as brand assets; "मैं ... फ़ोटो और मेन्यू भेज दूंगा" is read as unclear content; "फ़ोन पर ठीक से दिखनी चाहिए" is not seen as a mobile requirement; "8 hazaar se zyada nahi" (a firm cap) is read as unclear; "सरकारी पोर्टल" is not seen as a deliverable; "रखरखाव एक साल तक" is read as unclear maintenance; "paise ki tension mat lo" is not seen as an unclear budget. All Hindi and Hinglish messages were written by the project's AI assistant and have not yet been checked by a native speaker.
+
+Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`, `npm run accuracy:hindi`. The same numbers appear live in the app under **How it works** → "How accurate is the analysis?".
 
 ## Architecture
 
@@ -92,6 +108,8 @@ src/data/
   decisionsAndRules.ts   13 decisions + deliverable + style: regexes, questions, sample requests
   answerKey.ts           26 hand-labelled requests (tuning)
   holdoutKey.ts          8 hand-labelled requests (held-out)
+  hindiRules.ts          Hindi (Devanagari) and Hinglish patterns for the same decisions
+  hindiKey.ts            31 + 10 hand-labelled Hindi/Hinglish messages (tuning + held-out)
 scripts/report.ts        prints accuracy to the terminal
 ```
 
@@ -112,10 +130,11 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 80 tests
+npm test           # 209 tests
 npm run build      # type-check and production build into dist/
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
+npm run accuracy:hindi    # Hindi/Hinglish tuning and held-out sets
 ```
 
 ## AI assist (optional, free models)
@@ -201,7 +220,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 **Sign-in is required to use the tools when accounts are set up, except for a built-in demo.** The welcome page has a **Try the demo** button (`#/demo`) that opens a fixed sample message so a visitor, or a judge, can click through Review, Brief, Ask and Update in seconds without an account. The demo skips AI and saving, and offers sign-up throughout. Visitors who are not signed in see the welcome page and the Sign in and Create account screens. Every tool page (the workspace, AI settings, My briefs) sends them to Sign in, and the workspace does not even load. The AI route (`/api/ai`) also refuses a call that has no valid Supabase sign-in, so the check cannot be bypassed from the browser's address bar. **If the two Supabase variables are not set, accounts are off and the whole app stays open as a guest tool**, which is how it behaves in a fresh checkout. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
 
 1. Create a Supabase project.
-2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` and `clients` tables, turns on Row Level Security so each user can only read and change their own rows, links each brief to at most one of the same user's clients, and adds `delete_my_account()`. The file is safe to run again on a database that already has `briefs`. Until the Clients part has been run, the app works as before and the Clients screen says a database update is needed.
+2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` and `clients` tables, turns on Row Level Security so each user can only read and change their own rows, links each brief to at most one of the same user's clients, and adds `delete_my_account()`. The file is safe to run again on a database that already has `briefs`. Until the Clients part has been run, the app works as before and the Clients screen says a database update is needed. Until the Brief status part has been run, the Draft / Sent / Approved buttons stay hidden.
 3. In **Authentication → URL Configuration**, set the Site URL to your deployed address and add `http://localhost:5173` to the redirect URLs.
 4. Optional, for **Continue with Google** (free): see [Google sign-in](#google-sign-in-optional) below. The button appears by itself once Google is switched on in Supabase, and stays hidden until then.
 5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, which come from **Project Settings → API**. Use the **anon** key only; never put the `service_role` key in this app. On a host such as Netlify, set the same two variables in its settings.
@@ -228,7 +247,7 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 **Without the two variables**, the Supabase library is not even included in the build. The app makes no account calls, and the sign-in screens say “Accounts are not set up yet”.
 
-**Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, group briefs by client under **Clients** (name, plus optional email, phone, company and notes; pick a client when saving or move a brief later), sign out, and delete their account with all its data. Client details stay in Supabase and are never sent to the AI route.
+**Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, group briefs by client under **Clients** (name, plus optional email, phone, company and notes; pick a client when saving or move a brief later), mark each brief Draft, Sent or Approved in one click, sign out, and delete their account with all its data. Client details stay in Supabase and are never sent to the AI route.
 
 **Verification status:** we tested locally: the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. We have **not yet** tested sign-up, Google, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check. **[Team to fill in: which of these have since been tried on the live site (for example sign-up, Continue with Google, saving a brief), and on what date. Delete this note when done.]**
 
@@ -250,6 +269,8 @@ Target WCAG 2.2 AA. **Lighthouse (Chrome 159, local site) scored Accessibility 1
 ## Responsible design
 
 - **Privacy: AI is opt-in.** The rules run in the browser. Text goes to an AI provider only when the user presses **Get a second opinion** or **Polish with AI**, and each button says so. Our server passes it through without storing or logging it.
+- **Privacy: personal details are masked before AI, and shown first.** Email addresses, links, phone numbers, exact amounts of money, card numbers, Aadhaar-style ID numbers and PAN numbers are swapped for placeholders such as `[email 1]` or `[amount 1]` in the browser. Pressing an AI button first shows exactly what the AI will see, with the placeholders highlighted; nothing is sent until the user presses **Send to AI**. The server masks again in case another client calls `/api/ai`, and the prompt tells the model that `[amount N]` is a specific sum and `[link N]` a specific web address, so budget and reference-site judgements still work (hedges like "around" stay visible). The real details are put back in the answer on the user's screen, so quotes still match the message. Dates are kept. Names and street addresses are not detected (code: `src/lib/pii.ts`). Saved client details are never part of an AI request.
+- **Fair use: a per-user AI limit.** Each signed-in user may make 30 AI calls an hour (set `AI_RATE_LIMIT` on the server to change it, or `0` to switch it off). Over the limit, the route answers 429 with how long to wait. The count is kept in the server's memory, so no database is needed; on serverless hosts each warm instance counts on its own, so it is a soft cap against runaway use rather than an exact quota.
 - **Privacy: the tool stores nothing by itself.** The pasted text is processed in the browser and kept only in memory. It is not stored, logged or sent anywhere. Fonts are bundled, and there is no analytics or tracker, so a guest's page contacts no third party. The browser keeps only small settings: the light/dark choice (after the user changes it) and a flag that the first-visit guide was shown. One exception: right before **Continue with Google** leaves the page, the current brief is held in this tab's `sessionStorage`, so it is still there on return. It is deleted as soon as it is read back.
 - **Privacy: saving is opt-in.** Nothing goes to the server until a signed-in user presses **Save**. The save panel says what will be stored. **Also save the original request text** is off by default, so by default only the brief is saved. Users can delete any brief, or their whole account and all its data, from **My briefs**.
 - **Security.** Supabase handles passwords and sessions, using PKCE; this app never stores passwords or tokens itself. Row Level Security limits every query to the user's own rows. The client holds only the public anon key; `.env` files are git-ignored and `.env.example` has no values. Input is limited to 3,000 characters, and all text is rendered by React's escaping (no `dangerouslySetInnerHTML`).

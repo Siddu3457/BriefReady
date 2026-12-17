@@ -54,13 +54,15 @@ export const PRIVACY: LegalDoc = {
     {
       heading: 'What is sent to AI services',
       blocks: [
-        'AI help is optional and needs you to be signed in. Nothing goes to an AI service until you press an AI button.',
+        'AI help is optional and needs you to be signed in. Nothing goes to an AI service until you press an AI button, check what will be sent, and press Send to AI.',
         [
           'AI second opinion: the client message you pasted is sent to the AI model, so it can check the review.',
           'Polish questions: the questions you chose are sent, so the AI can reword them as an email or chat message.',
         ],
         'These requests go through our own server, which holds the AI keys and passes the text on. Our server does not store or log the text. The AI provider is [Google Gemini](https://ai.google.dev), and the site may also be set up to use [Groq](https://groq.com) or [OpenRouter](https://openrouter.ai); the AI settings page shows which are connected.',
-        'Those providers handle the text under their own terms. BriefReady uses their free tiers, and a free tier may allow the provider to keep the text and use it to improve its products. The message is sent as you pasted it, so remove names, phone numbers or anything else you do not want shared before you press an AI button.',
+        'Those providers handle the text under their own terms. BriefReady uses their free tiers, and a free tier may allow the provider to keep the text and use it to improve its products. Before the text leaves your browser, BriefReady hides email addresses, phone numbers, links, exact amounts of money, card numbers, Aadhaar-style ID numbers and PAN numbers, replacing each with a placeholder such as [email 1] or [amount 1]. You see the text exactly as the AI will get it, with the placeholders highlighted, before you press Send. Our server hides the same details again as a safety net. The real details are put back into the AI answer on your screen only.',
+        'Masking finds these details by their shape, so it can miss some, and it does not hide names, addresses or other words. Remove anything else you do not want shared before you press Send.',
+        'Each account can make a limited number of AI requests per hour, to keep the service fair and within its free limits.',
         'Client details from the Clients page are never sent to an AI service.',
       ],
     },

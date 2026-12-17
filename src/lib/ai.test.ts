@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { analyze } from '../engine/ruleEngine'
 import { bestModel, bestTeam, checkAiFindings, mergeRuns, modelsFor, DEFAULT_SETTINGS, type ModelInfo } from './ai'
-import { handleAi, listModels, parseJson, parseRef } from '../../netlify/lib/aiCore'
+import { handleAi, listModels, parseJson, parseRef, resetRateLimits } from '../../netlify/lib/aiCore'
+
+beforeEach(resetRateLimits)
 
 const TEXT = 'We need a site for our bakery, about thirty thousand rupees, live before Diwali if possible.'
 const found = analyze(TEXT)

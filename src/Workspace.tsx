@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { DECISIONS, SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
-import { analyze, type Finding, type Label } from './engine/ruleEngine'
+import { type Finding, type Label } from './engine/ruleEngine'
+import { analyzeAny, analyzeThread, choose, conflictQuestion, messageLabel, openConflicts, resolveConflict, type Conflict, type Source, type ThreadResult } from './engine/thread'
+import { CHAT_ACCEPT, readChatFile } from './lib/chatFile'
+import { SAMPLE_THREAD } from './data/threadSamples'
 import { applyReply, type Change } from './engine/replyLoop'
-import { rankQuestions, formatMessage } from './engine/questions'
+import { rankQuestions, formatMessage, mailtoLink } from './engine/questions'
 import { toMarkdown, type ExportData } from './engine/exportMarkdown'
 import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
@@ -12,13 +15,13 @@ import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import HeroArt from './components/HeroArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
+import { IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
-import { registerWorkspace, takeStash, type Snapshot } from './lib/snapshot'
+import { registerWorkspace, takeStash, type Opened, type Snapshot } from './lib/snapshot'
 import { saveBrief } from './lib/briefs'
-import { addClient, emptyClient, listClients, type Client } from './lib/clients'
+import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
@@ -28,6 +31,8 @@ const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
 // Forward buttons name the outcome, not the technology.
 const NEXT: Record<number, string> = { 1: 'Build my brief', 2: 'Get my questions', 3: 'Paste the client’s reply' }
 const LIMIT = 3000
+// A whole conversation (pasted or uploaded) is longer than one message.
+const REQUEST_LIMIT = 12000
 
 // Status is never colour alone: each has its own icon shape and its word.
 export const STATUS: Record<Label, { word: string; Icon: (p: { className?: string }) => JSX.Element; tone: string; group: string; help: string }> = {
@@ -43,6 +48,8 @@ export function StatusLabel({ label }: { label: Label }) {
 }
 
 const DECISION_KEYS = DECISIONS.map(d => d.key)
+// Shown beside a finding that a Hindi (Devanagari) or Hinglish (Hindi in Latin letters) rule made.
+const LANG_NAME = { hindi: 'Hindi', hinglish: 'Hinglish' } as const
 const confirmedCount = (list: Finding[]) => list.filter(f => f.label === 'confirmed' && DECISION_KEYS.includes(f.key)).length
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const SHORTCUT = IS_MAC ? '⌘ + Enter' : 'Ctrl + Enter'
@@ -111,10 +118,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [saveClients, setSaveClients] = useState<Client[] | null>(null)
   const [saveClient, setSaveClient] = useState('')
   const [newClientName, setNewClientName] = useState('')
+  // The saved brief that is open, and its client. The client's name and email are only used here in the browser
+  // (message greeting, email link, printed copy) and are never sent to the AI.
+  const [opened, setOpened] = useState<Opened | null>(null)
+  const [openedClient, setOpenedClient] = useState<Client | null>(null)
   const [tipClosed, setTipClosed] = useState(false)
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
   const [aiPrev, setAiPrev] = useState<Record<string, Finding>>({})
+  // Set when the pasted text is a conversation (WhatsApp, email thread); null for a single message.
+  const [thread, setThread] = useState<ThreadResult | null>(null)
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -138,12 +151,40 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const src = (f: Finding) => fieldSource(f, edits[f.key])
   const byYou = (key: string) => { const f = found.find(x => x.key === key); return !!f && src(f).source === 'you' }
   function resetField(key: string) { setEdits(e => { const n = { ...e }; delete n[key]; return n }) }
-  const ranked = rankQuestions(found)
+  const conflictText = Object.fromEntries(openConflicts(thread?.conflicts ?? []).map(c => [c.key, conflictQuestion(c, thread!.messages)]))
+  const ranked = rankQuestions(found, 8, conflictText)
+  // Which message a quote came from, for conversations.
+  const fromMsg = (key: string, quote: string) => thread?.sources[key]?.find(x => x.quote === quote)?.n
+  const msgName = (n: number) => messageLabel(thread?.messages.find(m => m.n === n), n)
+  const authors = [...new Set((thread?.messages ?? []).map(m => m.author).filter(Boolean))]
+  // Re-run the merge counting only the chosen people's messages as the client's words.
+  function countAuthors(list: string[]) {
+    const r = analyzeThread(text, list)
+    lastCount.current = confirmedCount(r.findings)
+    setThread(r); setFound(r.findings); setAiKeys([]); setAiPrev({})
+  }
+  function pickSide(c: Conflict, o: Source) {
+    setFound(fs => resolveConflict(fs, c, o))
+    setThread(t => t && { ...t, conflicts: choose(t.conflicts, c, o) })
+    notify(`${c.name} set to “${o.quote}”`)
+  }
+  const fileInput = useRef<HTMLInputElement>(null)
+  async function uploadChat(file: File | undefined) {
+    if (!file) return
+    try {
+      const t = await readChatFile(file)
+      if (!t.trim()) { setNote('That file is empty.'); return }
+      if (t.length > REQUEST_LIMIT) notify(`Only the first ${REQUEST_LIMIT.toLocaleString()} characters were kept. Trim older messages if something is missing.`)
+      setInput(t.slice(0, REQUEST_LIMIT)); setNote(`Loaded “${file.name}”. Check it, then press Check this request.`); afterPaste(t)
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'That file could not be read.')
+    } finally { if (fileInput.current) fileInput.current.value = '' }
+  }
   const qText = (q: { key: string; text: string }) => qEdits[q.key] ?? q.text
   // A question whose field you filled in yourself starts unticked; you can still tick it to ask anyway.
   const isOff = (key: string) => qOff[key] ?? byYou(key)
   const asked = ranked.filter(q => !isOff(q.key))
-  const message = formatMessage(asked.map(qText).filter(t => t.trim()), chat ? 'chat' : 'email')
+  const message = formatMessage(asked.map(qText).filter(t => t.trim()), chat ? 'chat' : 'email', openedClient?.name)
   // Style is not one of the 13 decisions, so an absent style is not a gap worth showing
   const shown = found.filter(f => !(f.key === 'style' && f.label === 'missing'))
   const openNames = shown.filter(f => f.label !== 'confirmed' && f.key !== 'deliverable').map(f => f.name)
@@ -159,7 +200,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   useEffect(() => { if (!demo) aiStatus().then(setAi) }, [demo])
   // Accepting an AI suggestion: its quote was already checked against the message, so it is the client's own words.
   function acceptAi(s: AiSuggestion) {
-    setFound(fs => fs.map(f => f.key === s.key ? { ...f, label: s.to, quote: s.quote, also: undefined, fromReply: false } : f))
+    setFound(fs => fs.map(f => f.key === s.key ? { ...f, label: s.to, quote: s.quote, also: undefined, fromReply: false, lang: undefined } : f))
     setAiKeys(k => [...k, s.key])
     setAiPrev(p => (p[s.key] ? p : { ...p, [s.key]: found.find(f => f.key === s.key)! }))
     notify(`${s.name} updated from the AI suggestion`)
@@ -189,10 +230,11 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   // Other screens (My briefs, Google sign-in, the landing page) can read or load the current work.
   const snapshot = (): Snapshot => ({ v: 1, found, edits, items, removed, qEdits, qOff, chat })
-  function load(s: Snapshot, original: string, at = 2) {
+  function load(s: Snapshot, original: string, at = 2, from: Opened | null = null) {
+    setOpened(from)
     lastCount.current = confirmedCount(s.found)
     setText(original); setInput(original); setFound(s.found); setEdits(s.edits ?? {}); setItems(s.items ?? []); setRemoved(s.removed ?? [])
-    setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setConflicts([]); setChanges(null); setProgress(null); setReply('')
+    setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setThread(null); setConflicts([]); setChanges(null); setProgress(null); setReply('')
     setReached(4); setNote(''); setStep(at)
   }
   const latest = useRef({ snapshot, load, text, input, step, hasResult, check: (_: string) => {} })
@@ -200,7 +242,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   useEffect(() => {
     registerWorkspace({
       snapshot: () => { const l = latest.current; return l.hasResult || l.input ? { snap: l.snapshot(), text: l.text, input: l.input, step: l.step } : null },
-      load: (s, t, at) => latest.current.load(s, t, at),
+      load: (s, t, at, o) => latest.current.load(s, t, at, o),
       example: () => { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t) },
     })
     if (demo) { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t); return () => registerWorkspace(null) }
@@ -208,6 +250,15 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (back) { if (back.snap.found.length) load(back.snap, back.text, back.step || 2); setInput(back.input) }
     return () => registerWorkspace(null)
   }, [])
+
+  // Look up the open brief's client (signed-in users only). A database without clients simply gives no name.
+  const openedClientId = user ? opened?.clientId ?? null : null
+  useEffect(() => {
+    if (!openedClientId) { setOpenedClient(null); return }
+    let live = true
+    getClient(openedClientId).then(c => { if (live) setOpenedClient(c) }).catch(() => { if (live) setOpenedClient(null) })
+    return () => { live = false }
+  }, [openedClientId])
 
   const go = (i: number) => {
     if (demo && i < 1) { navigate('/'); return }
@@ -217,8 +268,13 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function check(t: string) {
     if (!t.trim()) { setNote('Paste the client’s message first, or choose a sample below.'); box.current?.focus(); return }
     lastCount.current = 0
-    setText(t); setFound(analyze(t)); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setJustPasted(false); setReached(1); setSaving('closed'); setTipClosed(false); setAiKeys([]); setAiPrev({})
+    // A conversation with several people starts by counting the first speaker as the client; the user can change it.
+    let res = analyzeAny(t)
+    const people = [...new Set(res.messages.map(m => m.author).filter(Boolean))]
+    if (people.length > 1) res = analyzeThread(t, [people[0]])
+    setThread(res.messages.length ? res : null)
+    setText(t); setFound(res.findings); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
+    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({})
     go(1)
   }
   const run = () => check(input)
@@ -235,7 +291,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     try {
       const t = await navigator.clipboard.readText()
       if (!t.trim()) { setNote('Your clipboard is empty. Copy the client’s message first.'); return }
-      setInput(t.slice(0, LIMIT)); setNote(''); afterPaste(t)
+      setInput(t.slice(0, REQUEST_LIMIT)); setNote(''); afterPaste(t)
     } catch {
       setNote(`Your browser blocked clipboard access. Click in the box and press ${IS_MAC ? '⌘' : 'Ctrl'} + V instead.`)
       box.current?.focus()
@@ -270,7 +326,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function promote() {
     const quote = window.getSelection()?.toString().trim() ?? ''
     if (!quote || !text.includes(quote)) return setNote('First select some words in the client’s message below, then press Confirm selection.')
-    setFound(found.map(f => f.key === pick ? { ...f, label: 'confirmed', quote, fromReply: false } : f))
+    setFound(found.map(f => f.key === pick ? { ...f, label: 'confirmed', quote, fromReply: false, lang: undefined } : f))
     setNote('')
     notify('Marked as confirmed')
   }
@@ -315,15 +371,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         setSaveClients(l => [...(l ?? []), c]); setSaveClient(c.id); setNewClientName('')
       }
       await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null, clientId)
+      setOpened({ title: saveTitle.trim().slice(0, 120) || 'Untitled brief', clientId })
       setSaving('closed'); notify(clientName ? `Saved to My briefs, under ${clientName}` : 'Saved to My briefs')
     } catch (e) { setSaving('open'); setNote(`Not saved. ${authMessage(e)}`) }
   }
   function openSave() {
     const deliverable = found.find(f => f.key === 'deliverable' && f.label !== 'missing')?.quote
-    setSaveTitle(deliverable ? `${deliverable.charAt(0).toUpperCase()}${deliverable.slice(1)} brief` : text.trim().slice(0, 48) || 'Untitled brief')
+    setSaveTitle(opened?.title ? opened.title : deliverable ? `${deliverable.charAt(0).toUpperCase()}${deliverable.slice(1)} brief` : text.trim().slice(0, 48) || 'Untitled brief')
     setSaveOriginal(false); setSaving('open')
     setNewClientName('')
-    listClients().then(l => { setSaveClients(l); setSaveClient(c => l.some(x => x.id === c) ? c : '') }).catch(() => { setSaveClients(null); setSaveClient('') })
+    listClients().then(l => { setSaveClients(l); setSaveClient(c => { const want = opened?.clientId ?? c; return l.some(x => x.id === want) ? want! : '' }) }).catch(() => { setSaveClients(null); setSaveClient('') })
   }
 
   const statusLine = <p id="status" role="status" className="min-h-6 text-[15px] font-medium text-heading">{note}</p>
@@ -345,17 +402,19 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
         <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
           <label htmlFor="request" className="sr-only">Client’s message</label>
-          <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
+          <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={REQUEST_LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
             className="block min-h-[150px] w-full resize-none bg-transparent p-3 text-[17px] leading-[1.7] text-ink outline-none"
-            placeholder="Paste the client’s message here…"
+            placeholder="Paste the client’s message, or a whole WhatsApp or email thread…"
             value={input} onChange={e => onType(e.target.value)} onPaste={e => afterPaste(e.clipboardData.getData('text'))}
             onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); run() } }} />
           <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
             {typeof navigator.clipboard?.readText === 'function' &&
               <button type="button" onClick={pasteClipboard} className="btn btn-sm"><IconPaste className="size-4" />Paste from clipboard</button>}
+            <button type="button" onClick={() => fileInput.current?.click()} className="btn btn-sm" title="WhatsApp “Export chat” file (.txt or .zip) or a saved email">Upload chat or email</button>
+            <input ref={fileInput} type="file" accept={CHAT_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={e => uploadChat(e.target.files?.[0])} />
             {justPasted && input.trim() && <button type="button" onClick={run} className="group inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-tint px-4 text-[14px] font-medium text-heading">Check now<Arrow /></button>}
             <span className="hidden px-1 text-[13px] text-muted md:inline">{SHORTCUT} to check</span>
-            <span id="request-count" className="ml-auto px-2 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / 3,000</span>
+            <span id="request-count" className="ml-auto px-2 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / {REQUEST_LIMIT.toLocaleString()}</span>
             <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} className="min-h-11 px-6">Check this request</ArrowButton>
           </div>
         </div>
@@ -363,6 +422,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Sample messages">
           <span className="text-[14px] text-muted">Try a sample:</span>
           {Object.entries(SAMPLES).map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} className="btn btn-sm">{n}</button>)}
+          <button type="button" onClick={() => pickSample(SAMPLE_THREAD)} className="btn btn-sm">WhatsApp thread</button>
         </div>
         <div className="mt-4 text-center">{statusLine}</div>
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
@@ -392,8 +452,48 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         ))}
       </dl>
+      {thread && <section aria-labelledby="thread-title" className="panel">
+        <h2 id="thread-title" className="text-[24px]">Conversation of {thread.messages.length} messages</h2>
+        <p className="mt-2 text-[15px] text-muted">Each message was checked on its own, then merged. Every quote below names the message it came from.</p>
+        {authors.length > 1 && <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Whose messages are the client’s">
+          <span className="text-[15px]">Client’s messages:</span>
+          {authors.map(a => {
+            const on = thread.counted.length === 0 || thread.counted.includes(a)
+            return <button key={a} type="button" aria-pressed={on} className={`btn btn-sm ${on ? '!border-heading !text-heading' : ''}`}
+              onClick={() => { const cur = thread.counted.length ? thread.counted : authors; const next = on ? cur.filter(x => x !== a) : [...cur, a]; if (next.length) countAuthors(next.length === authors.length ? [] : next) }}>
+              {on && <IconTick className="size-4" />}{a}</button>
+          })}
+        </div>}
+        {thread.conflicts.length > 0 && <div className="mt-6 space-y-5">
+          <h3 className="text-[18px] font-semibold text-heading">{thread.conflicts.length === 1 ? 'One decision changed' : `${thread.conflicts.length} decisions changed`} during the conversation</h3>
+          {thread.conflicts.map(c => {
+            const latest = c.options[c.options.length - 1]
+            return (
+              <div key={c.key} className="border-l-2 border-accent pl-4">
+                <p className="font-semibold text-heading">{c.name}</p>
+                <p className="text-[15px] text-muted">{c.chosen
+                  ? (c.chosen === latest ? 'The latest statement is used. You can switch back.' : 'You picked an earlier statement.')
+                  : 'The latest statement was only a “maybe”, so it is still open. Pick one, or ask the client.'}</p>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {c.options.map(o => {
+                    const inUse = c.chosen?.quote === o.quote && c.chosen?.n === o.n
+                    return (
+                      <li key={o.n + o.quote} className={`rounded-[12px] border p-3 ${inUse ? 'border-heading' : 'border-line'}`}>
+                        <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted">{inUse ? 'In use' : c.chosen ? 'Replaced' : o.label === 'confirmed' ? 'Said' : 'Said with a maybe'}</p>
+                        <p className={`mt-1 text-[17px] ${!inUse && c.chosen ? 'text-muted line-through decoration-1' : ''}`}>“{o.quote}”</p>
+                        <p className="text-[13px] text-muted">{msgName(o.n)}{o === latest ? ' (latest)' : ''}</p>
+                        {!inUse && <button type="button" className="btn btn-sm mt-2" onClick={() => pickSide(c, o)} aria-label={`Use “${o.quote}” for ${c.name}`}>{c.chosen ? 'Use this instead' : 'Use this'}</button>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )
+          })}
+        </div>}
+      </section>}
       {text && <section aria-labelledby="orig-title" className="panel">
-        <h2 id="orig-title" className="text-[24px]">Original message</h2>
+        <h2 id="orig-title" className="text-[24px]">{thread ? 'Original conversation' : 'Original message'}</h2>
         <p ref={messageBox} className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-[17px] leading-[1.9]">{renderHighlights(text, found, refs, jumpTo)}</p>
         <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-muted">
           <span className="font-medium uppercase tracking-[0.08em]">Key</span>
@@ -418,6 +518,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <b className="font-semibold text-heading">{f.name}</b>
                     {aiKeys.includes(f.key) && <span className="quiet-label">Accepted from AI<button type="button" onClick={() => undoAi(f.key)} className="link inline-flex min-h-6 items-center text-[13px] font-medium normal-case tracking-normal">Undo</button></span>}
+                    {f.lang && f.label !== 'missing' && <span className="quiet-label" title={`Found by a ${LANG_NAME[f.lang]} rule. The quote is the client’s own words.`}>{LANG_NAME[f.lang]} rule</span>}
                     <span className="sr-only">{STATUS[f.label].word}</span>
                   </div>
                   {f.label === 'missing'
@@ -427,6 +528,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                           <button key={q} type="button" onClick={() => showProof(f, q)} aria-label={`Show “${q}” in the original message`}
                             className="cursor-pointer rounded-[6px] text-left text-ink underline decoration-line underline-offset-4 hover:decoration-accent">
                             <span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”
+                            {fromMsg(f.key, q) && <span className="ml-1.5 text-[13px] text-muted no-underline">({msgName(fromMsg(f.key, q)!)})</span>}
                           </button>
                         ))}
                       </p>}
@@ -568,9 +670,14 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               className={`min-h-10 cursor-pointer px-5 text-[15px] font-medium ${chat === !!i ? 'bg-primary text-on-primary' : 'text-heading hover:bg-raised'}`}>{n}</button>)}
           </div>
         </div>
+        {openedClient && asked.length > 0 && <p className="text-[15px] text-muted">
+          {chat ? 'For' : 'To'} <b className="font-medium text-heading">{openedClient.name}</b>{!chat && openedClient.email && <> &lt;{openedClient.email}&gt;</>}
+          {' · '}from your saved client. Only your browser uses these details; they are never sent to the AI.
+        </p>}
         <div className="whitespace-pre-wrap border border-line bg-surface p-6 text-[16px] leading-[1.7]">{asked.length ? message : 'No questions selected. Tick at least one question to build the message.'}</div>
         <div className="flex flex-wrap gap-3">
           <button className="btn btn-primary min-h-12 px-7" disabled={!asked.length} onClick={() => copy(message, 'Message')}><IconCopy className="size-4" />Copy message</button>
+          {!chat && openedClient?.email && asked.length > 0 && <a className="btn" href={mailtoLink(openedClient.email, message)}><IconMail className="size-4" />Open in email app</a>}
           {exportButtons}
         </div>
         <AiPolish status={ai} questions={asked.map(qText).filter(t => t.trim())} format={chat ? 'chat' : 'email'} onCopy={d => copy(d, 'AI draft')} />
@@ -641,7 +748,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         ? <NextBar quiet={step === 3} onBack={() => go(step - 1)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={() => go(step + 1)} />
         : <NextBar onBack={() => go(3)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={() => go(2)} />)}
       <Confetti burst={burst} />
-      {hasResult && active && <PrintBrief data={exportData()} found={found} />}
+      {hasResult && active && <PrintBrief data={exportData()} found={found} title={opened?.title} client={openedClient} />}
     </div>
   )
 }

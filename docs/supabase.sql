@@ -79,6 +79,21 @@ create policy "change own briefs" on public.briefs for update to authenticated
 -- Tell the API about the new table and column straight away.
 notify pgrst, 'reload schema';
 
+-- ---------------------------------------------------------------------------------------------
+-- Brief status (added December 2026): Draft, Sent to client or Approved, changed in one click.
+-- Safe to run again. Existing briefs become Draft. The app hides the status buttons until this runs.
+
+alter table public.briefs add column if not exists status text not null default 'draft';
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'briefs_status_check' and conrelid = 'public.briefs'::regclass) then
+    alter table public.briefs add constraint briefs_status_check check (status in ('draft', 'sent', 'approved'));
+  end if;
+end $$;
+
+notify pgrst, 'reload schema';
+
 -- "Delete my account and all data": a signed-in user removes their own login.
 -- Their briefs go with it (on delete cascade). Runs with owner rights, but only ever on auth.uid().
 create or replace function public.delete_my_account()

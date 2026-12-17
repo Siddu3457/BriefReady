@@ -15,7 +15,7 @@ export function isMissingSchema(err: unknown): boolean {
   if (!e) return false
   if (e.code && ['42P01', '42703', 'PGRST204', 'PGRST205', 'PGRST200'].includes(e.code)) return true
   const m = (e.message ?? '').toLowerCase()
-  return (m.includes('clients') || m.includes('client_id')) && (m.includes('does not exist') || m.includes('could not find') || m.includes('schema cache'))
+  return (m.includes('clients') || m.includes('client_id') || m.includes('status')) && (m.includes('does not exist') || m.includes('could not find') || m.includes('schema cache'))
 }
 
 export class ClientsNotSetUp extends Error {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import { authConfigured, getSupabase } from './supabase'
 import { checkAiFindings, type AiSuggestion } from './aiCheck'
+import { describeMasked, maskPii, unmaskPii, type Masked } from './pii'
 export type { AiSuggestion } from './aiCheck'
 
 // Optional AI assist through our own /api/ai route. Keys live on the server; the browser never sees them.
@@ -92,7 +93,7 @@ export async function aiModels(): Promise<{ models: ModelInfo[]; errors: Record<
   return r.json()
 }
 
-type Reply = { model?: string; result?: unknown; runs?: Run[]; skipped?: { model: string; error: string }[]; error?: string }
+type Reply = { masked?: number; model?: string; result?: unknown; runs?: Run[]; skipped?: { model: string; error: string }[]; error?: string }
 async function post(payload: object): Promise<Reply> {
   let r: Response
   try {
@@ -111,17 +112,24 @@ export function modelsFor(task: 'review' | 'polish', s: AiSettings): { mode: 'si
   return { mode: 'single', models: pick ? [pick] : [] }
 }
 
+// Personal details are masked here, in the browser, so emails and phone numbers never leave it on the way to the AI.
+// The AI answers with placeholders such as "[email 1]", and they are put back before anything is shown or checked.
+// `masked` says what was hidden, for the notice ("2 email addresses and 1 phone number"), or '' when nothing was.
 export async function aiReview(text: string, s: AiSettings) {
   const { mode, models } = modelsFor('review', s)
-  const j = await post({ task: 'review', text, mode, models })
-  return { runs: j.runs ?? [], skipped: j.skipped ?? [] }
+  const m = maskPii(text)
+  const j = await post({ task: 'review', text: m.text, mode, models })
+  const runs = (j.runs ?? []).map(r => (r.ok ? { ...r, result: unmaskPii(r.result, m.map) } : r))
+  return { runs, skipped: j.skipped ?? [], masked: describeMasked(m.counts) }
 }
 export async function aiPolish(questions: string[], format: 'email' | 'chat', s: AiSettings) {
   const { models } = modelsFor('polish', s)
-  const j = await post({ task: 'polish', questions, format, models })
-  const message = (j.result as { message?: unknown })?.message
+  // Mask all questions together, so the same email in two questions gets the same placeholder.
+  const m: Masked = maskPii(questions.join('\n\u0000\n'))
+  const j = await post({ task: 'polish', questions: m.text.split('\n\u0000\n'), format, models })
+  const message = unmaskPii((j.result as { message?: unknown })?.message, m.map)
   if (typeof message !== 'string' || !message.trim()) throw new Error('The AI answer was empty. Try again.')
-  return { message: message.trim(), model: j.model ?? '', skipped: j.skipped ?? [] }
+  return { message: message.trim(), model: j.model ?? '', skipped: j.skipped ?? [], masked: describeMasked(m.counts) }
 }
 
 // ---------- Checking answers ----------
