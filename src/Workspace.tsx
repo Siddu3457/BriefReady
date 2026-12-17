@@ -5,7 +5,7 @@ import { analyzeAny, analyzeThread, choose, conflictQuestion, messageLabel, open
 import { CHAT_ACCEPT, readChatFile } from './lib/chatFile'
 import { SAMPLE_THREAD } from './data/threadSamples'
 import { applyReply, type Change } from './engine/replyLoop'
-import { rankQuestions, formatMessage } from './engine/questions'
+import { rankQuestions, formatMessage, mailtoLink } from './engine/questions'
 import { toMarkdown, type ExportData } from './engine/exportMarkdown'
 import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
@@ -15,13 +15,13 @@ import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import HeroArt from './components/HeroArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconConfirmed, IconCopy, IconDownload, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
+import { IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconShield, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
-import { registerWorkspace, takeStash, type Snapshot } from './lib/snapshot'
+import { registerWorkspace, takeStash, type Opened, type Snapshot } from './lib/snapshot'
 import { saveBrief } from './lib/briefs'
-import { addClient, emptyClient, listClients, type Client } from './lib/clients'
+import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiStatus, type AiSuggestion } from './lib/ai'
@@ -118,6 +118,10 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [saveClients, setSaveClients] = useState<Client[] | null>(null)
   const [saveClient, setSaveClient] = useState('')
   const [newClientName, setNewClientName] = useState('')
+  // The saved brief that is open, and its client. The client's name and email are only used here in the browser
+  // (message greeting, email link, printed copy) and are never sent to the AI.
+  const [opened, setOpened] = useState<Opened | null>(null)
+  const [openedClient, setOpenedClient] = useState<Client | null>(null)
   const [tipClosed, setTipClosed] = useState(false)
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
@@ -180,7 +184,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   // A question whose field you filled in yourself starts unticked; you can still tick it to ask anyway.
   const isOff = (key: string) => qOff[key] ?? byYou(key)
   const asked = ranked.filter(q => !isOff(q.key))
-  const message = formatMessage(asked.map(qText).filter(t => t.trim()), chat ? 'chat' : 'email')
+  const message = formatMessage(asked.map(qText).filter(t => t.trim()), chat ? 'chat' : 'email', openedClient?.name)
   // Style is not one of the 13 decisions, so an absent style is not a gap worth showing
   const shown = found.filter(f => !(f.key === 'style' && f.label === 'missing'))
   const openNames = shown.filter(f => f.label !== 'confirmed' && f.key !== 'deliverable').map(f => f.name)
@@ -226,7 +230,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   // Other screens (My briefs, Google sign-in, the landing page) can read or load the current work.
   const snapshot = (): Snapshot => ({ v: 1, found, edits, items, removed, qEdits, qOff, chat })
-  function load(s: Snapshot, original: string, at = 2) {
+  function load(s: Snapshot, original: string, at = 2, from: Opened | null = null) {
+    setOpened(from)
     lastCount.current = confirmedCount(s.found)
     setText(original); setInput(original); setFound(s.found); setEdits(s.edits ?? {}); setItems(s.items ?? []); setRemoved(s.removed ?? [])
     setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setThread(null); setConflicts([]); setChanges(null); setProgress(null); setReply('')
@@ -237,7 +242,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   useEffect(() => {
     registerWorkspace({
       snapshot: () => { const l = latest.current; return l.hasResult || l.input ? { snap: l.snapshot(), text: l.text, input: l.input, step: l.step } : null },
-      load: (s, t, at) => latest.current.load(s, t, at),
+      load: (s, t, at, o) => latest.current.load(s, t, at, o),
       example: () => { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t) },
     })
     if (demo) { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t); return () => registerWorkspace(null) }
@@ -245,6 +250,15 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (back) { if (back.snap.found.length) load(back.snap, back.text, back.step || 2); setInput(back.input) }
     return () => registerWorkspace(null)
   }, [])
+
+  // Look up the open brief's client (signed-in users only). A database without clients simply gives no name.
+  const openedClientId = user ? opened?.clientId ?? null : null
+  useEffect(() => {
+    if (!openedClientId) { setOpenedClient(null); return }
+    let live = true
+    getClient(openedClientId).then(c => { if (live) setOpenedClient(c) }).catch(() => { if (live) setOpenedClient(null) })
+    return () => { live = false }
+  }, [openedClientId])
 
   const go = (i: number) => {
     if (demo && i < 1) { navigate('/'); return }
@@ -260,7 +274,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (people.length > 1) res = analyzeThread(t, [people[0]])
     setThread(res.messages.length ? res : null)
     setText(t); setFound(res.findings); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setJustPasted(false); setReached(1); setSaving('closed'); setTipClosed(false); setAiKeys([]); setAiPrev({})
+    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({})
     go(1)
   }
   const run = () => check(input)
@@ -357,15 +371,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         setSaveClients(l => [...(l ?? []), c]); setSaveClient(c.id); setNewClientName('')
       }
       await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null, clientId)
+      setOpened({ title: saveTitle.trim().slice(0, 120) || 'Untitled brief', clientId })
       setSaving('closed'); notify(clientName ? `Saved to My briefs, under ${clientName}` : 'Saved to My briefs')
     } catch (e) { setSaving('open'); setNote(`Not saved. ${authMessage(e)}`) }
   }
   function openSave() {
     const deliverable = found.find(f => f.key === 'deliverable' && f.label !== 'missing')?.quote
-    setSaveTitle(deliverable ? `${deliverable.charAt(0).toUpperCase()}${deliverable.slice(1)} brief` : text.trim().slice(0, 48) || 'Untitled brief')
+    setSaveTitle(opened?.title ? opened.title : deliverable ? `${deliverable.charAt(0).toUpperCase()}${deliverable.slice(1)} brief` : text.trim().slice(0, 48) || 'Untitled brief')
     setSaveOriginal(false); setSaving('open')
     setNewClientName('')
-    listClients().then(l => { setSaveClients(l); setSaveClient(c => l.some(x => x.id === c) ? c : '') }).catch(() => { setSaveClients(null); setSaveClient('') })
+    listClients().then(l => { setSaveClients(l); setSaveClient(c => { const want = opened?.clientId ?? c; return l.some(x => x.id === want) ? want! : '' }) }).catch(() => { setSaveClients(null); setSaveClient('') })
   }
 
   const statusLine = <p id="status" role="status" className="min-h-6 text-[15px] font-medium text-heading">{note}</p>
@@ -655,9 +670,14 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               className={`min-h-10 cursor-pointer px-5 text-[15px] font-medium ${chat === !!i ? 'bg-primary text-on-primary' : 'text-heading hover:bg-raised'}`}>{n}</button>)}
           </div>
         </div>
+        {openedClient && asked.length > 0 && <p className="text-[15px] text-muted">
+          {chat ? 'For' : 'To'} <b className="font-medium text-heading">{openedClient.name}</b>{!chat && openedClient.email && <> &lt;{openedClient.email}&gt;</>}
+          {' · '}from your saved client. Only your browser uses these details; they are never sent to the AI.
+        </p>}
         <div className="whitespace-pre-wrap border border-line bg-surface p-6 text-[16px] leading-[1.7]">{asked.length ? message : 'No questions selected. Tick at least one question to build the message.'}</div>
         <div className="flex flex-wrap gap-3">
           <button className="btn btn-primary min-h-12 px-7" disabled={!asked.length} onClick={() => copy(message, 'Message')}><IconCopy className="size-4" />Copy message</button>
+          {!chat && openedClient?.email && asked.length > 0 && <a className="btn" href={mailtoLink(openedClient.email, message)}><IconMail className="size-4" />Open in email app</a>}
           {exportButtons}
         </div>
         <AiPolish status={ai} questions={asked.map(qText).filter(t => t.trim())} format={chat ? 'chat' : 'email'} onCopy={d => copy(d, 'AI draft')} />
@@ -728,7 +748,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         ? <NextBar quiet={step === 3} onBack={() => go(step - 1)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={() => go(step + 1)} />
         : <NextBar onBack={() => go(3)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={() => go(2)} />)}
       <Confetti burst={burst} />
-      {hasResult && active && <PrintBrief data={exportData()} found={found} />}
+      {hasResult && active && <PrintBrief data={exportData()} found={found} title={opened?.title} client={openedClient} />}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { analyze } from './ruleEngine'
-import { rankQuestions, formatMessage, questionText } from './questions'
+import { rankQuestions, formatMessage, mailtoLink, questionText } from './questions'
 import { toMarkdown } from './exportMarkdown'
 import { SAMPLES } from '../data/decisionsAndRules'
 
@@ -46,6 +46,19 @@ describe('channel formats', () => {
     const m = formatMessage(['A?', 'B?'], 'chat')
     expect(m).toContain('1. A?\n2. B?')
     expect(m).not.toContain('Subject')
+  })
+  it('greets a saved client by name', () => {
+    expect(formatMessage(['A?'], 'email', '  Priya  Sharma ')).toContain('\n\nHello Priya Sharma,\n\n')
+    expect(formatMessage(['A?'], 'chat', 'Priya')).toMatch(/^Hi Priya! /)
+    expect(formatMessage(['A?'], 'email', '')).toContain('\n\nHello,\n\n')
+  })
+  it('builds a mailto link with subject and body, without the Subject line in the body', () => {
+    const link = mailtoLink('priya@studio.in', formatMessage(['Which pages & when?'], 'email', 'Priya'))
+    expect(link.startsWith('mailto:priya%40studio.in?subject=A%20few%20details%20before%20I%20start&body=')).toBe(true)
+    const body = decodeURIComponent(link.split('&body=')[1])
+    expect(body).toMatch(/^Hello Priya,/)
+    expect(body).toContain('1. Which pages & when?')
+    expect(body).not.toContain('Subject:')
   })
 })
 

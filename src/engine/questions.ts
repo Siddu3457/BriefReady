@@ -52,9 +52,21 @@ export function rankQuestions(findings: Finding[], max = 8, override: Record<str
   return out.map((q, i) => ({ q, i })).sort((a, b) => b.q.score - a.q.score || a.i - b.i).map(x => x.q).slice(0, max)
 }
 
-export function formatMessage(texts: string[], channel: Channel): string {
+// name: the client's name when the brief belongs to a saved client. Built in the browser only, never sent to the AI.
+export function formatMessage(texts: string[], channel: Channel, name = ''): string {
   const list = texts.map((t, i) => `${i + 1}. ${t}`).join('\n')
+  const who = name.replace(/\s+/g, ' ').trim()
   return channel === 'chat'
-    ? `Hi! A few quick questions before I start:\n\n${list}`
-    : `Subject: A few details before I start\n\nHello,\n\nCould you confirm these points?\n\n${list}\n\nThank you.`
+    ? `Hi${who ? ` ${who}` : ''}! A few quick questions before I start:\n\n${list}`
+    : `Subject: ${EMAIL_SUBJECT}\n\nHello${who ? ` ${who}` : ''},\n\nCould you confirm these points?\n\n${list}\n\nThank you.`
+}
+
+export const EMAIL_SUBJECT = 'A few details before I start'
+
+// A mailto: link that opens the user's email app with the address, subject and questions filled in.
+export function mailtoLink(to: string, message: string): string {
+  const m = message.match(/^Subject: (.*)\n\n([\s\S]*)$/)
+  const subject = m ? m[1] : EMAIL_SUBJECT
+  const body = m ? m[2] : message
+  return `mailto:${encodeURIComponent(to.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }

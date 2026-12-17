@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
 import { IconPencil, IconTrash } from '../components/Icons'
 import { useAuth, deleteAccount } from '../lib/auth'
-import { deleteBrief, getBrief, listBriefs, renameBrief, setBriefClient, type BriefSummary } from '../lib/briefs'
+import StatusPicker from '../components/StatusPicker'
+import { BRIEF_STATUSES, deleteBrief, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { listClients, type Client } from '../lib/clients'
 import { navigate, rememberReturn } from '../lib/router'
 import { loadWork } from '../lib/snapshot'
@@ -51,7 +52,7 @@ export default function Account() {
 
   async function open(id: string) {
     setBusy(id)
-    try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2); navigate('/app') }
+    try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2, { title: b.title, clientId: b.client_id }); navigate('/app') }
     catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
   }
   async function rename() {
@@ -73,6 +74,14 @@ export default function Account() {
       const name = clients?.find(c => c.id === clientId)?.name
       notify(name ? `Moved “${r.title}” to ${name}` : `“${r.title}” has no client now`)
     } catch (e) { setError(`Could not change the client. ${authMessage(e)}`) } finally { setBusy('') }
+  }
+  async function changeStatus(r: BriefSummary, status: BriefStatus) {
+    setBusy(r.id)
+    try {
+      await setBriefStatus(r.id, status)
+      setRows(x => x?.map(b => b.id === r.id ? { ...b, status } : b) ?? x)
+      notify(`“${r.title}” is now ${BRIEF_STATUSES.find(s => s.value === status)?.label}`)
+    } catch (e) { setError(e instanceof StatusNotSetUp ? e.message : `Could not change the status. ${authMessage(e)}`) } finally { setBusy('') }
   }
   async function removeAccount() {
     setBusy('account')
@@ -115,6 +124,7 @@ export default function Account() {
                         <p className="truncate font-semibold">{r.title}</p>
                         <p className="text-[14px] text-muted">{when(r.created_at)}{r.has_original ? ' · includes the original request' : ''}</p>
                       </div>
+                      {r.status && <StatusPicker value={r.status} title={r.title} busy={busy === r.id} onChange={s => changeStatus(r, s)} />}
                       {clients && <>
                         <label htmlFor={`c-${r.id}`} className="sr-only">Client for {r.title}</label>
                         <select id={`c-${r.id}`} className="btn btn-sm max-w-[12rem]" value={r.client_id ?? ''} disabled={busy === r.id}
