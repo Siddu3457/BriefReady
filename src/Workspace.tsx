@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { DECISIONS, SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
-import { analyze, type Finding, type Label } from './engine/ruleEngine'
+import { type Finding, type Label } from './engine/ruleEngine'
+import { analyzeAny, analyzeThread, conflictQuestion, messageLabel, resolveConflict, type Conflict, type Source, type ThreadResult } from './engine/thread'
+import { SAMPLE_THREAD } from './data/threadSamples'
 import { applyReply, type Change } from './engine/replyLoop'
 import { rankQuestions, formatMessage } from './engine/questions'
 import { toMarkdown, type ExportData } from './engine/exportMarkdown'
@@ -110,6 +112,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [aiKeys, setAiKeys] = useState<string[]>([])
   const [aiPrev, setAiPrev] = useState<Record<string, Finding>>({})
+  // Set when the pasted text is a conversation (WhatsApp, email thread); null for a single message.
+  const [thread, setThread] = useState<ThreadResult | null>(null)
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -133,7 +137,23 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const src = (f: Finding) => fieldSource(f, edits[f.key])
   const byYou = (key: string) => { const f = found.find(x => x.key === key); return !!f && src(f).source === 'you' }
   function resetField(key: string) { setEdits(e => { const n = { ...e }; delete n[key]; return n }) }
-  const ranked = rankQuestions(found)
+  const conflictText = Object.fromEntries((thread?.conflicts ?? []).map(c => [c.key, conflictQuestion(c, thread!.messages)]))
+  const ranked = rankQuestions(found, 8, conflictText)
+  // Which message a quote came from, for conversations.
+  const fromMsg = (key: string, quote: string) => thread?.sources[key]?.find(x => x.quote === quote)?.n
+  const msgName = (n: number) => messageLabel(thread?.messages.find(m => m.n === n), n)
+  const authors = [...new Set((thread?.messages ?? []).map(m => m.author).filter(Boolean))]
+  // Re-run the merge counting only the chosen people's messages as the client's words.
+  function countAuthors(list: string[]) {
+    const r = analyzeThread(text, list)
+    lastCount.current = confirmedCount(r.findings)
+    setThread(r); setFound(r.findings); setAiKeys([]); setAiPrev({})
+  }
+  function pickSide(c: Conflict, o: Source) {
+    setFound(fs => resolveConflict(fs, c, o))
+    setThread(t => t && { ...t, conflicts: t.conflicts.filter(x => x.key !== c.key) })
+    notify(`${c.name} set to “${o.quote}”`)
+  }
   const qText = (q: { key: string; text: string }) => qEdits[q.key] ?? q.text
   // A question whose field you filled in yourself starts unticked; you can still tick it to ask anyway.
   const isOff = (key: string) => qOff[key] ?? byYou(key)
@@ -187,7 +207,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function load(s: Snapshot, original: string, at = 2) {
     lastCount.current = confirmedCount(s.found)
     setText(original); setInput(original); setFound(s.found); setEdits(s.edits ?? {}); setItems(s.items ?? []); setRemoved(s.removed ?? [])
-    setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setConflicts([]); setChanges(null); setProgress(null); setReply('')
+    setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setThread(null); setConflicts([]); setChanges(null); setProgress(null); setReply('')
     setReached(4); setNote(''); setStep(at)
   }
   const latest = useRef({ snapshot, load, text, input, step, hasResult, check: (_: string) => {} })
@@ -212,7 +232,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function check(t: string) {
     if (!t.trim()) { setNote('Paste the client’s message first, or choose a sample below.'); box.current?.focus(); return }
     lastCount.current = 0
-    setText(t); setFound(analyze(t)); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
+    // A conversation with several people starts by counting the first speaker as the client; the user can change it.
+    let res = analyzeAny(t)
+    const people = [...new Set(res.messages.map(m => m.author).filter(Boolean))]
+    if (people.length > 1) res = analyzeThread(t, [people[0]])
+    setThread(res.messages.length ? res : null)
+    setText(t); setFound(res.findings); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
     setJustPasted(false); setReached(1); setSaving('closed'); setTipClosed(false); setAiKeys([]); setAiPrev({})
     go(1)
   }
@@ -332,7 +357,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <label htmlFor="request" className="sr-only">Client’s message</label>
           <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
             className="block min-h-[150px] w-full resize-none bg-transparent p-3 text-[17px] leading-[1.7] text-ink outline-none"
-            placeholder="Paste the client’s message here…"
+            placeholder="Paste the client’s message, or a whole WhatsApp or email thread…"
             value={input} onChange={e => onType(e.target.value)} onPaste={e => afterPaste(e.clipboardData.getData('text'))}
             onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); run() } }} />
           <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
@@ -348,6 +373,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Sample messages">
           <span className="text-[14px] text-muted">Try a sample:</span>
           {Object.entries(SAMPLES).map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} className="btn btn-sm">{n}</button>)}
+          <button type="button" onClick={() => pickSample(SAMPLE_THREAD)} className="btn btn-sm">WhatsApp thread</button>
         </div>
         <div className="mt-4 text-center">{statusLine}</div>
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] text-muted"><IconShield className="size-4 shrink-0" />Runs in your browser. Nothing you paste is stored, or sent anywhere unless you choose AI assist.</p>
@@ -377,8 +403,39 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         ))}
       </dl>
+      {thread && <section aria-labelledby="thread-title" className="panel">
+        <h2 id="thread-title" className="text-[24px]">Conversation of {thread.messages.length} messages</h2>
+        <p className="mt-2 text-[15px] text-muted">Each message was checked on its own, then merged. Every quote below names the message it came from.</p>
+        {authors.length > 1 && <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Whose messages are the client’s">
+          <span className="text-[15px]">Client’s messages:</span>
+          {authors.map(a => {
+            const on = thread.counted.length === 0 || thread.counted.includes(a)
+            return <button key={a} type="button" aria-pressed={on} className={`btn btn-sm ${on ? '!border-heading !text-heading' : ''}`}
+              onClick={() => { const cur = thread.counted.length ? thread.counted : authors; const next = on ? cur.filter(x => x !== a) : [...cur, a]; if (next.length) countAuthors(next.length === authors.length ? [] : next) }}>
+              {on && <IconTick className="size-4" />}{a}</button>
+          })}
+        </div>}
+        {thread.conflicts.length > 0 && <div className="mt-6 space-y-5">
+          <h3 className="text-[18px] font-semibold text-heading">{thread.conflicts.length === 1 ? 'One decision changed' : `${thread.conflicts.length} decisions changed`} during the conversation</h3>
+          {thread.conflicts.map(c => (
+            <div key={c.key} className="border-l-2 border-accent pl-4">
+              <p className="font-semibold text-heading">{c.name}{c.kind === 'possible' && <span className="ml-2 text-[14px] font-normal text-muted">(one of these was said with a “maybe”)</span>}</p>
+              <p className="text-[15px] text-muted">Which one stands? Pick one, or ask the client.</p>
+              <ul className="mt-2 space-y-2">
+                {c.options.map(o => (
+                  <li key={o.n + o.quote} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-[16px]">“{o.quote}”</span>
+                    <span className="text-[13px] text-muted">{msgName(o.n)}</span>
+                    <button type="button" className="btn btn-sm" onClick={() => pickSide(c, o)} aria-label={`Use “${o.quote}” for ${c.name}`}>Use this</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>}
+      </section>}
       {text && <section aria-labelledby="orig-title" className="panel">
-        <h2 id="orig-title" className="text-[24px]">Original message</h2>
+        <h2 id="orig-title" className="text-[24px]">{thread ? 'Original conversation' : 'Original message'}</h2>
         <p ref={messageBox} className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-[17px] leading-[1.9]">{renderHighlights(text, found, refs, jumpTo)}</p>
         <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-muted">
           <span className="font-medium uppercase tracking-[0.08em]">Key</span>
@@ -412,6 +469,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                           <button key={q} type="button" onClick={() => showProof(f, q)} aria-label={`Show “${q}” in the original message`}
                             className="cursor-pointer rounded-[6px] text-left text-ink underline decoration-line underline-offset-4 hover:decoration-accent">
                             <span aria-hidden="true" className="mr-1 text-muted">↳</span>“{q}”
+                            {fromMsg(f.key, q) && <span className="ml-1.5 text-[13px] text-muted no-underline">({msgName(fromMsg(f.key, q)!)})</span>}
                           </button>
                         ))}
                       </p>}
