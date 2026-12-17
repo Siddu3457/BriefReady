@@ -265,7 +265,8 @@ test('buttons react to hover (lift and glow), but a disabled button does not', a
   await page.waitForTimeout(250)
   const on = await style()
   expect(on.sh).not.toBe('none')
-  expect(on.t).not.toBe('none')
+  // A small lift and a slight enlarge: matrix(a, b, c, d, tx, ty) with a > 1
+  expect(parseFloat(on.t.replace('matrix(', ''))).toBeGreaterThan(1)
 })
 
 test('hovering a finding shows a soft rounded highlight inside its card, not a flat full-width band', async ({ page }) => {
