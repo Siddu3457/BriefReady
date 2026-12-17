@@ -70,3 +70,49 @@ export function mailtoLink(to: string, message: string): string {
   const body = m ? m[2] : message
   return `mailto:${encodeURIComponent(to.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
+
+// ── "Copy reply to client": the top questions as a short, friendly WhatsApp message ──
+
+export type ReplyLang = 'en' | 'hinglish'
+export const REPLY_MAX = 5
+
+// Common Hindi words written in Latin letters. Two or more distinct hits means the client writes in Hinglish.
+const HINGLISH_WORDS = /\b(?:hai|hain|chahiye|kya|nahi|nahin|mujhe|humein|hume|aap|aapka|apna|karna|karni|karo|kar|dena|dijiye|wala|wali|bhi|aur|lekin|abhi|jaldi|thoda|accha|acha|bas|kitna|kab|kaise|jaisa|matlab|yaar|ji|mein|ke|ki|ka|liye|hum|hamare|hamari|mera|mere|meri|tak|pe|baad|kal|toh|hona|honi|sakte|chalega|bhai|bhaiya)\b/gi
+
+// Hinglish when the text is Devanagari or uses two or more Hinglish words. A Hindi or Hinglish rule match counts
+// as one word, since some patterns (e.g. "rupees") also appear in English messages.
+export function replyLanguage(text: string, langs: (string | undefined)[] = []): ReplyLang {
+  if (/[\u0900-\u097F]/.test(text)) return 'hinglish'
+  const hits = new Set((text.match(HINGLISH_WORDS) ?? []).map(w => w.toLowerCase())).size
+  const rule = langs.some(l => l === 'hindi' || l === 'hinglish') ? 1 : 0
+  return hits + rule >= 2 ? 'hinglish' : 'en'
+}
+
+// name: a saved client's name, used in the browser only. Questions stay as written (they quote the client's own words).
+export function whatsappReply(texts: string[], lang: ReplyLang = 'en', name = ''): string {
+  const qs = texts.map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  if (!qs.length) return ''
+  const top = qs.slice(0, REPLY_MAX)
+  const rest = qs.length - top.length
+  const who = name.replace(/\s+/g, ' ').trim().split(' ')[0]
+  const list = top.map((t, i) => `${i + 1}. ${t}`).join('\n')
+  if (lang === 'hinglish') {
+    return [
+      `Namaste${who ? ` ${who}` : ''} ji! 🙏 Details ke liye thank you.`,
+      `Kaam shuru karne se pehle bas ${top.length === 1 ? 'ek cheez' : `${top.length} cheezein`} confirm karni ${top.length === 1 ? 'hai' : 'hain'}:`,
+      list,
+      ...(rest ? [`Baaki ${rest} chhoti ${rest === 1 ? 'baat' : 'baatein'} baad mein dekh lenge.`] : []),
+      'Jab time mile, number ke saath reply kar dijiye. Thank you!',
+    ].join('\n\n')
+  }
+  return [
+    `Hi${who ? ` ${who}` : ''}! Thanks for the details 🙂`,
+    `Before I start, could you quickly confirm ${top.length === 1 ? 'one thing' : `${top.length} things`}?`,
+    list,
+    ...(rest ? [`There ${rest === 1 ? 'is 1 smaller point' : `are ${rest} smaller points`} we can sort out later.`] : []),
+    'Just reply with the number and your answer whenever it suits you. Thanks!',
+  ].join('\n\n')
+}
+
+// Opens WhatsApp (app or web) with the message filled in; the user still picks the chat and presses send.
+export const whatsappLink = (message: string) => `https://wa.me/?text=${encodeURIComponent(message)}`
