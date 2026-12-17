@@ -16,7 +16,7 @@ npm run build             # type-check and production build
 
 ## 1. Automated tests (Vitest)
 
-**236 tests in 18 files, all passing.**
+**239 tests in 18 files, all passing.**
 
 | File | Tests | What it covers |
 |---|---|---|
@@ -73,10 +73,10 @@ See [ACCESSIBILITY.md](ACCESSIBILITY.md): axe-core with no violations on the aud
 
 ## 6. Browser end-to-end tests (Playwright)
 
-**16 tests in 2 files, all passing** (`npm run e2e`, 27 seconds). `playwright.config.ts` starts two local dev servers: one in guest mode, and one pointed at a fake Supabase address that the tests answer themselves, so nothing touches a real database or AI provider.
+**17 tests in 2 files, all passing** (`npm run e2e`, 27 seconds). `playwright.config.ts` starts two local dev servers: one in guest mode, and one pointed at a fake Supabase address that the tests answer themselves, so nothing touches a real database or AI provider.
 
 - `e2e/reliability.e2e.ts`: the main journey; empty and wordless input; Devanagari text; a refresh mid-journey and on the Paste screen keeps the work; double clicks on Next and Back move one step; the same reply twice; a non-chat or empty file is refused; a long chat is cut to the limit and says so; AI rate limit, timeout and offline errors show a message and the button comes back; a whole conversation goes to the AI in one request even when sent twice quickly.
-- `e2e/accounts.e2e.ts`: saving twice; My briefs and Clients that fail to load show the error and Try again; a database that never answers ends with a message, not an endless spinner.
+- `e2e/accounts.e2e.ts`: saving twice; a conversation over 3,000 characters saves with its original text cut to 3,000 and a message; My briefs and Clients that fail to load show the error and Try again; a database that never answers ends with a message, not an endless spinner.
 
 They are not yet run automatically in CI (there is no workflow in `.github/`).
 

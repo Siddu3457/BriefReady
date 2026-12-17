@@ -58,12 +58,24 @@ export async function getBrief(id: string): Promise<BriefRow> {
   return { ...(old.data as Omit<BriefRow, 'client_id'>), client_id: null }
 }
 
-export async function saveBrief(title: string, brief: Snapshot, original: string | null, clientId: string | null = null) {
+// The database keeps at most 3,000 characters of the original text (docs/supabase.sql), but a pasted conversation
+// can be 12,000. Rather than fail the save, keep the start of it and say so.
+export const ORIGINAL_LIMIT = 3000
+export function fitOriginal(original: string | null): { text: string | null; trimmed: boolean } {
+  // Counted in code points, as Postgres char_length does, so Hindi or emoji text is never cut mid-character.
+  if (original == null || Array.from(original).length <= ORIGINAL_LIMIT) return { text: original, trimmed: false }
+  return { text: Array.from(original).slice(0, ORIGINAL_LIMIT).join(''), trimmed: true }
+}
+
+// Returns whether the original text had to be shortened to fit.
+export async function saveBrief(title: string, brief: Snapshot, original: string | null, clientId: string | null = null): Promise<{ trimmed: boolean }> {
   const sb = await getSupabase()
-  const row: Record<string, unknown> = { title: title.trim().slice(0, 120) || 'Untitled brief', brief, original_text: original }
+  const fit = fitOriginal(original)
+  const row: Record<string, unknown> = { title: title.trim().slice(0, 120) || 'Untitled brief', brief, original_text: fit.text }
   if (clientId) row.client_id = clientId
   const { error } = await sb.from('briefs').insert(row)
   if (error) throw isMissingSchema(error) ? new ClientsNotSetUp() : error
+  return { trimmed: fit.trimmed }
 }
 
 export async function renameBrief(id: string, title: string) {
