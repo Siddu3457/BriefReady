@@ -41,7 +41,7 @@ const SlowNote = () => <p role="status" className="text-[14px] text-muted">Still
 function Off() {
   return <p className="text-[14px] text-muted">AI assist is off on this site. <span className="text-ink">Site owner:</span> add a free key such as <code>GEMINI_API_KEY</code> on the server to switch it on (see the README).</p>
 }
-const SettingsLink = () => <a href="#/settings" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] text-heading underline decoration-accent underline-offset-4"><IconGear className="size-4" /><span className="max-sm:sr-only">AI settings</span></a>
+const SettingsLink = () => <a href="#/settings" title="AI settings" className="inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 text-[14px] text-heading underline decoration-accent underline-offset-4"><IconGear className="size-4" /><span className="sr-only">AI settings</span></a>
 
 
 type ReviewResult = ReturnType<typeof mergeRuns> & { forText: string; key: string; keys: string[]; runs: Run[]; skipped: { model: string; error: string }[]; masked: string; cached: boolean }
@@ -52,7 +52,7 @@ export type FixActions = { onFixes: (f: AiFix[]) => void; onPick: (key: string, 
 // One row of the result: an item, what the AI suggests, and one Accept.
 type Row = { id: string; name: string; what: string; text: string; accept: () => void }
 
-const Title = () => <h2 id="ai-review-title" className="flex items-center gap-2 text-[22px]"><IconSpark className="size-5 text-accent" />AI second opinion</h2>
+const Title = () => <h2 id="ai-review-title" className="flex items-center gap-2 whitespace-nowrap text-[22px]"><IconSpark className="size-5 text-accent" />AI second opinion</h2>
 const PURPOSE = 'Find what the rules missed.'
 
 // Review: one button. The AI rereads the message for the items the rules left open and returns a short list:
@@ -108,8 +108,8 @@ export function AiReview({ status, text, found, onAccept, fix }: { status: AiSta
           {rows.length === 0
             ? <p className="text-[15px]" data-testid="ai-summary">{current.suggestions.length || current.fixes.length ? 'All done.' : 'Nothing to add.'}</p>
             : <ul className="divide-y divide-line border-y border-line" data-testid="ai-rows">{rows.map(r => (
-              <li key={r.id} className="flex items-center gap-3 py-2.5" data-testid="ai-row">
-                <p className="min-w-0 flex-1 text-[15px]"><b className="font-semibold text-heading">{r.name}</b> <span className="ai-chip mx-1 normal-case tracking-normal">{r.what}</span>“{r.text}”</p>
+              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5" data-testid="ai-row">
+                <p className="min-w-[11rem] flex-1 text-[15px]"><b className="font-semibold text-heading">{r.name}</b> <span className="ai-chip mx-1 normal-case tracking-normal">{r.what}</span>“{r.text}”</p>
                 <button className="btn btn-sm btn-accent" onClick={() => { r.accept(); setHandled(h => [...h, r.id]) }}>Accept<span className="sr-only"> {r.name}</span></button>
                 <button type="button" aria-label={`Dismiss ${r.name}`} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-heading" onClick={() => setHandled(h => [...h, r.id])}><IconX className="size-4" /></button>
               </li>

@@ -537,7 +537,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         ))}
       </dl>
-      {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} fix={aiActions} />}
       {thread && <section aria-labelledby="thread-title" className="panel">
         <h2 id="thread-title" className="text-[24px]">Conversation of {thread.messages.length} messages</h2>
         <p className="mt-2 text-[15px] text-muted">Each message was checked on its own, then merged. Every quote below names the message it came from.</p>
@@ -837,7 +836,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   return (
     <div hidden={!active}>
-      <div className="wrap space-y-8 pt-6 pb-10 print:hidden">
+      <div className={`wrap space-y-8 pt-6 pb-10 print:hidden ${step === 1 ? 'xl:max-w-[1380px]' : ''}`}>
         {demo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-raised px-4 py-3 text-[15px]">
           <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
             <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
@@ -850,14 +849,21 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <div className="flex gap-2"><a href="#/signup" className="btn btn-primary btn-sm">Get started free</a><a href="#/login" className="btn btn-sm">Sign in</a></div>
         </div>}
         <div className={demo ? '' : 'lg:hidden'}><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
-        <section key={step} aria-labelledby="step-title" className="rise space-y-10">
-          {pageTitle(title, sub)}
-          {body}
-          {statusLine}
-        </section>
+        {/* On Review the AI second opinion sits in its own column on the right (wide screens), apart from the rules'
+            results, so the two are never confused. On narrower screens it follows the results. */}
+        <div className={step === 1 ? 'space-y-10 xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-10 xl:space-y-0' : ''}>
+          <section key={step} aria-labelledby="step-title" className="rise min-w-0 space-y-10">
+            {pageTitle(title, sub)}
+            {body}
+            {statusLine}
+          </section>
+          {step === 1 && <aside aria-label="AI assistant" className="xl:sticky xl:top-6">
+            {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} fix={aiActions} />}
+          </aside>}
+        </div>
       </div>
       {active && (step < 4
-        ? <NextBar quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
+        ? <NextBar wide={step === 1} quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
         : <NextBar onBack={e => step2(3, e)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={e => step2(2, e)} />)}
       <Confetti burst={burst} />
       {hasResult && active && <PrintBrief data={exportData()} found={found} title={opened?.title} client={openedClient} />}

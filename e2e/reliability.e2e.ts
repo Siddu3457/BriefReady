@@ -139,8 +139,9 @@ test('the AI second opinion is one button and a short list to accept, asked once
   await ai.getByText('See what’s sent').click()
   await expect(ai.getByRole('region', { name: 'What the AI will see' })).toContainText('[amount 1]')
   expect(sent).toHaveLength(0)
-  // Above the original message and the findings, so it is seen without scrolling past everything.
-  expect((await ai.boundingBox())!.y).toBeLessThan((await page.locator('#orig-title').boundingBox())!.y)
+  // In its own column to the right of the rules' results on a wide screen, so the two are not confused.
+  const aiBox = (await ai.boundingBox())!, origBox = (await page.locator('#orig-title').boundingBox())!
+  expect(aiBox.x).toBeGreaterThan(origBox.x + origBox.width)
   await page.getByRole('button', { name: 'Get AI second opinion' }).click()
   const rows = page.getByTestId('ai-row')
   await expect(rows.first()).toContainText('Features Found“online menu”')
