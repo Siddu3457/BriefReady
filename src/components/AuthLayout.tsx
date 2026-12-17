@@ -67,12 +67,13 @@ function BrandPanel() {
   )
 }
 
-export default function AuthLayout({ children, dark, onTheme }: { children: ReactNode; dark: boolean; onTheme: () => void }) {
+export default function AuthLayout({ children, dark, onTheme, background }: { children: ReactNode; dark: boolean; onTheme: () => void; background?: ReactNode }) {
   const { path } = useRoute()
   const signup = path === '/signup'
   const sign = path === '/login'
   return (
-    <div className="grid min-h-app bg-surface text-ink lg:grid-cols-[1.05fr_1fr]">
+    <div className="isolate grid min-h-app bg-surface text-ink lg:grid-cols-[1.05fr_1fr]">
+      {background}
       <BrandPanel />
       <div className="flex min-w-0 flex-col">
         <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-6">

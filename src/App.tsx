@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import Workspace from './Workspace'
 import Landing from './pages/Landing'
 import Sidebar from './components/Sidebar'
@@ -14,6 +14,9 @@ import Legal, { LegalLinks } from './pages/Legal'
 import { AuthProvider, useAuth } from './lib/auth'
 import { navigate, rememberReturn, useRoute } from './lib/router'
 import { ToastProvider } from './lib/toast'
+
+// The moving 3D background loads after the page, in its own small file, so it never delays the first screen.
+const Background3D = lazy(() => import('./components/Background3D'))
 
 const THEME_KEY = 'briefready-theme'
 const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/check-email']
@@ -81,6 +84,7 @@ function Shell() {
     : route.path === '/client' ? <ClientPage id={route.query.get('id') ?? ''} />
     : legal ? <Legal kind={legal} />
     : null
+  const bg = <Suspense fallback={null}><Background3D dark={dark} /></Suspense>
   const about = route.path === '/about'
   const inApp = !page && !about
 
@@ -88,11 +92,12 @@ function Shell() {
   if (configured && !ready) return <div className="grid min-h-app place-items-center bg-surface" aria-busy="true"><span className="sr-only">Loading…</span><div className="skeleton h-3 w-40 rounded-full" /></div>
 
   // Sign-in and sign-up screens use the split-screen layout, with no sidebar.
-  if (authPage) return <AuthLayout dark={dark} onTheme={toggleTheme}>{page}</AuthLayout>
+  if (authPage) return <AuthLayout dark={dark} onTheme={toggleTheme} background={bg}>{page}</AuthLayout>
 
   // Not signed in: the public welcome page.
   if (locked) return (
-    <div className="min-h-app bg-surface text-ink">
+    <div className="isolate min-h-app bg-surface text-ink">
+      {bg}
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
         className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
       <PublicBar dark={dark} onTheme={toggleTheme} home={publicHome} />
@@ -104,11 +109,12 @@ function Shell() {
   )
 
   return (
-    <div className="min-h-app bg-canvas text-ink lg:p-4">
+    <div className="isolate min-h-app bg-canvas text-ink lg:p-4">
+      {bg}
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
         className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
 
-      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:min-h-[calc(var(--screen)-2rem)] lg:rounded-[28px] lg:border lg:border-line">
+      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:bg-surface/[.86] lg:min-h-[calc(var(--screen)-2rem)] lg:rounded-[28px] lg:border lg:border-line">
         {/* Desktop sidebar */}
         <aside aria-label="Sidebar" className="hidden w-[272px] shrink-0 border-r border-line bg-side print:hidden lg:block lg:rounded-l-[28px]">
           <div className="sticky top-4 max-h-[calc(var(--screen)-2rem)] overflow-y-auto">
