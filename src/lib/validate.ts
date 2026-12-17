@@ -24,6 +24,8 @@ export function authMessage(err: unknown): string {
   if (m.includes('already registered') || m.includes('already been registered')) return 'An account with this email already exists. Sign in instead.'
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts. Wait a minute, then try again.'
   if (m.includes('failed to fetch') || m.includes('network')) return 'Could not reach the server. Check your connection and try again.'
+  if (m.includes('jwt expired') || m.includes('invalid jwt') || m.includes('refresh token')) return 'Your sign-in has expired. Sign out and sign in again.'
+  if (m.includes('took too long')) return 'The server took too long to answer. Check your connection and try again.'
   if (m.includes('provider is not enabled')) return 'Google sign-in is not switched on for this site yet. Use email instead.'
   if (m.includes('password')) return raw
   return raw || 'Something went wrong. Please try again.'

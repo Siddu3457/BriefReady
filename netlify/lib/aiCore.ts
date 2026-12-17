@@ -28,7 +28,9 @@ export const PROVIDERS: Record<ProviderId, { name: string; keyVar: keyof AiEnv; 
   openrouter: { name: 'OpenRouter (free models)', keyVar: 'OPENROUTER_API_KEY', modelVar: 'OPENROUTER_MODEL', fallback: 'openrouter/free', signup: 'https://openrouter.ai/keys' },
 }
 const ORDER: ProviderId[] = ['gemini', 'groq', 'openrouter']
-const MAX_TEXT = 3000
+// Same as the paste box (12,000 characters, enough for a whole WhatsApp or email thread), plus room for the
+// masking placeholders, which can be a little longer than the short email or number they replace.
+export const MAX_TEXT = 12_500
 const MAX_QUESTIONS = 12
 const MAX_TEAM = 3
 const TIMEOUT_MS = 20_000      // one model
@@ -244,7 +246,13 @@ export const isSignedIn = async (token: string | undefined, env: AiEnv, fetchImp
 const WINDOW_MS = 60 * 60 * 1000
 const DEFAULT_LIMIT = 30
 const calls = new Map<string, number[]>()
-export const rateLimit = (env: AiEnv) => { const n = Number(env.AI_RATE_LIMIT ?? DEFAULT_LIMIT); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_LIMIT }
+// An unset or empty AI_RATE_LIMIT ("AI_RATE_LIMIT=") means the default, never "off": only an explicit 0 switches it off.
+export const rateLimit = (env: AiEnv) => {
+  const raw = (env.AI_RATE_LIMIT ?? '').trim()
+  if (!raw) return DEFAULT_LIMIT
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_LIMIT
+}
 // Counts one call for this user. Returns 0 when allowed, or the seconds to wait when the user is over the limit.
 export function takeCall(who: string, env: AiEnv, now = Date.now()): number {
   const limit = rateLimit(env)
@@ -289,7 +297,7 @@ export async function handleAi(method: string, body: unknown, env: AiEnv, fetchI
   let system: string, user: string, pii: Record<string, string> = {}, masked = 0
   if (b.task === 'review') {
     if (typeof b.text !== 'string' || !b.text.trim()) return err(400, 'Send the client’s message as "text".')
-    if (b.text.length > MAX_TEXT) return err(413, `The message is longer than ${MAX_TEXT} characters.`)
+    if (b.text.length > MAX_TEXT) return err(413, `The message is too long for AI assist (over ${MAX_TEXT.toLocaleString('en-IN')} characters). Trim older messages and try again.`)
     const m = maskPii(b.text); pii = m.map; masked = maskedCount(m)
     system = REVIEW_PROMPT; user = `<message>\n${m.text}\n</message>`
   } else if (b.task === 'polish') {

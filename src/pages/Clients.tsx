@@ -19,13 +19,15 @@ export default function Clients() {
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => { h.current?.focus() }, [])
   useEffect(() => {
     if (!user) return
-    setRows(null); setError(''); setMissing(false)
+    setRows(null); setError(''); setMissing(false); setLoadFailed(false)
     listClients()
       .then(async list => {
         setRows(list)
@@ -34,8 +36,8 @@ export default function Clients() {
         for (const b of briefs) if (b.client_id) c[b.client_id] = (c[b.client_id] ?? 0) + 1
         setCounts(c)
       })
-      .catch(e => { setRows([]); if (e instanceof ClientsNotSetUp) setMissing(true); else setError(`Could not load your clients. ${authMessage(e)}`) })
-  }, [user])
+      .catch(e => { setRows([]); if (e instanceof ClientsNotSetUp) setMissing(true); else { setLoadFailed(true); setError(`Could not load your clients. ${authMessage(e)}`) } })
+  }, [user, attempt])
 
   async function add(input: ClientInput) {
     setBusy(true); setError('')
@@ -73,6 +75,11 @@ export default function Clients() {
     {!missing && <section aria-label="Your clients" className="card !p-2 sm:!p-3">
       {rows === null
         ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14 rounded-[16px]" /><div className="skeleton h-14 rounded-[16px]" /></div>
+        : loadFailed
+          ? <div className="space-y-3 p-4">
+              <p className="font-medium">Your clients could not be loaded.</p>
+              <button className="btn" onClick={() => setAttempt(a => a + 1)}>Try again</button>
+            </div>
         : rows.length === 0
           ? <div className="space-y-3 p-4">
               <p className="font-medium">No clients yet.</p>

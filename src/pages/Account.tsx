@@ -19,6 +19,9 @@ export default function Account() {
   const h = useRef<HTMLHeadingElement>(null)
   const [rows, setRows] = useState<BriefSummary[] | null>(null)
   const [error, setError] = useState('')
+  // Set when the list itself could not be loaded: show the error and a retry, not "No saved briefs yet".
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [busy, setBusy] = useState('')
@@ -29,10 +32,10 @@ export default function Account() {
   useEffect(() => { h.current?.focus() }, [ready, user])
   useEffect(() => {
     if (!user) return
-    setRows(null)
-    listBriefs().then(setRows).catch(e => { setRows([]); setError(`Could not load your briefs. ${authMessage(e)}`) })
+    setRows(null); setError(''); setLoadFailed(false)
+    listBriefs().then(setRows).catch(e => { setRows([]); setLoadFailed(true); setError(`Could not load your briefs. ${authMessage(e)}`) })
     listClients().then(setClients).catch(() => setClients(null))
-  }, [user])
+  }, [user, attempt])
 
   const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">{children}</div>
 
@@ -100,6 +103,11 @@ export default function Account() {
     <section aria-label="Saved briefs" className="card !p-2 sm:!p-3">
       {rows === null
         ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14 rounded-[16px]" /><div className="skeleton h-14 rounded-[16px]" /></div>
+        : loadFailed
+          ? <div className="space-y-3 p-4">
+              <p className="font-medium">Your briefs could not be loaded.</p>
+              <button className="btn" onClick={() => setAttempt(a => a + 1)}>Try again</button>
+            </div>
         : rows.length === 0
           ? <div className="space-y-3 p-4">
               <p className="font-medium">No saved briefs yet.</p>
