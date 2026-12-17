@@ -67,7 +67,21 @@ Read these honestly:
 - The **held-out set** was written after tuning and is the fairer estimate. One rule (hedge words stop at a comma) was fixed after a miss there, so it is not fully unseen. One miss remains: "Let us catch up soon." is read as an unclear deadline.
 - Both sets are small and written by the team. This is not a representative study.
 
-Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`. The same numbers appear live in the app under **How it works** → "How accurate is the analysis?".
+### Hindi and Hinglish
+
+The engine also reads Hindi in Devanagari ("पांच पेज", "15 मार्च तक") and Hinglish, Hindi typed in Latin letters ("2 hafte mein", "Photos hum denge"). English rules run first; a Hindi or Hinglish rule (`src/data/hindiRules.ts`) is used only when it confirms what English left open, or finds a vague mention where English found nothing. Hindi doubt and negation words ("shayad", "लगभग", "नहीं", "pakka nahi") count as hedges. Quotes still pass the same existence check, and a finding from these rules is marked **Hindi rule** or **Hinglish rule** on the Review screen.
+
+| | Hindi/Hinglish tuning (21) | Hindi/Hinglish held-out (10) |
+|---|---|---|
+| Invented quotes | 0 | 0 |
+| Known gaps caught | 243 of 243 | 114 of 115 |
+| Exact label correct (before these rules) | 272 of 315 | 127 of 150 |
+| Exact label correct (now) | 315 of 315 | 144 of 150 |
+| Gaps wrongly called Confirmed | 0 | 1 |
+
+The held-out set was written after the rules were frozen and not used to tune them. Its six misses: "menu aur photos main ... bhej dunga" and "कंटेंट हमारी टीम लिखेगी" are read as unclear content, "Maintenance har mahine" as unclear maintenance, "Domain maine le liya hai" as unclear hosting, "t-shirt ka design" is not seen as a deliverable, and "Budget 2000 tak hai, shayad thoda upar" is wrongly Confirmed because the hedge sits after a comma. Both sets were written by the project's AI assistant and have not yet been checked by a native speaker.
+
+Reproduce: `npm test`, `npm run accuracy`, `npm run accuracy:holdout`, `npm run accuracy:hindi`. The same numbers appear live in the app under **How it works** → "How accurate is the analysis?".
 
 ## Architecture
 
@@ -92,6 +106,8 @@ src/data/
   decisionsAndRules.ts   13 decisions + deliverable + style: regexes, questions, sample requests
   answerKey.ts           26 hand-labelled requests (tuning)
   holdoutKey.ts          8 hand-labelled requests (held-out)
+  hindiRules.ts          Hindi (Devanagari) and Hinglish patterns for the same decisions
+  hindiKey.ts            21 + 10 hand-labelled Hindi/Hinglish messages (tuning + held-out)
 scripts/report.ts        prints accuracy to the terminal
 ```
 
@@ -112,10 +128,11 @@ Requires Node.js 20 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 80 tests
+npm test           # 101 tests
 npm run build      # type-check and production build into dist/
 npm run accuracy          # accuracy on the tuning set
 npm run accuracy:holdout  # accuracy on the held-out set
+npm run accuracy:hindi    # Hindi/Hinglish tuning and held-out sets
 ```
 
 ## AI assist (optional, free models)
