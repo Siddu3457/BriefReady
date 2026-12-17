@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import { aiPolish, aiReview, mergeRuns, modelName, PROVIDER_NAME, providerOf, useAiSettings, type AiStatus, type AiSuggestion, type Run } from '../lib/ai'
 import { ArrowButton } from './Arrow'
-import { IconCopy, IconGear, IconSpark, IconUsers, ProviderIcon } from './Icons'
+import { IconCopy, IconGear, IconShield, IconSpark, IconUsers, ProviderIcon } from './Icons'
 
 const WORD: Record<Label, string> = { confirmed: 'Confirmed', unclear: 'Unclear', missing: 'Missing' }
 const short = (ref: string) => `${modelName(ref)} (${PROVIDER_NAME[providerOf(ref)] ?? providerOf(ref)})`
@@ -17,6 +17,8 @@ function useSlow(busy: boolean, ms = 8000) {
   }, [busy, ms])
   return slow
 }
+// Shown after an AI call when personal details were swapped for placeholders before sending.
+const MaskedNote = ({ what }: { what: string }) => what ? <p role="note" className="quiet-label flex-wrap"><IconShield className="size-3.5" />Hidden from the AI: {what}. They were replaced with placeholders and put back here.</p> : null
 const SlowNote = () => <p role="status" className="text-[14px] text-muted">Still working… free models can take up to 30 seconds. You can wait, or pick a faster model in AI settings.</p>
 
 function Off() {
@@ -37,7 +39,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
   const [settings] = useAiSettings()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [result, setResult] = useState<(ReturnType<typeof mergeRuns> & { forText: string; runs: Run[]; skipped: { model: string; error: string }[] }) | null>(null)
+  const [result, setResult] = useState<(ReturnType<typeof mergeRuns> & { forText: string; runs: Run[]; skipped: { model: string; error: string }[]; masked: string }) | null>(null)
   const [handled, setHandled] = useState<string[]>([])
   const slow = useSlow(busy)
   if (!status) return null
@@ -45,8 +47,8 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
   async function run() {
     setBusy(true); setError('')
     try {
-      const { runs, skipped } = await aiReview(text, settings)
-      setResult({ ...mergeRuns(text, runs, found, settings.agreeOnly), forText: text, runs, skipped }); setHandled([])
+      const { runs, skipped, masked } = await aiReview(text, settings)
+      setResult({ ...mergeRuns(text, runs, found, settings.agreeOnly), forText: text, runs, skipped, masked }); setHandled([])
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const open = result && result.forText === text ? result.suggestions.filter(s => !handled.includes(s.key)) : []
@@ -59,7 +61,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
         <div className="flex flex-wrap items-center gap-4">{status.enabled && <ModeLine status={status} />}<SettingsLink /></div>
       </div>
       {!status.enabled ? <Off /> : <>
-        <p className="text-[15px] text-muted">{settings.mode === 'team' ? 'Several AI models read the message and look for anything the rules missed.' : 'An AI model reads the message and looks for anything the rules missed.'} <b className="font-medium text-ink">This sends the client’s message to the AI provider.</b> Every quote is checked against the message, and nothing changes until you accept it.</p>
+        <p className="text-[15px] text-muted">{settings.mode === 'team' ? 'Several AI models read the message and look for anything the rules missed.' : 'An AI model reads the message and looks for anything the rules missed.'} <b className="font-medium text-ink">This sends the client’s message to the AI provider</b>, with emails, phone numbers and ID numbers hidden first. Every quote is checked against the message, and nothing changes until you accept it.</p>
         {!text && <p className="text-[15px] text-muted">This brief was opened without its original message, so there is nothing to check.</p>}
         {text && <ArrowButton onClick={run} disabled={busy}>{busy ? (settings.mode === 'team' ? 'Asking the team…' : 'Asking the AI…') : result ? 'Ask again' : 'Get a second opinion'}</ArrowButton>}
         {busy && slow && <SlowNote />}
@@ -68,6 +70,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[14px]" aria-label="Models that answered">
             {result.runs.map(r => <li key={r.model} className="flex items-center gap-2"><ProviderIcon provider={providerOf(r.model)} className="size-5" /><span className={r.ok ? 'text-ink' : 'text-muted line-through'}>{short(r.model)}</span>{!r.ok && <span className="text-muted">({r.error})</span>}</li>)}
           </ul>
+          <MaskedNote what={result.masked} />
           {result.skipped.length > 0 && <p className="text-[14px] text-muted">Switched model: {result.skipped.map(s => `${short(s.model)}: ${s.error}`).join(' ')}</p>}
           {open.length === 0
             ? <p className="text-[15px]">{result.suggestions.length ? 'All suggestions handled.' : team ? 'The team agrees with the review. Nothing to add.' : 'The AI agrees with the review. Nothing to add.'}</p>
@@ -98,27 +101,28 @@ export function AiPolish({ status, questions, format, onCopy }: { status: AiStat
   const [settings] = useAiSettings()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [draft, setDraft] = useState<{ text: string; model: string; skipped: { model: string; error: string }[] } | null>(null)
+  const [draft, setDraft] = useState<{ text: string; model: string; skipped: { model: string; error: string }[]; masked: string } | null>(null)
   const slow = useSlow(busy)
   if (!status) return null
   if (!status.enabled) return <div className="flex flex-wrap items-center gap-4"><Off /><SettingsLink /></div>
 
   async function run() {
     setBusy(true); setError('')
-    try { const r = await aiPolish(questions, format, settings); setDraft({ text: r.message, model: r.model, skipped: r.skipped }) }
+    try { const r = await aiPolish(questions, format, settings); setDraft({ text: r.message, model: r.model, skipped: r.skipped, masked: r.masked }) }
     catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   return (
     <div className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-center gap-4">
         <button className="btn" onClick={run} disabled={busy || !questions.length}><IconSpark className="size-4 text-accent" />{busy ? 'Polishing…' : draft ? 'Polish again' : 'Polish with AI'}</button>
-        <span className="text-[14px] text-muted">Sends these questions (including any quoted client words) to the AI provider.</span>
+        <span className="text-[14px] text-muted">Sends these questions (including any quoted client words) to the AI provider, with emails and phone numbers hidden.</span>
         <SettingsLink />
       </div>
       {busy && slow && <SlowNote />}
       <p role="status" className="text-[15px] font-medium text-error empty:hidden">{error}</p>
       {draft && <div className="space-y-3">
         <p className="quiet-label flex-wrap"><ProviderIcon provider={providerOf(draft.model)} className="size-5" />AI draft by {short(draft.model)} · check it before sending</p>
+        <MaskedNote what={draft.masked} />
         {draft.skipped.length > 0 && <p className="text-[14px] text-muted">Switched model: {draft.skipped.map(s => `${short(s.model)}: ${s.error}`).join(' ')}</p>}
         <label htmlFor="ai-draft" className="sr-only">AI draft message</label>
         <textarea id="ai-draft" className="field min-h-48 text-[16px] leading-[1.7]" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} />
