@@ -228,3 +228,16 @@ test('the sidebar can be hidden for the full width, by button or Ctrl+\\, and sh
   await page.keyboard.press('Control+Backslash')
   await expect(side).toBeVisible()
 })
+
+test('on a desktop the Paste tools and the samples each sit on one line', async ({ page }) => {
+  for (const width of [1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(GUEST)
+    const samples = page.getByRole('group', { name: 'Sample messages' })
+    const chip = (await samples.getByRole('button').first().boundingBox())!
+    expect((await samples.boundingBox())!.height, `samples at ${width}px`).toBeLessThan(chip.height + 8)
+    const clip = (await page.getByRole('button', { name: /Upload chat or email/ }).boundingBox())!
+    const check = (await page.getByRole('button', { name: 'Check this request' }).boundingBox())!
+    expect(Math.abs(clip.y + clip.height / 2 - (check.y + check.height / 2)), `tools at ${width}px`).toBeLessThan(4)
+  }
+})

@@ -486,12 +486,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         </div>
 
-        {/* Samples in two tidy rows: three, then two */}
-        <div className="mt-5 flex flex-col items-center gap-2" role="group" aria-label="Sample messages">
-          <span className="text-[14px] text-muted">Try a sample</span>
+        {/* Samples on one line; on a phone, two tidy rows (three, then two) */}
+        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-1.5" role="group" aria-label="Sample messages">
+          <span className="text-[13px] text-muted sm:mr-1">Try a sample:</span>
           {[ALL_SAMPLES.slice(0, 3), ALL_SAMPLES.slice(3)].map((row, r) => (
-            <div key={r} className="flex flex-wrap justify-center gap-2">
-              {row.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm max-sm:gap-1 max-sm:px-2.5 max-sm:text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
+            <div key={r} className="flex flex-wrap justify-center gap-1.5 sm:contents">
+              {row.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm gap-1 !px-3 text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
             </div>
           ))}
         </div>
