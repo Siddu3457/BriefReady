@@ -149,7 +149,7 @@ function Shell() {
           </button>
         </div>}
         {!hidden && <aside aria-label="Sidebar" className={`hidden shrink-0 border-r border-line bg-side transition-[width] duration-200 print:hidden lg:block lg:rounded-l-[28px] ${railed ? 'w-[76px]' : 'w-[272px]'}`}>
-          <div className="sticky top-4 max-h-[calc(var(--screen)-2rem)] overflow-y-auto">
+          <div className="sticky top-4 max-h-[calc(var(--screen)-2rem)] overflow-y-auto overflow-x-hidden" data-testid="sidebar-scroll">
             <Sidebar dark={dark} onTheme={toggleTheme} path={route.path} onNavigate={() => {}} collapsed={railed} onToggle={toggleRail} onHide={() => setHide(true)} />
           </div>
         </aside>}

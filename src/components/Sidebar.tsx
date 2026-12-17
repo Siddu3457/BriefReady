@@ -44,7 +44,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
   )
   const toggle = onToggle && (
     <button type="button" onClick={onToggle} aria-expanded={!c} aria-label={c ? 'Expand sidebar' : 'Collapse sidebar'} title={c ? 'Expand sidebar' : 'Collapse sidebar'}
-      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[12px] text-muted hover:bg-surface hover:text-heading">
+      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-[12px] text-muted hover:bg-surface hover:text-heading">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
         <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" />{c ? <path d="m13 10 2 2-2 2" /> : <path d="m16 10-2 2 2 2" />}
       </svg>
@@ -53,7 +53,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
 
   const hide = onHide && (
     <button type="button" data-sidebar-hide onClick={onHide} aria-label="Hide sidebar" title="Hide sidebar (Ctrl+\)"
-      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[12px] text-muted hover:bg-surface hover:text-heading">
+      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-[12px] text-muted hover:bg-surface hover:text-heading">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
         <path d="m15 6-6 6 6 6" /><path d="M5 5v14" />
       </svg>
@@ -62,11 +62,11 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
 
   return (
     <div className={`flex h-full flex-col gap-4 ${c ? 'items-center px-2 py-4' : 'p-4'}`}>
-      <div className={`flex items-center gap-1 ${c ? 'flex-col' : 'justify-between'}`}>
-        <a href="#/" onClick={() => { onNavigate(); nav.go(0) }} className="flex items-center gap-3 rounded-[12px] px-2 py-1" aria-label={c ? 'BriefReady home' : undefined} title={c ? 'BriefReady' : undefined}>
-          <Logo className="size-9" />{!c && <span className="serif text-[22px] font-medium leading-none">BriefReady</span>}
+      <div className={`flex min-w-0 items-center gap-1 ${c ? 'flex-col' : 'justify-between'}`}>
+        <a href="#/" onClick={() => { onNavigate(); nav.go(0) }} className="flex min-w-0 items-center gap-2.5 rounded-[12px] px-1 py-1" aria-label={c ? 'BriefReady home' : undefined} title={c ? 'BriefReady' : undefined}>
+          <Logo className="size-9" />{!c && <span className="serif truncate text-[21px] font-medium leading-none">BriefReady</span>}
         </a>
-        <span className={`flex ${c ? 'flex-col' : ''}`}>{toggle}{hide}</span>
+        <span className={`flex shrink-0 ${c ? 'flex-col' : ''}`}>{toggle}{hide}</span>
       </div>
 
       <nav aria-label="Steps">
