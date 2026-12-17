@@ -25,7 +25,7 @@ function WhatsSent({ text }: { text: string }) {
   return (
     <details className="text-[14px] text-muted">
       <summary className="cursor-pointer">See what’s sent</summary>
-      <div role="region" aria-label="What the AI will see" className="mt-2 space-y-2 rounded-xl border border-line bg-surface p-3">
+      <div role="region" aria-label="What the AI will see" className="mt-2 space-y-2 border border-line bg-surface p-3">
         {what && <p>Hidden: {what}</p>}
         <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words font-sans text-[15px] leading-[1.6] text-ink">{parts.map((p, i) => (i % 2 ? <mark key={i} className="rounded bg-accent/15 px-1 text-heading">{p}</mark> : p))}</pre>
       </div>
