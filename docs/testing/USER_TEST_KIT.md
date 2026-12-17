@@ -70,6 +70,12 @@ Note what they unticked, reworded or added, and roughly how much of the text the
 
 Show Task D on the handout. Note whether they understood the list of changes without help.
 
+**Task E, save under a client (optional, signed-in testers only)**
+
+> "Save this brief so you can find it again under a new client called Salon test."
+
+Note whether they found Save, the client picker and the **Clients** page without help. Delete the test client afterwards.
+
 **6. Questions (3 minutes)**
 
 Give them the form with the 9 questions from the plan. Do not explain the questions beyond reading them again.

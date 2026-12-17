@@ -36,4 +36,10 @@ The client from Task A has answered. Paste this reply and see what changes.
 
 ---
 
+## Task E: keep it for later (if there is time)
+
+Save this brief so you can find it again under a new client called **Salon test**.
+
+---
+
 When you are done, please answer the short questionnaire. Thank you!

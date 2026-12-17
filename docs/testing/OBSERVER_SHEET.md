@@ -58,6 +58,12 @@ Did they understand the list of changes without help? yes / partly / no / not do
 
 &nbsp;
 
+## Task E: save under a client (optional)
+
+Found Save, the client picker and the Clients page without help? yes / partly / no / not done (add to `observer_notes`)
+
+&nbsp;
+
 ## From the questionnaire
 
 | Question | Column | Allowed values | Answer |
