@@ -4,7 +4,8 @@ import ClientForm from '../components/ClientForm'
 import SetupNeeded from '../components/SetupNeeded'
 import { IconMail, IconPencil, IconTrash } from '../components/Icons'
 import { useAuth } from '../lib/auth'
-import { getBrief, listBriefs, setBriefClient, type BriefSummary } from '../lib/briefs'
+import StatusPicker from '../components/StatusPicker'
+import { BRIEF_STATUSES, getBrief, listBriefs, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { ClientsNotSetUp, deleteClient, getClient, toInput, updateClient, type Client, type ClientInput } from '../lib/clients'
 import { navigate } from '../lib/router'
 import { loadWork } from '../lib/snapshot'
@@ -51,13 +52,22 @@ export default function ClientPage({ id }: { id: string }) {
   }
   async function open(b: BriefSummary) {
     setBusy(b.id)
-    try { const row = await getBrief(b.id); loadWork(row.brief, row.original_text ?? '', 2); navigate('/app') }
+    try { const row = await getBrief(b.id); loadWork(row.brief, row.original_text ?? '', 2, { title: row.title, clientId: row.client_id }); navigate('/app') }
     catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
   }
   async function unlink(b: BriefSummary) {
     setBusy(b.id)
     try { await setBriefClient(b.id, null); setBriefs(r => r?.filter(x => x.id !== b.id) ?? r); notify(`Removed “${b.title}” from ${client?.name}`) }
     catch (e) { setError(`Could not change that brief. ${authMessage(e)}`) } finally { setBusy('') }
+  }
+
+  async function changeStatus(b: BriefSummary, status: BriefStatus) {
+    setBusy(b.id)
+    try {
+      await setBriefStatus(b.id, status)
+      setBriefs(r => r?.map(x => x.id === b.id ? { ...x, status } : x) ?? r)
+      notify(`“${b.title}” is now ${BRIEF_STATUSES.find(s => s.value === status)?.label}`)
+    } catch (e) { setError(e instanceof StatusNotSetUp ? e.message : `Could not change the status. ${authMessage(e)}`) } finally { setBusy('') }
   }
 
   const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">
@@ -115,6 +125,7 @@ export default function ClientPage({ id }: { id: string }) {
                 <p className="truncate font-semibold">{b.title}</p>
                 <p className="text-[14px] text-muted">{when(b.created_at)}{b.has_original ? ' · includes the original request' : ''}</p>
               </div>
+              {b.status && <StatusPicker value={b.status} title={b.title} busy={busy === b.id} onChange={s => changeStatus(b, s)} />}
               <ArrowButton onClick={() => open(b)} disabled={busy === b.id} aria-label={`Open ${b.title}`}>{busy === b.id ? 'Opening…' : 'Open'}</ArrowButton>
               <button className="btn btn-sm" onClick={() => unlink(b)} disabled={busy === b.id} aria-label={`Remove ${b.title} from ${client.name}`}>Remove from client</button>
             </li>)}</ul>}

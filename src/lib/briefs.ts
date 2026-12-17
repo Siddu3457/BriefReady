@@ -4,31 +4,58 @@ import { ClientsNotSetUp, isMissingSchema } from './clients'
 
 // Saved briefs. Row Level Security (docs/supabase.sql) limits every query to the signed-in user's own rows.
 // client_id is optional: a database without the clients update still lists, opens and saves briefs.
-export type BriefSummary = { id: string; title: string; created_at: string; has_original: boolean; client_id: string | null }
-export type BriefRow = { id: string; title: string; brief: Snapshot; original_text: string | null; created_at: string }
+// status is optional too: null means the database has not had the status update, so the app hides the status buttons.
+export type BriefStatus = 'draft' | 'sent' | 'approved'
+export const BRIEF_STATUSES: { value: BriefStatus; label: string }[] = [
+  { value: 'draft', label: 'Draft' }, { value: 'sent', label: 'Sent' }, { value: 'approved', label: 'Approved' },
+]
+export type BriefSummary = { id: string; title: string; created_at: string; has_original: boolean; client_id: string | null; status: BriefStatus | null }
+export type BriefRow = { id: string; title: string; brief: Snapshot; original_text: string | null; created_at: string; client_id: string | null }
 
-type Row = { id: string; title: string; created_at: string; original_text: string | null; client_id?: string | null }
-const summary = (r: Row): BriefSummary => ({ id: r.id, title: r.title, created_at: r.created_at, has_original: r.original_text != null, client_id: r.client_id ?? null })
+type Row = { id: string; title: string; created_at: string; original_text: string | null; client_id?: string | null; status?: string | null }
+const isStatus = (v: unknown): v is BriefStatus => v === 'draft' || v === 'sent' || v === 'approved'
+export const summary = (r: Row): BriefSummary => ({
+  id: r.id, title: r.title, created_at: r.created_at, has_original: r.original_text != null, client_id: r.client_id ?? null,
+  // A database with the column but an odd value still shows the brief, as a Draft.
+  status: r.status === undefined ? null : isStatus(r.status) ? r.status : 'draft',
+})
+
+export class StatusNotSetUp extends Error {
+  constructor() { super('Brief status needs a one-time database update.') }
+}
+
+// Newest database first; each step back drops a column an older database may not have yet.
+const LIST_COLUMNS = ['id, title, created_at, original_text, client_id, status', 'id, title, created_at, original_text, client_id', 'id, title, created_at, original_text']
 
 export async function listBriefs(clientId?: string): Promise<BriefSummary[]> {
   const sb = await getSupabase()
-  let q = sb.from('briefs').select('id, title, created_at, original_text, client_id').order('created_at', { ascending: false })
-  if (clientId) q = q.eq('client_id', clientId)
-  const { data, error } = await q
-  if (!error) return (data ?? []).map(summary)
-  if (!isMissingSchema(error)) throw error
-  if (clientId) throw new ClientsNotSetUp()
-  // Older database without client_id: list as before.
-  const old = await sb.from('briefs').select('id, title, created_at, original_text').order('created_at', { ascending: false })
-  if (old.error) throw old.error
-  return (old.data ?? []).map(summary)
+  for (const cols of LIST_COLUMNS) {
+    if (clientId && !cols.includes('client_id')) throw new ClientsNotSetUp()
+    let q = sb.from('briefs').select(cols).order('created_at', { ascending: false })
+    if (clientId) q = q.eq('client_id', clientId)
+    const { data, error } = await q
+    if (!error) return ((data ?? []) as unknown as Row[]).map(summary)
+    if (!isMissingSchema(error)) throw error
+  }
+  return []
+}
+
+// One click on Draft, Sent or Approved.
+export async function setBriefStatus(id: string, status: BriefStatus) {
+  const sb = await getSupabase()
+  const { error } = await sb.from('briefs').update({ status }).eq('id', id)
+  if (error) throw isMissingSchema(error) ? new StatusNotSetUp() : error
 }
 
 export async function getBrief(id: string): Promise<BriefRow> {
   const sb = await getSupabase()
-  const { data, error } = await sb.from('briefs').select('id, title, brief, original_text, created_at').eq('id', id).single()
-  if (error) throw error
-  return data as BriefRow
+  const { data, error } = await sb.from('briefs').select('id, title, brief, original_text, created_at, client_id').eq('id', id).single()
+  if (!error) return data as BriefRow
+  if (!isMissingSchema(error)) throw error
+  // Older database without client_id.
+  const old = await sb.from('briefs').select('id, title, brief, original_text, created_at').eq('id', id).single()
+  if (old.error) throw old.error
+  return { ...(old.data as Omit<BriefRow, 'client_id'>), client_id: null }
 }
 
 export async function saveBrief(title: string, brief: Snapshot, original: string | null, clientId: string | null = null) {
