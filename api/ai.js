@@ -3,7 +3,7 @@ var r = (key, name, confirm, vague, question, impact) => ({ key, name, confirm, 
 var M = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 var DAY = "(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?";
 var NUM = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)";
-var MONEY = "\\bbudget\\s*(?:is|of|:)?\\s*\\d(?:[\\d,]*\\d)?k?\\b|(?:\u20B9|\\$|\u20AC|\xA3|\\bRs\\.? ?|\\bINR ?|\\bUSD ?)\\s?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?)?\\b|\\b\\d(?:[\\d,]*\\d)?\\s?(?:rupees|inr|usd|dollars|euros|eur|pounds)\\b";
+var MONEY = "\\bbudget\\s*(?:is|of|:)?\\s*\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?)?\\b|(?:\u20B9|\\$|\u20AC|\xA3|\\bRs\\.? ?|\\bINR ?|\\bUSD ?)\\s?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?)?\\b|\\b\\d(?:[\\d,]*\\d)?\\s?(?:rupees|inr|usd|dollars|euros|eur|pounds)\\b";
 var DECISIONS = [
   r("pages", "Pages / scope", new RegExp(`\\b${NUM}[ -]?(?:\\w+ )?pages?\\b(?::[^.\\n]+)?|\\bsingle[- ]page\\b|\\bone[- ]pager\\b`, "i"), /(?<!landing )\bpages?\b/i, "Which pages or screens do you need?", "Scope, cost"),
   r("features", "Features", /\b(contact form|booking( form| system)?|online payments?|payment gateway|log ?in|sign ?up|search|shopping cart|checkout|gallery|blog|admin panel|newsletter|chat ?bot|dashboard|user accounts?)\b/i, /\b(features?|functionality|interactive|functions?)\b/i, "What should visitors be able to do?", "Scope, cost"),
@@ -84,7 +84,7 @@ var PROVIDERS = {
   openrouter: { name: "OpenRouter (free models)", keyVar: "OPENROUTER_API_KEY", modelVar: "OPENROUTER_MODEL", fallback: "openrouter/free", signup: "https://openrouter.ai/keys" }
 };
 var ORDER = ["gemini", "groq", "openrouter"];
-var MAX_TEXT = 3e3;
+var MAX_TEXT = 12500;
 var MAX_QUESTIONS = 12;
 var MAX_TEAM = 3;
 var TIMEOUT_MS = 2e4;
@@ -285,7 +285,9 @@ var WINDOW_MS = 60 * 60 * 1e3;
 var DEFAULT_LIMIT = 30;
 var calls = /* @__PURE__ */ new Map();
 var rateLimit = (env) => {
-  const n = Number(env.AI_RATE_LIMIT ?? DEFAULT_LIMIT);
+  const raw = (env.AI_RATE_LIMIT ?? "").trim();
+  if (!raw) return DEFAULT_LIMIT;
+  const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_LIMIT;
 };
 function takeCall(who, env, now = Date.now()) {
@@ -329,7 +331,7 @@ async function handleAi(method, body, env, fetchImpl = fetch, query = "", token,
   let system, user, pii = {}, masked = 0;
   if (b.task === "review") {
     if (typeof b.text !== "string" || !b.text.trim()) return err(400, 'Send the client\u2019s message as "text".');
-    if (b.text.length > MAX_TEXT) return err(413, `The message is longer than ${MAX_TEXT} characters.`);
+    if (b.text.length > MAX_TEXT) return err(413, `The message is too long for AI assist (over ${MAX_TEXT.toLocaleString("en-IN")} characters). Trim older messages and try again.`);
     const m = maskPii(b.text);
     pii = m.map;
     masked = maskedCount(m);
@@ -386,6 +388,8 @@ ${m.text}
 }
 
 // server/vercel.ts
+var MAX_BODY = 6e4;
+var TOO_BIG = Symbol("too big");
 async function readBody(req) {
   if (req.body !== void 0 && req.body !== null && req.body !== "") {
     if (typeof req.body === "string") {
@@ -399,11 +403,17 @@ async function readBody(req) {
   }
   return new Promise((resolve) => {
     let raw = "";
+    let big = false;
     req.on("data", (c) => {
+      if (big) return;
       raw += String(c);
-      if (raw.length > 2e4) raw = raw.slice(0, 20001);
+      if (raw.length > MAX_BODY) {
+        big = true;
+        raw = "";
+      }
     });
     req.on("end", () => {
+      if (big) return resolve(TOO_BIG);
       try {
         resolve(raw ? JSON.parse(raw) : null);
       } catch {
@@ -422,8 +432,8 @@ async function handler(req, res) {
   };
   const method = req.method ?? "GET";
   const body = method === "POST" ? await readBody(req) : null;
+  if (body === TOO_BIG || JSON.stringify(body ?? "").length > MAX_BODY) return send(413, { error: "The message is too long for AI assist. Trim older messages and try again." });
   if (method === "POST" && body === null) return send(400, { error: "Send JSON." });
-  if (JSON.stringify(body ?? "").length > 2e4) return send(413, { error: "Request too large." });
   const e = process.env;
   const keys = { GEMINI_API_KEY: e.GEMINI_API_KEY, GEMINI_MODEL: e.GEMINI_MODEL, GROQ_API_KEY: e.GROQ_API_KEY, GROQ_MODEL: e.GROQ_MODEL, OPENROUTER_API_KEY: e.OPENROUTER_API_KEY, OPENROUTER_MODEL: e.OPENROUTER_MODEL, VITE_SUPABASE_URL: e.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: e.VITE_SUPABASE_ANON_KEY, AI_RATE_LIMIT: e.AI_RATE_LIMIT };
   const query = (req.url ?? "").split("?")[1] ?? "";
@@ -433,5 +443,6 @@ async function handler(req, res) {
   send(r2.status, r2.json);
 }
 export {
+  MAX_BODY,
   handler as default
 };

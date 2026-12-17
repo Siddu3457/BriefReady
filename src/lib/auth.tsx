@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { authConfigured, getSupabase, returnUrl } from './supabase'
+import { clearDraft } from './draft'
 import { navigate, rememberReturn, setAuthNotice, takeReturn } from './router'
 
 export type User = { id: string; email: string }
@@ -8,6 +9,7 @@ type AuthState = { configured: boolean; ready: boolean; user: User | null }
 const Ctx = createContext<AuthState>({ configured: false, ready: true, user: null })
 export const useAuth = () => useContext(Ctx)
 
+export const AUTH_WAIT_MS = 10_000
 const toUser = (u?: { id: string; email?: string } | null): User | null => (u ? { id: u.id, email: u.email ?? '' } : null)
 
 // Guest first: with no Supabase settings this provider does nothing and every screen works.
@@ -17,6 +19,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!authConfigured) return
     let stop = () => {}
     let alive = true
+    // If the auth service never answers (offline, blocked), stop the loading screen and carry on as signed out.
+    const giveUp = setTimeout(() => alive && setState(s => (s.ready ? s : { ...s, ready: true })), AUTH_WAIT_MS)
     getSupabase().then(sb => {
       const { data } = sb.auth.onAuthStateChange((event, session) => {
         if (!alive) return
@@ -35,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       stop = () => data.subscription.unsubscribe()
     }).catch(() => alive && setState(s => ({ ...s, ready: true })))
-    return () => { alive = false; stop() }
+    return () => { alive = false; clearTimeout(giveUp); stop() }
   }, [])
   return <Ctx.Provider value={state}>{children}</Ctx.Provider>
 }
@@ -74,6 +78,8 @@ export async function updatePassword(password: string) {
 export async function signOut() {
   const { error } = await (await sb()).auth.signOut()
   if (error) throw error
+  // Work in progress is kept per tab; a shared computer should not show it to the next person.
+  clearDraft()
 }
 // Runs the delete_my_account() database function (docs/supabase.sql): removes the user and, by cascade, every saved brief.
 export async function deleteAccount() {
@@ -81,4 +87,5 @@ export async function deleteAccount() {
   const { error } = await client.rpc('delete_my_account')
   if (error) throw error
   await client.auth.signOut({ scope: 'local' })
+  clearDraft()
 }

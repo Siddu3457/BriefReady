@@ -93,15 +93,31 @@ export async function aiModels(): Promise<{ models: ModelInfo[]; errors: Record<
   return r.json()
 }
 
+// The server gives up on a model after 20 s and on the whole request after about 55 s (Vercel allows 60).
+// The browser waits a little longer than that, then stops, so a lost answer never leaves "Asking the AI…" for ever.
+export const AI_TIMEOUT_MS = 65_000
 type Reply = { masked?: number; model?: string; result?: unknown; runs?: Run[]; skipped?: { model: string; error: string }[]; error?: string }
-async function post(payload: object): Promise<Reply> {
+export async function post(payload: object, timeoutMs = AI_TIMEOUT_MS): Promise<Reply> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   let r: Response
   try {
-    r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json', ...(await authHeaders()) }, body: JSON.stringify(payload) })
-  } catch { throw new Error('Could not reach the AI service. Check your connection and try again.') }
-  const j = await r.json().catch(() => ({})) as Reply
-  if (!r.ok) throw new Error(j.error ?? 'The AI service did not answer. Try again.')
+    r = await fetch('/api/ai', { method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', ...(await authHeaders()) }, body: JSON.stringify(payload) })
+  } catch {
+    clearTimeout(timer)
+    throw new Error(ctrl.signal.aborted ? 'The AI took too long to answer. Try again, or pick a faster model in AI settings.' : 'Could not reach the AI service. Check your connection and try again.')
+  }
+  const j = await r.json().catch(() => ({})).finally(() => clearTimeout(timer)) as Reply
+  if (!r.ok) throw new Error(j.error ?? aiStatusMessage(r.status))
   return j
+}
+// When the server answered with an error page instead of our JSON (a host timeout, an outage).
+export function aiStatusMessage(status: number): string {
+  if (status === 401) return 'Your sign-in has expired. Sign out and sign in again to use AI assist.'
+  if (status === 413) return 'The message is too long for AI assist. Trim older messages and try again.'
+  if (status === 429) return 'AI assist is busy right now. Wait a minute, then try again.'
+  if (status === 504 || status === 408) return 'The AI took too long to answer. Try again, or pick a faster model in AI settings.'
+  return 'The AI service did not answer. Try again.'
 }
 
 // Which models to send, from the settings. The server adds the automatic defaults as backups.

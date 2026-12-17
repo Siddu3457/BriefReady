@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import { aiPolish, aiReview, mergeRuns, modelName, PROVIDER_NAME, providerOf, useAiSettings, type AiStatus, type AiSuggestion, type Run } from '../lib/ai'
 import { describeMasked, maskPii } from '../lib/pii'
@@ -58,6 +58,7 @@ function ModeLine({ status }: { status: AiStatus }) {
 export function AiReview({ status, text, found, onAccept }: { status: AiStatus | null; text: string; found: Finding[]; onAccept: (s: AiSuggestion) => void }) {
   const [settings] = useAiSettings()
   const [busy, setBusy] = useState(false)
+  const sending = useRef(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<(ReturnType<typeof mergeRuns> & { forText: string; runs: Run[]; skipped: { model: string; error: string }[]; masked: string }) | null>(null)
   const [handled, setHandled] = useState<string[]>([])
@@ -66,11 +67,14 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
   if (!status) return null
 
   async function run() {
+    // One request at a time, even if Send is pressed twice before the button turns into "Sending…".
+    if (sending.current) return
+    sending.current = true
     setBusy(true); setError('')
     try {
       const { runs, skipped, masked } = await aiReview(text, settings)
       setResult({ ...mergeRuns(text, runs, found, settings.agreeOnly), forText: text, runs, skipped, masked }); setHandled([]); setPreview(false)
-    } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+    } catch (e) { setError((e as Error).message) } finally { setBusy(false); sending.current = false }
   }
   const open = result && result.forText === text ? result.suggestions.filter(s => !handled.includes(s.key)) : []
   const team = result && result.runs.length > 1
@@ -123,6 +127,7 @@ export function AiReview({ status, text, found, onAccept }: { status: AiStatus |
 export function AiPolish({ status, questions, format, onCopy }: { status: AiStatus | null; questions: string[]; format: 'email' | 'chat'; onCopy: (s: string) => void }) {
   const [settings] = useAiSettings()
   const [busy, setBusy] = useState(false)
+  const sending = useRef(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<{ text: string; model: string; skipped: { model: string; error: string }[]; masked: string } | null>(null)
   const [preview, setPreview] = useState(false)
@@ -131,9 +136,12 @@ export function AiPolish({ status, questions, format, onCopy }: { status: AiStat
   if (!status.enabled) return <div className="flex flex-wrap items-center gap-4"><Off /><SettingsLink /></div>
 
   async function run() {
+    // One request at a time, even if Send is pressed twice before the button turns into "Sending…".
+    if (sending.current) return
+    sending.current = true
     setBusy(true); setError('')
     try { const r = await aiPolish(questions, format, settings); setDraft({ text: r.message, model: r.model, skipped: r.skipped, masked: r.masked }); setPreview(false) }
-    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+    catch (e) { setError((e as Error).message) } finally { setBusy(false); sending.current = false }
   }
   return (
     <div className="space-y-3 border-t border-line pt-4">
