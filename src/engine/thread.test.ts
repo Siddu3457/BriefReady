@@ -5,7 +5,7 @@ import { HOLDOUT_KEY } from '../data/holdoutKey'
 import { MESSY_KEY } from '../data/messyKey'
 import { SAMPLES, SAMPLE_REPLY } from '../data/decisionsAndRules'
 import { analyze } from './ruleEngine'
-import { analyzeAny, analyzeThread, conflictQuestion, isThread, resolveConflict, splitThread, valueOf } from './thread'
+import { analyzeAny, analyzeThread, choose, conflictQuestion, isThread, openConflicts, resolveConflict, splitThread, valueOf } from './thread'
 import { rankQuestions } from './questions'
 
 describe('labelled conversations', () => {
@@ -23,6 +23,9 @@ describe('labelled conversations', () => {
         for (const f of r.findings) for (const q of [f.quote, ...(f.also ?? [])]) if (q) expect(t.text).toContain(q)
         for (const list of Object.values(r.sources)) for (const s of list) expect(r.messages.find(m => m.n === s.n)!.body).toContain(s.quote)
         for (const c of r.conflicts) for (const o of c.options) expect(r.messages.find(m => m.n === o.n)!.body).toContain(o.quote)
+      })
+      if (t.wins) it('uses the latest Confirmed statement by default', () => {
+        for (const [key, q] of Object.entries(t.wins!)) expect(r.conflicts.find(c => c.key === key)!.chosen?.quote ?? null, key).toBe(q)
       })
       if (t.from) it('takes each Confirmed quote from the right message', () => {
         for (const [key, n] of Object.entries(t.from!)) {
@@ -62,13 +65,23 @@ describe('conflict handling', () => {
     expect(c.options.map(o => [o.n, o.quote])).toEqual([[1, '₹30,000'], [3, '₹45,000']])
     expect(conflictQuestion(c, r.messages)).toBe('You said “₹30,000” (Message 1, Priya, 12/01/26 10:15) and later “₹45,000” (Message 3, Priya, 14/01/26 18:02). Which budget stands?')
   })
-  it('asks which one stands in the question list', () => {
-    const q = rankQuestions(r.findings, 8, { budget: conflictQuestion(c, r.messages) }).find(x => x.key === 'budget')!
-    expect(q.text).toContain('Which budget stands?')
+  it('lets the latest statement win and keeps what it replaced', () => {
+    expect(c.chosen).toEqual({ n: 3, label: 'confirmed', quote: '₹45,000' })
+    expect(r.findings.find(f => f.key === 'budget')).toEqual({ key: 'budget', name: 'Budget', label: 'confirmed', quote: '₹45,000' })
+    expect(c.options.filter(o => o !== c.chosen).map(o => o.quote)).toEqual(['₹30,000'])
+    expect(openConflicts(r.conflicts)).toEqual([])
   })
-  it('confirms the side the user picks', () => {
+  it('switches to the earlier statement when the user picks it', () => {
     const next = resolveConflict(r.findings, c, c.options[0]).find(f => f.key === 'budget')!
     expect(next).toEqual({ key: 'budget', name: 'Budget', label: 'confirmed', quote: '₹30,000' })
+    expect(choose(r.conflicts, c, c.options[0])[0].chosen?.quote).toBe('₹30,000')
+  })
+  it('asks which one stands when the latest statement is only a maybe', () => {
+    const h = analyzeThread(THREAD_KEY.find(x => x.id === 't-hedged-later')!.text)
+    const open = openConflicts(h.conflicts)
+    expect(open.map(x => x.key)).toEqual(['budget'])
+    const q = rankQuestions(h.findings, 8, { budget: conflictQuestion(open[0], h.messages) }).find(x => x.key === 'budget')!
+    expect(q.text).toContain('Which budget stands?')
   })
   it('counts everyone when no client is chosen, so a freelancer quote is flagged', () => {
     const f = THREAD_KEY.find(x => x.id === 't-freelancer-quote')!

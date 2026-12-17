@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { DECISIONS, SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
 import { type Finding, type Label } from './engine/ruleEngine'
-import { analyzeAny, analyzeThread, conflictQuestion, messageLabel, resolveConflict, type Conflict, type Source, type ThreadResult } from './engine/thread'
+import { analyzeAny, analyzeThread, choose, conflictQuestion, messageLabel, openConflicts, resolveConflict, type Conflict, type Source, type ThreadResult } from './engine/thread'
+import { CHAT_ACCEPT, readChatFile } from './lib/chatFile'
 import { SAMPLE_THREAD } from './data/threadSamples'
 import { applyReply, type Change } from './engine/replyLoop'
 import { rankQuestions, formatMessage } from './engine/questions'
@@ -30,6 +31,8 @@ const STEPS = ['Paste', 'Review', 'Brief', 'Ask', 'Update']
 // Forward buttons name the outcome, not the technology.
 const NEXT: Record<number, string> = { 1: 'Build my brief', 2: 'Get my questions', 3: 'Paste the client’s reply' }
 const LIMIT = 3000
+// A whole conversation (pasted or uploaded) is longer than one message.
+const REQUEST_LIMIT = 12000
 
 // Status is never colour alone: each has its own icon shape and its word.
 export const STATUS: Record<Label, { word: string; Icon: (p: { className?: string }) => JSX.Element; tone: string; group: string; help: string }> = {
@@ -142,7 +145,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const src = (f: Finding) => fieldSource(f, edits[f.key])
   const byYou = (key: string) => { const f = found.find(x => x.key === key); return !!f && src(f).source === 'you' }
   function resetField(key: string) { setEdits(e => { const n = { ...e }; delete n[key]; return n }) }
-  const conflictText = Object.fromEntries((thread?.conflicts ?? []).map(c => [c.key, conflictQuestion(c, thread!.messages)]))
+  const conflictText = Object.fromEntries(openConflicts(thread?.conflicts ?? []).map(c => [c.key, conflictQuestion(c, thread!.messages)]))
   const ranked = rankQuestions(found, 8, conflictText)
   // Which message a quote came from, for conversations.
   const fromMsg = (key: string, quote: string) => thread?.sources[key]?.find(x => x.quote === quote)?.n
@@ -156,8 +159,20 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   }
   function pickSide(c: Conflict, o: Source) {
     setFound(fs => resolveConflict(fs, c, o))
-    setThread(t => t && { ...t, conflicts: t.conflicts.filter(x => x.key !== c.key) })
+    setThread(t => t && { ...t, conflicts: choose(t.conflicts, c, o) })
     notify(`${c.name} set to “${o.quote}”`)
+  }
+  const fileInput = useRef<HTMLInputElement>(null)
+  async function uploadChat(file: File | undefined) {
+    if (!file) return
+    try {
+      const t = await readChatFile(file)
+      if (!t.trim()) { setNote('That file is empty.'); return }
+      if (t.length > REQUEST_LIMIT) notify(`Only the first ${REQUEST_LIMIT.toLocaleString()} characters were kept. Trim older messages if something is missing.`)
+      setInput(t.slice(0, REQUEST_LIMIT)); setNote(`Loaded “${file.name}”. Check it, then press Check this request.`); afterPaste(t)
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'That file could not be read.')
+    } finally { if (fileInput.current) fileInput.current.value = '' }
   }
   const qText = (q: { key: string; text: string }) => qEdits[q.key] ?? q.text
   // A question whose field you filled in yourself starts unticked; you can still tick it to ask anyway.
@@ -260,7 +275,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     try {
       const t = await navigator.clipboard.readText()
       if (!t.trim()) { setNote('Your clipboard is empty. Copy the client’s message first.'); return }
-      setInput(t.slice(0, LIMIT)); setNote(''); afterPaste(t)
+      setInput(t.slice(0, REQUEST_LIMIT)); setNote(''); afterPaste(t)
     } catch {
       setNote(`Your browser blocked clipboard access. Click in the box and press ${IS_MAC ? '⌘' : 'Ctrl'} + V instead.`)
       box.current?.focus()
@@ -370,7 +385,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
         <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
           <label htmlFor="request" className="sr-only">Client’s message</label>
-          <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
+          <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={REQUEST_LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
             className="block min-h-[150px] w-full resize-none bg-transparent p-3 text-[17px] leading-[1.7] text-ink outline-none"
             placeholder="Paste the client’s message, or a whole WhatsApp or email thread…"
             value={input} onChange={e => onType(e.target.value)} onPaste={e => afterPaste(e.clipboardData.getData('text'))}
@@ -378,9 +393,11 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
             {typeof navigator.clipboard?.readText === 'function' &&
               <button type="button" onClick={pasteClipboard} className="btn btn-sm"><IconPaste className="size-4" />Paste from clipboard</button>}
+            <button type="button" onClick={() => fileInput.current?.click()} className="btn btn-sm" title="WhatsApp “Export chat” file (.txt or .zip) or a saved email">Upload chat or email</button>
+            <input ref={fileInput} type="file" accept={CHAT_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={e => uploadChat(e.target.files?.[0])} />
             {justPasted && input.trim() && <button type="button" onClick={run} className="group inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-tint px-4 text-[14px] font-medium text-heading">Check now<Arrow /></button>}
             <span className="hidden px-1 text-[13px] text-muted md:inline">{SHORTCUT} to check</span>
-            <span id="request-count" className="ml-auto px-2 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / 3,000</span>
+            <span id="request-count" className="ml-auto px-2 text-[13px] tabular-nums text-muted">{input.length.toLocaleString()} / {REQUEST_LIMIT.toLocaleString()}</span>
             <ArrowButton ref={checkBtn} variant="primary" next onClick={run} disabled={!input.trim()} className="min-h-11 px-6">Check this request</ArrowButton>
           </div>
         </div>
@@ -432,21 +449,30 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </div>}
         {thread.conflicts.length > 0 && <div className="mt-6 space-y-5">
           <h3 className="text-[18px] font-semibold text-heading">{thread.conflicts.length === 1 ? 'One decision changed' : `${thread.conflicts.length} decisions changed`} during the conversation</h3>
-          {thread.conflicts.map(c => (
-            <div key={c.key} className="border-l-2 border-accent pl-4">
-              <p className="font-semibold text-heading">{c.name}{c.kind === 'possible' && <span className="ml-2 text-[14px] font-normal text-muted">(one of these was said with a “maybe”)</span>}</p>
-              <p className="text-[15px] text-muted">Which one stands? Pick one, or ask the client.</p>
-              <ul className="mt-2 space-y-2">
-                {c.options.map(o => (
-                  <li key={o.n + o.quote} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-[16px]">“{o.quote}”</span>
-                    <span className="text-[13px] text-muted">{msgName(o.n)}</span>
-                    <button type="button" className="btn btn-sm" onClick={() => pickSide(c, o)} aria-label={`Use “${o.quote}” for ${c.name}`}>Use this</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {thread.conflicts.map(c => {
+            const latest = c.options[c.options.length - 1]
+            return (
+              <div key={c.key} className="border-l-2 border-accent pl-4">
+                <p className="font-semibold text-heading">{c.name}</p>
+                <p className="text-[15px] text-muted">{c.chosen
+                  ? (c.chosen === latest ? 'The latest statement is used. You can switch back.' : 'You picked an earlier statement.')
+                  : 'The latest statement was only a “maybe”, so it is still open. Pick one, or ask the client.'}</p>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {c.options.map(o => {
+                    const inUse = c.chosen?.quote === o.quote && c.chosen?.n === o.n
+                    return (
+                      <li key={o.n + o.quote} className={`rounded-[12px] border p-3 ${inUse ? 'border-heading' : 'border-line'}`}>
+                        <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted">{inUse ? 'In use' : c.chosen ? 'Replaced' : o.label === 'confirmed' ? 'Said' : 'Said with a maybe'}</p>
+                        <p className={`mt-1 text-[17px] ${!inUse && c.chosen ? 'text-muted line-through decoration-1' : ''}`}>“{o.quote}”</p>
+                        <p className="text-[13px] text-muted">{msgName(o.n)}{o === latest ? ' (latest)' : ''}</p>
+                        {!inUse && <button type="button" className="btn btn-sm mt-2" onClick={() => pickSide(c, o)} aria-label={`Use “${o.quote}” for ${c.name}`}>{c.chosen ? 'Use this instead' : 'Use this'}</button>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )
+          })}
         </div>}
       </section>}
       {text && <section aria-labelledby="orig-title" className="panel">

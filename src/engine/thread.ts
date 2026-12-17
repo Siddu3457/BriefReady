@@ -12,7 +12,10 @@ export interface Conflict {
   name: string
   // contradiction: two Confirmed statements disagree. possible: a hedged statement names a different value.
   kind: 'contradiction' | 'possible'
+  // Oldest first. One option per value, citing the latest message that stated it.
   options: Source[]
+  // The option in use: the latest statement, unless the user picked another. Null while the latest one is only a "maybe".
+  chosen: Source | null
 }
 export interface ThreadResult {
   messages: Message[]
@@ -69,19 +72,20 @@ function splitEmail(lines: string[]): Message[] | null {
   let cur: Message | null = null
   let inHeader = false
   let boundaries = 0
+  let firstHasHeader = false
   const start = (author: string, when = '') => { cur = { n: 0, author, when, body: '' }; list.push(cur); boundaries++ }
   for (const raw of lines) {
     const line = raw.replace(/^\s*(?:>\s?)+/, '')
     const from = EMAIL_FROM.exec(raw)
     const wrote = ON_WROTE.exec(raw)
-    if (from) { start(displayName(from[1])); inHeader = true; continue }
+    if (from) { if (!list.length) firstHasHeader = true; start(displayName(from[1])); inHeader = true; continue }
     if (wrote) {
       const parts = wrote[1].split(',')
       start(displayName(parts[parts.length - 1]), parts.slice(0, -1).join(',').trim())
       inHeader = false
       continue
     }
-    if (SEPARATOR.test(raw)) { start(''); inHeader = true; continue }
+    if (SEPARATOR.test(raw)) { if (!list.length) firstHasHeader = true; start(''); inHeader = true; continue }
     if (inHeader) {
       const h = EMAIL_HEADER.exec(raw)
       if (h) { if (/^(sent|date)$/i.test(h[1]) && cur) (cur as Message).when = line.replace(EMAIL_HEADER, '').trim(); continue }
@@ -91,7 +95,21 @@ function splitEmail(lines: string[]): Message[] | null {
     if (!cur) start('')
     ;(cur as unknown as Message).body += '\n' + line
   }
-  return boundaries >= 1 && list.filter(m => m.body.trim()).length >= 2 ? list : null
+  if (boundaries < 1 || list.filter(m => m.body.trim()).length < 2) return null
+  return emailOrder(list, firstHasHeader)
+}
+
+const toTime = (when: string) => {
+  const t = Date.parse(when.replace(/\bat\b/i, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim())
+  return Number.isFinite(t) ? t : null
+}
+// Put email messages oldest first. Dates win when every message has one; otherwise a reply typed above
+// the quoted history ("On … wrote:" or "From:" below it) means the thread reads newest first, so reverse it.
+function emailOrder(list: Message[], firstHasHeader: boolean): Message[] {
+  const real = list.filter(m => m.body.trim())
+  const times = real.map(m => toTime(m.when))
+  if (times.every(t => t !== null)) return real.map((m, i) => ({ m, t: times[i]!, i })).sort((a, b) => a.t - b.t || a.i - b.i).map(x => x.m)
+  return firstHasHeader ? real : [...real].reverse()
 }
 
 function splitSpeakers(lines: string[]): Message[] | null {
@@ -194,9 +212,13 @@ export function analyzeThread(text: string, client?: string[]): ThreadResult {
         // One option per value, citing the latest message that stated it.
         const options = [...values].map(v => group.filter(x => x.v === v).at(-1)!.s).sort((a, b) => a.n - b.n)
         const kind = group.every(x => x.s.label === 'confirmed') ? 'contradiction' : 'possible'
-        conflicts.push({ key: rule.key, name: rule.name, kind, options })
+        // The latest statement wins, unless it was only a "maybe": then the client still has to say which stands.
         const latest = options[options.length - 1]
-        return { ...base, label: 'unclear', quote: latest.quote, also: options.slice(0, -1).map(o => o.quote).reverse() }
+        const chosen = latest.label === 'confirmed' ? latest : null
+        conflicts.push({ key: rule.key, name: rule.name, kind, options, chosen })
+        return chosen
+          ? { ...base, label: 'confirmed', quote: chosen.quote }
+          : { ...base, label: 'unclear', quote: latest.quote, also: options.slice(0, -1).map(o => o.quote).reverse() }
       }
     }
     if (confirmed.length) {
@@ -219,6 +241,9 @@ export function analyzeAny(text: string, client?: string[]) {
 export const messageLabel = (m: Message | undefined, n: number) =>
   `Message ${n}${m?.author ? `, ${m.author}` : ''}${m?.when ? `, ${m.when}` : ''}`
 
+// Questions only for conflicts still open (the latest statement was a "maybe").
+export const openConflicts = (cs: Conflict[]) => cs.filter(c => !c.chosen)
+
 export function conflictQuestion(c: Conflict, messages: Message[]): string {
   const said = c.options.map(o => `“${o.quote}” (${messageLabel(messages.find(m => m.n === o.n), o.n)})`).join(' and later ')
   return `You said ${said}. Which ${c.name.toLowerCase()} stands?`
@@ -228,3 +253,4 @@ export function conflictQuestion(c: Conflict, messages: Message[]): string {
 export function resolveConflict(findings: Finding[], c: Conflict, pick: Source): Finding[] {
   return findings.map(f => f.key === c.key ? { key: f.key, name: f.name, label: 'confirmed', quote: pick.quote } : f)
 }
+export const choose = (cs: Conflict[], c: Conflict, pick: Source) => cs.map(x => x.key === c.key ? { ...x, chosen: pick } : x)

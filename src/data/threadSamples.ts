@@ -13,6 +13,8 @@ export interface KeyedThread {
   conflicts: { key: string; kind: 'contradiction' | 'possible' }[]
   expect: Record<string, Label>
   from?: Record<string, number>
+  // For each conflict: the quote in use by default (the latest Confirmed statement), or null when it stays open.
+  wins?: Record<string, string | null>
 }
 
 export const THREAD_KEY: KeyedThread[] = [
@@ -23,8 +25,9 @@ export const THREAD_KEY: KeyedThread[] = [
 [14/01/26, 18:02] Priya: Spoke to my partner, the budget is now ₹45,000 and we want a booking form too.`,
     messages: 3,
     conflicts: [{ key: 'budget', kind: 'contradiction' }],
-    expect: { budget: 'unclear', pages: 'confirmed', mobile: 'confirmed', features: 'confirmed', deadline: 'missing' },
-    from: { pages: 1, mobile: 2, features: 3 },
+    expect: { budget: 'confirmed', pages: 'confirmed', mobile: 'confirmed', features: 'confirmed', deadline: 'missing' },
+    from: { pages: 1, mobile: 2, features: 3, budget: 3 },
+    wins: { budget: '₹45,000' },
   },
   {
     id: 't-deadline-change', format: 'whatsapp-android',
@@ -33,8 +36,9 @@ export const THREAD_KEY: KeyedThread[] = [
 10/02/2026, 21:40 - Arjun Mehta: Change of plan, the launch moved to 28 March.`,
     messages: 3,
     conflicts: [{ key: 'deadline', kind: 'contradiction' }],
-    expect: { deadline: 'unclear', content: 'confirmed' },
-    from: { content: 2 },
+    expect: { deadline: 'confirmed', content: 'confirmed' },
+    from: { content: 2, deadline: 3 },
+    wins: { deadline: '28 March' },
   },
   {
     id: 't-same-value-restated', format: 'whatsapp-ios',
@@ -61,8 +65,9 @@ Subject: Re: Website for the clinic
 Sorry, after talking to the doctors we only need 3 pages. Everything else stays the same.`,
     messages: 2,
     conflicts: [{ key: 'pages', kind: 'contradiction' }],
-    expect: { pages: 'unclear', features: 'confirmed', revisions: 'confirmed' },
-    from: { features: 1, revisions: 1 },
+    expect: { pages: 'confirmed', features: 'confirmed', revisions: 'confirmed' },
+    from: { features: 1, revisions: 1, pages: 2 },
+    wins: { pages: '3 pages' },
   },
   {
     id: 't-gmail-quoted', format: 'email',
@@ -74,8 +79,10 @@ On Tue, 17 Mar 2026 at 09:30, Rahul Verma <rahul@example.com> wrote:
     messages: 2,
     // Message 1 says "₹60,000, not ₹40,000"; the engine reads the first amount per message, so it still asks which stands.
     conflicts: [{ key: 'budget', kind: 'contradiction' }],
-    expect: { budget: 'unclear', deadline: 'confirmed', features: 'confirmed' },
-    from: { deadline: 2, features: 2 },
+    // The reply is typed above the quoted history, so the quoted message is the older one (message 1).
+    expect: { budget: 'confirmed', deadline: 'confirmed', features: 'confirmed' },
+    from: { deadline: 1, features: 1, budget: 2 },
+    wins: { budget: '₹60,000' },
   },
   {
     id: 't-hedged-later', format: 'whatsapp-ios',
@@ -85,6 +92,7 @@ On Tue, 17 Mar 2026 at 09:30, Rahul Verma <rahul@example.com> wrote:
     conflicts: [{ key: 'budget', kind: 'possible' }],
     // The booking system is asked as a question, so it stays Unclear too.
     expect: { budget: 'unclear', features: 'unclear' },
+    wins: { budget: null },
   },
   {
     id: 't-freelancer-quote', format: 'whatsapp-ios',
@@ -127,7 +135,24 @@ Client: 3 revisions.`,
 12/05/2026, 09:00 - Lata: Make that 4 revisions, my co-host wants a say too.`,
     messages: 2,
     conflicts: [{ key: 'revisions', kind: 'contradiction' }],
-    expect: { revisions: 'unclear' },
+    expect: { revisions: 'confirmed' },
+    wins: { revisions: '4 revisions' },
+  },
+  {
+    id: 't-outlook-top-posted', format: 'email',
+    text: `Hi, small update: the deadline is now 5 June. Thanks!
+
+-----Original Message-----
+From: Dev Anand
+Subject: Shop website
+
+We need an online store. Deadline is 20 May. We will provide the photos.`,
+    messages: 2,
+    // No dates in the headers, and the newest reply sits on top, so the order is reversed: the reply is message 2.
+    conflicts: [{ key: 'deadline', kind: 'contradiction' }],
+    expect: { deadline: 'confirmed', content: 'confirmed' },
+    from: { deadline: 2, content: 1 },
+    wins: { deadline: '5 June' },
   },
   {
     id: 't-field-lines-not-chat', format: 'single',
