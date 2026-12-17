@@ -24,7 +24,7 @@ import { navigate, rememberReturn } from './lib/router'
 import { registerWorkspace, takeStash, type Opened, type Snapshot } from './lib/snapshot'
 import { loadDraft, saveDraft } from './lib/draft'
 import { looksLikeText, nothingFound, overLimitNote } from './lib/inputChecks'
-import { saveBrief } from './lib/briefs'
+import { ORIGINAL_LIMIT, saveBrief } from './lib/briefs'
 import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
@@ -414,9 +414,10 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         clientId = c.id; clientName = c.name
         setSaveClients(l => [...(l ?? []), c]); setSaveClient(c.id); setNewClientName('')
       }
-      await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null, clientId)
+      const { trimmed } = await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null, clientId)
       setOpened({ title: saveTitle.trim().slice(0, 120) || 'Untitled brief', clientId })
       setSaving('closed'); notify(clientName ? `Saved to My briefs, under ${clientName}` : 'Saved to My briefs')
+      if (trimmed) setNote(`Saved. The brief is saved in full; of the original text, only the first ${ORIGINAL_LIMIT.toLocaleString('en-IN')} characters were kept.`)
     } catch (e) { setSaving('open'); setNote(`Not saved. ${authMessage(e)}`) } finally { savingNow.current = false }
   }
   function openSave() {
@@ -694,6 +695,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>}
         </div>}
         <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={saveOriginal} disabled={!text} onChange={e => setSaveOriginal(e.target.checked)} />Also save the original request text</label>
+        {saveOriginal && text.length > ORIGINAL_LIMIT && <p className="text-[14px] text-muted">This text is {text.length.toLocaleString('en-IN')} characters. The first {ORIGINAL_LIMIT.toLocaleString('en-IN')} will be saved with the brief.</p>}
         <div className="flex gap-2">
           <button type="submit" className="btn btn-primary" disabled={saving === 'busy'}>{saving === 'busy' ? 'Saving…' : 'Save'}</button>
           <button type="button" className="btn btn-ghost" onClick={() => setSaving('closed')}>Cancel</button>

@@ -155,9 +155,9 @@ Open http://localhost:5173 and paste a request, or press a sample. In a fresh ch
 Other commands:
 
 ```bash
-npm test                  # 236 Vitest tests (unit, regression, accuracy thresholds, api/ai.js drift check), a few seconds
+npm test                  # 239 Vitest tests (unit, regression, accuracy thresholds, api/ai.js drift check), a few seconds
 npx playwright install chromium   # once, for the browser tests
-npm run e2e               # 16 Playwright browser tests; starts its own local servers, no keys or database needed
+npm run e2e               # 17 Playwright browser tests; starts its own local servers, no keys or database needed
 npm run build             # type-check (tsc) and production build into dist/
 npx vite preview          # serve dist/ at http://localhost:4173, with the same /api/ai route
 npm run accuracy          # accuracy on the English tuning set
@@ -307,7 +307,7 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 ## Tests
 
-`npm test` runs **236 Vitest tests in 18 files**, and `npm run e2e` runs **16 Playwright browser tests** (both checked on a fresh clone on 17 December 2026). They include:
+`npm test` runs **239 Vitest tests in 18 files**, and `npm run e2e` runs **17 Playwright browser tests** (both checked on a fresh clone on 17 December 2026). They include:
 
 - accuracy thresholds on the English and Hindi/Hinglish answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed on the English sets);
 - regression tests for each rule bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
@@ -318,7 +318,7 @@ The app asks Supabase's public settings whether Google is on, and only then show
 - reliability (`src/lib/reliability.test.ts`): wordless or binary input, work kept across a refresh, database and AI requests that never answer, AI error pages, the 12,000-character AI limit, an empty `AI_RATE_LIMIT`;
 - `server/bundle.test.ts`: fails if the committed `api/ai.js` (what Vercel runs) is older than its TypeScript source.
 
-`npm run e2e` runs Playwright browser tests (`e2e/`) for the main journey and the cases a reviewer will try: empty and wordless input, Devanagari text, refresh mid-journey, double clicks on Next, Back, Update and Send to AI, a PNG or empty file uploaded as a chat, an over-long chat, AI rate limit, timeout and offline errors, saving twice, and My briefs or Clients when the database fails or never answers. The signed-in tests answer a fake Supabase address themselves, so they never touch a real database.
+`npm run e2e` runs Playwright browser tests (`e2e/`) for the main journey and the cases a reviewer will try: empty and wordless input, Devanagari text, refresh mid-journey, double clicks on Next, Back, Update and Send to AI, a PNG or empty file uploaded as a chat, an over-long chat, AI rate limit, timeout and offline errors, saving twice, saving a long conversation with its original text, and My briefs or Clients when the database fails or never answers. The signed-in tests answer a fake Supabase address themselves, so they never touch a real database.
 
 No test calls Supabase or an AI provider. What is tested, the current accuracy numbers, the manual checks and the user-test status are in [docs/TESTING.md](docs/TESTING.md).
 

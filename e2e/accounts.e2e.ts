@@ -24,6 +24,8 @@ async function signedIn(page: Page, mode: () => Mode, onInsert?: () => void) {
       onInsert?.()
       await new Promise(res => setTimeout(res, 400))
       const row = { id: `b${rows.length + 1}`, created_at: new Date().toISOString(), ...JSON.parse(r.request().postData() ?? '{}') }
+      // Like the real check constraint in docs/supabase.sql.
+      if (typeof row.original_text === 'string' && [...row.original_text].length > 3000) return r.fulfill({ status: 400, json: { code: '23514', message: 'new row for relation "briefs" violates check constraint "briefs_original_text_check"' } })
       rows.push(row)
       return r.fulfill({ status: 201, json: [row] })
     }
@@ -70,4 +72,20 @@ test('a database that never answers ends with a message, not a spinner for ever'
   await signedIn(page, () => 'hang')
   await page.goto(APP + '#/account')
   await expect(page.getByRole('alert')).toContainText('took too long', { timeout: 40_000 })
+})
+
+test('a long conversation saves with its original text cut to 3,000 characters, not refused', async ({ page }) => {
+  let inserts = 0
+  await signedIn(page, () => 'ok', () => inserts++)
+  await page.goto(APP)
+  const chat = Array.from({ length: 80 }, (_, i) => `[12/03/2026, 10:${String(i % 60).padStart(2, '0')}] Priya: we want a website with a menu page and an order form, message ${i}`).join('\n')
+  await page.fill('#request', chat)
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+  await page.getByRole('button', { name: /Save/ }).first().click()
+  await page.getByLabel('Also save the original request text').check()
+  await expect(page.getByText('The first 3,000 will be saved with the brief.')).toBeVisible()
+  await page.locator('#save-title').press('Enter')
+  await expect(page.locator('#status').first()).toContainText('only the first 3,000 characters were kept')
+  expect(inserts).toBe(1)
 })
