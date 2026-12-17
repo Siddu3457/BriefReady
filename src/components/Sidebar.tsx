@@ -1,3 +1,4 @@
+import { LegalLinks } from '../pages/Legal'
 import { IconChat, IconConfirmed, IconDoc, IconGear, IconMoon, IconPaste, IconRefresh, IconSave, IconSun, IconTick, IconInfo, IconUsers, Logo } from './Icons'
 import HowItWorks from './HowItWorks'
 import { signOut, useAuth } from '../lib/auth'
@@ -102,6 +103,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate }: { dark: boo
           <div className="flex min-h-11 items-center gap-3 px-3"><IconInfo className="size-[18px] shrink-0 text-muted" /><HowItWorks /></div>
         </div>
         <p className="px-2 text-[12px] text-muted">A draft for your review, not a contract.</p>
+        <LegalLinks className="block px-2 text-[12px] text-muted" />
       </div>
     </div>
   )
