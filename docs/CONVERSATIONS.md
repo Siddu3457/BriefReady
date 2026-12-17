@@ -25,5 +25,5 @@ Code: `src/engine/thread.ts`. Labelled sample threads: `src/data/threadSamples.t
 - Ranges ("₹20,000 to ₹30,000") are read as their first number.
 - Email `Subject:` lines are skipped, so a budget only in a subject is missed.
 - "Latest" means latest in the conversation order above. For emails with no dates where the newest message is at the bottom but the first message has no header, the order can come out reversed; check the message labels.
-- Conversations longer than 12,000 characters are cut to the first 12,000. The AI second opinion still takes at most 3,000 characters.
+- Conversations longer than 12,000 characters are cut to the first 12,000. The AI second opinion takes the whole conversation in one request (the AI route accepts up to 12,500 characters, to leave room for masking placeholders).
 - A WhatsApp zip with an unusual compression type cannot be opened; upload the .txt instead.
