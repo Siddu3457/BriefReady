@@ -56,6 +56,12 @@ export async function signUp(email: string, password: string) {
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('User already registered')
   return data
 }
+// Google sends the user back to this page with "?code=" (PKCE). The hash route is not kept in the redirect, so
+// where to go afterwards is remembered for this tab and picked up on SIGNED_IN above.
+export async function signInWithGoogle(back = '/') {
+  rememberReturn(back)
+  return ok(await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnUrl() } }))
+}
 export async function sendMagicLink(email: string) {
   return ok(await (await sb()).auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: returnUrl() } }))
 }
