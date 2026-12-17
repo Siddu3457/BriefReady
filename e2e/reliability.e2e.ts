@@ -267,3 +267,20 @@ test('buttons react to hover (lift and glow), but a disabled button does not', a
   expect(on.sh).not.toBe('none')
   expect(on.t).not.toBe('none')
 })
+
+test('hovering a finding shows a soft rounded highlight inside its card, not a flat full-width band', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.getByRole('button', { name: 'Vague request' }).click()
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  const row = page.locator('#finding-deliverable')
+  await row.hover()
+  await page.waitForTimeout(300)
+  const s = await row.evaluate(el => {
+    const b = getComputedStyle(el, '::before'), card = el.closest('section')!.getBoundingClientRect(), r = el.getBoundingClientRect()
+    return { bg: getComputedStyle(el).backgroundColor, radius: parseFloat(b.borderRadius), opacity: parseFloat(b.opacity), inside: r.left - 8 >= card.left && r.right + 8 <= card.right }
+  })
+  expect(s.bg).toBe('rgba(0, 0, 0, 0)')
+  expect(s.radius).toBeGreaterThanOrEqual(10)
+  expect(s.opacity).toBeGreaterThan(0)
+  expect(s.inside).toBe(true)
+})

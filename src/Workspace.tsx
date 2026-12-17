@@ -600,7 +600,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
           <ol className={`[&>li:first-child]:border-t-0 ${g.label === 'missing' ? 'grid sm:grid-cols-2 sm:gap-x-10 sm:[&>li:nth-child(2)]:border-t-0' : ''}`}>
             {g.list.map(f => (
-              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="row-hov -mx-2 grid grid-cols-[40px_1fr] gap-3 border-t border-line px-2 py-4 outline-none focus-visible:bg-tint">
+              <li key={f.key} id={`finding-${f.key}`} tabIndex={-1} className="row-hov grid grid-cols-[40px_1fr] gap-3 border-t border-line py-4 outline-none">
                 <span className="pt-0.5 text-[13px] font-semibold text-muted tabular-nums">{pad(refs.get(f.key) ?? 0)}</span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">

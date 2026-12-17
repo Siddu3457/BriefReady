@@ -138,8 +138,12 @@ mark.hl-unclear { text-decoration-color: var(--color-slate); text-decoration-sty
 .box, .panel, .ai-panel { transition: border-color .2s ease, box-shadow .2s ease; }
 .box:hover, .panel:hover { border-color: color-mix(in srgb, var(--color-accent) 28%, var(--color-line)); box-shadow: 0 12px 30px -20px rgb(51 58 177 / .4); }
 .ai-panel:hover { border-color: var(--color-accent); box-shadow: 0 14px 34px -18px rgb(51 58 177 / .5); }
-.row-hov { transition: background-color .15s ease; }
-.row-hov:hover { background: color-mix(in srgb, var(--color-tint) 55%, transparent); }
+/* Finding rows: a soft rounded highlight, inset from the line and kept inside the card; the number turns indigo */
+.row-hov { position: relative; isolation: isolate; }
+.row-hov::before { content: ""; position: absolute; inset: 6px -8px; z-index: -1; border-radius: 12px; background: var(--color-tint); opacity: 0; transition: opacity .18s ease; pointer-events: none; }
+.row-hov:hover::before, .row-hov:focus-visible::before { opacity: .6; }
+.row-hov > span:first-child { transition: color .18s ease; }
+.row-hov:hover > span:first-child { color: var(--color-accent); }
 .quote-hov:hover { background: var(--color-tint); text-decoration-color: var(--color-accent); }
 .nav-link { text-decoration: underline transparent; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .nav-link:hover, .nav-link[aria-current] { text-decoration-color: var(--color-accent); }
