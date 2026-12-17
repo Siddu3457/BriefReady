@@ -37,7 +37,7 @@ export function NextBar({ onBack, next, nextName, onNext, quiet = false, wide = 
   const idle = useIdle(3000)
   return (
     <div className={`sticky bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur print:hidden ${idle ? 'idle' : ''}`}>
-      <div className={`wrap flex min-h-[72px] items-center justify-between gap-4 py-3 ${wide ? 'xl:max-w-[1380px]' : ''}`}>
+      <div className={`wrap flex min-h-[72px] items-center justify-between gap-4 py-3 ${wide ? 'xl:max-w-[1120px]' : ''}`}>
         <ArrowButton back variant="ghost" onClick={onBack}>Back</ArrowButton>
         {next && onNext && <div className="flex items-center gap-4">
           {nextName && <span className="hidden text-[14px] text-muted sm:inline">Next: {nextName}</span>}
