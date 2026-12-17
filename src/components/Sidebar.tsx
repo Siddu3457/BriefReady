@@ -1,4 +1,5 @@
-import { IconChat, IconConfirmed, IconDoc, IconGear, IconMoon, IconPaste, IconRefresh, IconSave, IconSun, IconTick, IconInfo, Logo } from './Icons'
+import { LegalLinks } from '../pages/Legal'
+import { IconChat, IconConfirmed, IconDoc, IconGear, IconMoon, IconPaste, IconRefresh, IconSave, IconSun, IconTick, IconInfo, IconUsers, Logo } from './Icons'
 import HowItWorks from './HowItWorks'
 import { signOut, useAuth } from '../lib/auth'
 import { navigate } from '../lib/router'
@@ -73,6 +74,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate }: { dark: boo
         <ul className="space-y-1">
           <li>{link('#/settings', 'AI settings', IconGear, path === '/settings')}</li>
           {configured && <li>{link('#/account', 'My briefs', IconSave, path === '/account')}</li>}
+          {configured && <li>{link('#/clients', 'Clients', IconUsers, path === '/clients' || path === '/client')}</li>}
           <li>{link('#/about', 'How it works', IconInfo, path === '/about')}</li>
         </ul>
       </nav>
@@ -101,6 +103,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate }: { dark: boo
           <div className="flex min-h-11 items-center gap-3 px-3"><IconInfo className="size-[18px] shrink-0 text-muted" /><HowItWorks /></div>
         </div>
         <p className="px-2 text-[12px] text-muted">A draft for your review, not a contract.</p>
+        <LegalLinks className="block px-2 text-[12px] text-muted" />
       </div>
     </div>
   )

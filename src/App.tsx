@@ -4,16 +4,20 @@ import Landing from './pages/Landing'
 import Sidebar from './components/Sidebar'
 import Account from './pages/Account'
 import AiSettings from './pages/AiSettings'
+import Clients from './pages/Clients'
+import ClientPage from './pages/ClientPage'
 import { CheckEmailPage, ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages'
 import { IconMenu, IconX, Logo } from './components/Icons'
 import AuthLayout from './components/AuthLayout'
 import PublicBar from './components/PublicBar'
+import Legal, { LegalLinks } from './pages/Legal'
 import { AuthProvider, useAuth } from './lib/auth'
 import { navigate, rememberReturn, useRoute } from './lib/router'
 import { ToastProvider } from './lib/toast'
 
 const THEME_KEY = 'briefready-theme'
 const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/check-email']
+const LEGAL_PATHS = ['/privacy', '/terms']
 
 // Light or dark: the user's saved choice if there is one, otherwise the computer's setting.
 function initialDark(): boolean {
@@ -55,7 +59,8 @@ function Shell() {
   const authPage = AUTH_PATHS.includes(route.path)
   const publicHome = route.path === '/' || route.path === '/about'
   const demoRoute = route.path === '/demo'
-  const mustSignIn = ready && locked && !authPage && !publicHome && !demoRoute
+  const legal = LEGAL_PATHS.includes(route.path) ? route.path.slice(1) as 'privacy' | 'terms' : null
+  const mustSignIn = ready && locked && !authPage && !publicHome && !demoRoute && !legal
   useEffect(() => {
     if (!mustSignIn) return
     rememberReturn(route.path)
@@ -72,6 +77,9 @@ function Shell() {
     : route.path === '/check-email' ? <CheckEmailPage route={route} />
     : route.path === '/account' ? <Account />
     : route.path === '/settings' ? <AiSettings />
+    : route.path === '/clients' ? <Clients />
+    : route.path === '/client' ? <ClientPage id={route.query.get('id') ?? ''} />
+    : legal ? <Legal kind={legal} />
     : null
   const about = route.path === '/about'
   const inApp = !page && !about
@@ -87,10 +95,10 @@ function Shell() {
     <div className="min-h-app bg-surface text-ink">
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
         className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
-      <PublicBar dark={dark} onTheme={toggleTheme} home={!demoRoute} />
-      <main id="main" tabIndex={-1} className="outline-none">{publicHome && <Landing publicMode />}{demoRoute && <Workspace active demo />}</main>
+      <PublicBar dark={dark} onTheme={toggleTheme} home={publicHome} />
+      <main id="main" tabIndex={-1} className="outline-none">{publicHome && <Landing publicMode />}{demoRoute && <Workspace active demo />}{legal && <Legal kind={legal} />}</main>
       <footer className="border-t border-line">
-        <div className="wrap flex flex-wrap items-center justify-between gap-3 py-8 text-[14px] text-muted"><span>BriefReady · A draft for your review, not a contract.</span><span>Your messages are processed in your browser.</span></div>
+        <div className="wrap flex flex-wrap items-center justify-between gap-3 py-8 text-[14px] text-muted"><span>BriefReady · A draft for your review, not a contract.</span><span className="flex flex-wrap gap-x-4 gap-y-1"><span>Your messages are processed in your browser.</span><LegalLinks /></span></div>
       </footer>
     </div>
   )
