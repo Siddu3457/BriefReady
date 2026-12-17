@@ -168,3 +168,29 @@ dialog::backdrop { background: rgb(12 23 38 / .5); }
   .group:hover .arrow, .group:focus-visible .arrow { transform: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------- Drop-downs (components/Select.tsx): our own list instead of the browser's, in both themes ---------- */
+@layer components {
+  .select-trigger { @apply relative inline-flex w-full cursor-pointer items-center gap-2 border bg-surface font-medium text-heading disabled:cursor-not-allowed disabled:opacity-40; }
+  .select-field { @apply min-h-12 rounded-[14px] border-field px-3 py-2 text-left font-normal text-ink; }
+  .select-pill { @apply rounded-full border-line; }
+  .select-trigger:hover:not(:disabled) { @apply border-accent bg-tint; }
+  .select-field:hover:not(:disabled) { @apply bg-surface; }
+  .select-trigger[data-open] { @apply border-accent; box-shadow: 0 0 0 3px var(--color-tint); }
+  .select-chevron { @apply text-muted; transition: transform .18s ease, color .18s ease; }
+  .select-trigger:hover:not(:disabled) .select-chevron, .select-trigger[data-open] .select-chevron { @apply text-accent; }
+  .select-trigger[data-open] .select-chevron { transform: rotate(180deg); }
+  .select-menu { @apply absolute left-0 z-40 max-h-72 min-w-full overflow-y-auto rounded-[16px] border border-line bg-surface p-1.5 text-[15px] outline-none;
+    width: max-content; max-width: min(22rem, calc(100vw - 2rem));
+    box-shadow: 0 12px 32px rgb(17 17 19 / .14), 0 2px 6px rgb(17 17 19 / .06); animation: menu-in .14s cubic-bezier(.22,1,.36,1) both; }
+  .dark .select-menu { @apply bg-raised; box-shadow: 0 12px 32px rgb(0 0 0 / .5), 0 0 0 1px rgb(255 255 255 / .04); }
+  .select-option { @apply flex min-h-10 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-1.5 text-ink; }
+  .select-option[data-active] { @apply bg-tint text-heading; }
+  .select-option[aria-selected='true'] { @apply font-medium text-accent; }
+  .select-group { @apply px-3 pb-1 pt-2.5 text-[12px] font-medium uppercase tracking-[0.1em] text-muted; }
+}
+.select-trigger { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.select-menu.origin-bottom { animation-name: menu-in-up; }
+@keyframes menu-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.select-trigger[data-open]:focus-visible { outline-color: transparent; }

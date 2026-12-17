@@ -11,6 +11,7 @@ import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
 import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
+import Select from './components/Select'
 import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import HeroArt from './components/HeroArt'
 import { publishNav } from './lib/nav'
@@ -543,7 +544,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <p className="my-2 text-[15px] text-muted">Select words in the client’s message, choose what they answer, then confirm.</p>
         {text && <p className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
         <div className="flex flex-wrap gap-2">
-          <select className="btn" aria-label="What the selected words answer" value={pick} onChange={e => setPick(e.target.value)}>{found.map(f => <option key={f.key} value={f.key}>{f.name}</option>)}</select>
+          <Select variant="pill" aria-label="What the selected words answer" value={pick} onChange={setPick} options={found.map(f => ({ value: f.key, label: f.name }))} />
           <button className="btn" onClick={promote}>Confirm selection</button>
         </div>
       </details>
@@ -623,11 +624,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         {saveClients && <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="save-client" className="font-medium">Client<span className="font-normal text-muted"> · Optional</span></label>
-            <select id="save-client" className="field mt-1" value={saveClient} onChange={e => setSaveClient(e.target.value)}>
-              <option value="">No client</option>
-              {saveClients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              <option value="new">New client…</option>
-            </select>
+            <Select id="save-client" className="mt-1" value={saveClient} onChange={setSaveClient}
+              options={[{ value: '', label: 'No client' }, ...saveClients.map(c => ({ value: c.id, label: c.name })), { value: 'new', label: 'New client…' }]} />
           </div>
           {saveClient === 'new' && <div>
             <label htmlFor="save-new-client" className="font-medium">New client’s name</label>
