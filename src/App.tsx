@@ -4,6 +4,8 @@ import Landing from './pages/Landing'
 import Sidebar from './components/Sidebar'
 import Account from './pages/Account'
 import AiSettings from './pages/AiSettings'
+import Clients from './pages/Clients'
+import ClientPage from './pages/ClientPage'
 import { CheckEmailPage, ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages'
 import { IconMenu, IconX, Logo } from './components/Icons'
 import AuthLayout from './components/AuthLayout'
@@ -72,6 +74,8 @@ function Shell() {
     : route.path === '/check-email' ? <CheckEmailPage route={route} />
     : route.path === '/account' ? <Account />
     : route.path === '/settings' ? <AiSettings />
+    : route.path === '/clients' ? <Clients />
+    : route.path === '/client' ? <ClientPage id={route.query.get('id') ?? ''} />
     : null
   const about = route.path === '/about'
   const inApp = !page && !about
