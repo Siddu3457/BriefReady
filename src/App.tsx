@@ -138,11 +138,11 @@ function Shell() {
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
         className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
 
-      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:bg-surface/[.86] lg:min-h-[calc(var(--screen)-2rem)] lg:rounded-[28px] lg:border lg:border-line">
+      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:bg-surface/[.86] lg:min-h-[calc(var(--screen)-2rem)] lg: lg:border lg:border-line">
         {/* Desktop sidebar */}
         {hidden && <div className="relative hidden w-0 print:hidden lg:block">
           <button ref={showBtn} type="button" onClick={() => setHide(false)} aria-label="Show sidebar" title="Show sidebar (Ctrl+\)"
-            className="sticky top-4 z-30 ml-3 mt-4 grid size-11 cursor-pointer place-items-center rounded-[12px] border border-line bg-side text-muted shadow-sm hover:text-heading">
+            className="sticky top-4 z-30 ml-3 mt-4 grid size-11 cursor-pointer place-items-center border-2 border-line bg-side text-muted shadow-[3px_3px_0_var(--color-shadow)] hover:text-heading">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
               <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path d="m13 10 2 2-2 2" />
             </svg>

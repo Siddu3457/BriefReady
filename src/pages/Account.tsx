@@ -44,7 +44,7 @@ export default function Account() {
     <p className="text-muted">Everything works without an account. Your work stays in this browser.</p>
     <ArrowButton variant="primary" onClick={() => navigate('/')}>Continue as guest</ArrowButton>
   </div>)
-  if (!ready) return frame(<div className="card space-y-3" aria-busy="true"><div className="skeleton h-8 w-48 rounded-[10px]" /><div className="skeleton h-16 rounded-[16px]" /><div className="skeleton h-16 rounded-[16px]" /></div>)
+  if (!ready) return frame(<div className="card space-y-3" aria-busy="true"><div className="skeleton h-8 w-48" /><div className="skeleton h-16" /><div className="skeleton h-16" /></div>)
   if (!user) return frame(<div className="card space-y-4">
     <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold tracking-[-0.02em] outline-none">Sign in to see your briefs</h1>
     <p className="text-muted">Saved briefs live in your account. Checking a request never needs one.</p>
@@ -98,11 +98,11 @@ export default function Account() {
       <h1 ref={h} tabIndex={-1} className="text-[32px] font-semibold tracking-[-0.02em] outline-none">My briefs</h1>
       <p className="mt-1 text-muted">Signed in as {user.email}{clients && <> · <a href="#/clients" className="underline underline-offset-4">Clients</a></>}</p>
     </div>
-    {error && <p role="alert" className="rounded-[16px] border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
+    {error && <p role="alert" className=" border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
 
     <section aria-label="Saved briefs" className="card !p-2 sm:!p-3">
       {rows === null
-        ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14 rounded-[16px]" /><div className="skeleton h-14 rounded-[16px]" /></div>
+        ? <div aria-busy="true" className="space-y-2 p-2"><div className="skeleton h-14" /><div className="skeleton h-14" /></div>
         : loadFailed
           ? <div className="space-y-3 p-4">
               <p className="font-medium">Your briefs could not be loaded.</p>
@@ -149,7 +149,7 @@ export default function Account() {
             </li>)}</ul>}
     </section>
 
-    <section aria-labelledby="danger" className="rounded-[16px] border border-line p-5 sm:p-6">
+    <section aria-labelledby="danger" className=" border border-line p-5 sm:p-6">
       <h2 id="danger" className="text-lg font-semibold">Delete my account and all data</h2>
       <p className="mt-1 text-[15px] text-muted">Removes your sign-in, every saved brief and every client from our database. This can’t be undone.</p>
       {leaving

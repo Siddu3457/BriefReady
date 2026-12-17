@@ -242,18 +242,21 @@ test('on a desktop the Paste tools and the samples each sit on one line', async 
   }
 })
 
-test('Review shows the counts and each group of findings in its own rounded box', async ({ page }) => {
+test('Review shows the counts and each group of findings in its own outlined box', async ({ page }) => {
   await page.goto(GUEST)
   await page.getByRole('button', { name: 'Vague request' }).click()
   await page.getByRole('button', { name: 'Check this request' }).click()
   const groups = page.getByTestId('finding-group')
   await expect(groups).toHaveCount(3)
   for (const box of [...await groups.all(), page.locator('dl:visible > div').first()]) {
-    expect(parseFloat(await box.evaluate(el => getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(16)
+    // Brutalist boxes: a 2px outline and a hard (unblurred) offset shadow
+    const st = await box.evaluate(el => { const s = getComputedStyle(el); return { w: parseFloat(s.borderTopWidth), sh: s.boxShadow } })
+    expect(st.w).toBeGreaterThan(1) // 2px, shown smaller by the 80% desktop zoom
+    expect(st.sh).toMatch(/\d+px \d+px 0px/)
   }
 })
 
-test('buttons react to hover (lift and glow), but a disabled button does not', async ({ page }) => {
+test('buttons react to hover (lift into a bigger hard shadow), but a disabled button does not', async ({ page }) => {
   await page.goto(GUEST)
   const check = page.getByRole('button', { name: 'Check this request' })
   const style = () => check.evaluate(el => { const s = getComputedStyle(el); return { t: s.transform, sh: s.boxShadow } })
@@ -265,11 +268,13 @@ test('buttons react to hover (lift and glow), but a disabled button does not', a
   await page.waitForTimeout(250)
   const on = await style()
   expect(on.sh).not.toBe('none')
-  // A small lift and a slight enlarge: matrix(a, b, c, d, tx, ty) with a > 1
-  expect(parseFloat(on.t.replace('matrix(', ''))).toBeGreaterThan(1)
+  // Moves up and left: matrix(1, 0, 0, 1, tx, ty) with tx and ty below 0
+  const [, , , , tx, ty] = on.t.replace('matrix(', '').split(',').map(parseFloat)
+  expect(tx).toBeLessThan(0)
+  expect(ty).toBeLessThan(0)
 })
 
-test('hovering a finding shows a soft rounded highlight inside its card, not a flat full-width band', async ({ page }) => {
+test('hovering a finding shows a highlight inside its card, not a full-width band', async ({ page }) => {
   await page.goto(GUEST)
   await page.getByRole('button', { name: 'Vague request' }).click()
   await page.getByRole('button', { name: 'Check this request' }).click()
@@ -278,10 +283,9 @@ test('hovering a finding shows a soft rounded highlight inside its card, not a f
   await page.waitForTimeout(300)
   const s = await row.evaluate(el => {
     const b = getComputedStyle(el, '::before'), card = el.closest('section')!.getBoundingClientRect(), r = el.getBoundingClientRect()
-    return { bg: getComputedStyle(el).backgroundColor, radius: parseFloat(b.borderRadius), opacity: parseFloat(b.opacity), inside: r.left - 8 >= card.left && r.right + 8 <= card.right }
+    return { bg: getComputedStyle(el).backgroundColor, opacity: parseFloat(b.opacity), inside: r.left - 8 >= card.left && r.right + 8 <= card.right }
   })
   expect(s.bg).toBe('rgba(0, 0, 0, 0)')
-  expect(s.radius).toBeGreaterThanOrEqual(10)
   expect(s.opacity).toBeGreaterThan(0)
   expect(s.inside).toBe(true)
 })

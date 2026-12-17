@@ -76,9 +76,9 @@ export default function AiSettings() {
       {/* Providers */}
       <section aria-labelledby="prov-title" className="space-y-4">
         <h2 id="prov-title" className="border-b border-heading pb-3 text-[30px]">Providers</h2>
-        {!status ? <div className="skeleton h-24 rounded-[16px]" aria-busy="true" /> :
+        {!status ? <div className="skeleton h-24" aria-busy="true" /> :
           <ul className="grid gap-4 md:grid-cols-3">{status.providers.map(p => (
-            <li key={p.id} className="flex gap-3 rounded-[16px] border border-line bg-surface p-4">
+            <li key={p.id} className="flex gap-3 border border-line bg-surface p-4">
               <ProviderIcon provider={p.id} />
               <div className="min-w-0">
                 <p className="font-semibold text-heading">{p.name}</p>
@@ -102,7 +102,7 @@ export default function AiSettings() {
           <fieldset>
             <legend className="sr-only">AI mode</legend>
             <div className="grid gap-3 md:grid-cols-3">{MODES.map(m => (
-              <label key={m.id} className={`flex cursor-pointer gap-3 rounded-[16px] border bg-surface p-4 ${settings.mode === m.id ? 'border-heading' : 'border-line hover:border-accent'}`}>
+              <label key={m.id} className={`flex cursor-pointer gap-3 border bg-surface p-4 ${settings.mode === m.id ? 'border-heading' : 'border-line hover:border-accent'}`}>
                 <input type="radio" name="ai-mode" className="mt-1 size-5 shrink-0 accent-[var(--color-primary)]" checked={settings.mode === m.id} onChange={() => setMode(m.id)} />
                 <span><span className="block font-semibold text-heading">{m.id === 'team' && <IconUsers className="mr-1.5 inline size-4" />}{m.title}</span><span className="mt-1 block text-[14px] text-muted">{m.text}</span></span>
               </label>
@@ -114,7 +114,7 @@ export default function AiSettings() {
             <ModelSelect id="pick-polish" label="Polishing the client message" value={settings.polish} models={models} best={bestPolish} onChange={v => save({ ...settings, polish: v })} />
           </div>}
 
-          {settings.mode === 'team' && <div className="space-y-3 rounded-[16px] border border-line bg-surface p-4">
+          {settings.mode === 'team' && <div className="space-y-3 border border-line bg-surface p-4">
             <p className="text-[15px]"><b className="font-semibold text-heading">Team ({team.length} of {MAX_TEAM}):</b> {team.length ? team.map(t => `${modelName(t)} (${PROVIDER_NAME[providerOf(t)]})`).join(', ') : 'none yet. Tick models in the list below, or use the best suggestions.'}</p>
             <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={settings.agreeOnly} onChange={e => save({ ...settings, agreeOnly: e.target.checked })} />Only show suggestions most of the team agrees on</label>
             <p className="text-[14px] text-muted">Models from different providers make the best team: they make different mistakes, so agreement means more. Polishing the message uses the single best model.</p>
@@ -133,7 +133,7 @@ export default function AiSettings() {
             <p className="text-[14px] text-muted">Live from each connected provider. Only free models are listed.</p>
           </div>
           {loadError && <p role="alert" className="text-error">{loadError}</p>}
-          {models === null ? <div className="space-y-2" aria-busy="true"><div className="skeleton h-14 rounded-[16px]" /><div className="skeleton h-14 rounded-[16px]" /></div>
+          {models === null ? <div className="space-y-2" aria-busy="true"><div className="skeleton h-14" /><div className="skeleton h-14" /></div>
             : <ul className="divide-y divide-line border-y border-line">{shown.map(m => {
                 const inTeam = team.includes(m.id)
                 return (
