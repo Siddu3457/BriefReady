@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
 import ClientForm from '../components/ClientForm'
 import SetupNeeded from '../components/SetupNeeded'
-import { IconMail, IconPencil, IconTrash } from '../components/Icons'
+import { IconPlus, IconMail, IconPencil, IconTrash } from '../components/Icons'
 import { useAuth } from '../lib/auth'
 import StatusPicker from '../components/StatusPicker'
 import { BRIEF_STATUSES, getBrief, listBriefs, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
-import { ClientsNotSetUp, deleteClient, getClient, toInput, updateClient, type Client, type ClientInput } from '../lib/clients'
+import { ClientsNotSetUp, getClient, removeClient, restoreClient, toInput, updateClient, type Client, type ClientInput } from '../lib/clients'
 import { navigate } from '../lib/router'
-import { loadWork } from '../lib/snapshot'
+import { loadWork, startBriefFor } from '../lib/snapshot'
 import { useToast } from '../lib/toast'
 import { authMessage } from '../lib/validate'
 
@@ -48,7 +48,14 @@ export default function ClientPage({ id }: { id: string }) {
   }
   async function remove() {
     setBusy('client')
-    try { await deleteClient(id); notify(`Deleted ${client?.name ?? 'client'}. Their briefs are still in My briefs.`); navigate('/clients') }
+    try {
+      const gone = await removeClient(client!)
+      notify(`Deleted ${gone.client.name}. Their briefs are still in My briefs.`, {
+        label: 'Undo',
+        run: () => { restoreClient(gone).then(() => { notify(`Restored ${gone.client.name}`); navigate(`/client?id=${gone.client.id}`) }, e => notify(`Could not undo. ${authMessage(e)}`)) },
+      })
+      navigate('/clients')
+    }
     catch (e) { setError(`Could not delete. ${authMessage(e)}`); setBusy('') }
   }
   async function open(b: BriefSummary) {
@@ -95,6 +102,7 @@ export default function ClientPage({ id }: { id: string }) {
     <div className="flex flex-wrap items-end justify-between gap-3">
       <h1 ref={h} tabIndex={-1} className="min-w-0 break-words text-[32px] font-semibold tracking-[-0.02em] outline-none">{client.name}</h1>
       {!editing && !confirmDelete && <div className="flex gap-2">
+        <button className="btn btn-primary" onClick={() => { startBriefFor(id); navigate('/app') }}><IconPlus className="size-4" />New brief</button>
         <button className="btn" onClick={() => setEditing(true)}><IconPencil className="size-4" />Edit</button>
         <button className="btn !px-3" aria-label={`Delete ${client.name}`} onClick={() => setConfirmDelete(true)}><IconTrash className="size-4" /></button>
       </div>}
@@ -102,11 +110,12 @@ export default function ClientPage({ id }: { id: string }) {
     {error && <p role="alert" className="rounded-[16px] border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
 
     {confirmDelete && <div className="flex flex-wrap items-center gap-2 rounded-[16px] border border-line p-4">
-      <p className="flex-1 text-[15px]">Delete {client.name}? Their briefs stay in My briefs, with no client. This can’t be undone.</p>
+      <p className="flex-1 text-[15px]">Delete {client.name}? Their briefs stay in My briefs, with no client. You can undo this for a few seconds afterwards.</p>
       <button className="btn !border-error !text-error" onClick={remove} disabled={busy === 'client'}><IconTrash className="size-4" />Delete</button>
       <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>Cancel</button>
     </div>}
 
+    <p className="-mt-3 text-[14px] text-muted">Client details stay in your account. They are never sent to AI.</p>
     <section aria-label="Client details" className="card">
       {editing
         ? <ClientForm initial={toInput(client)} submitLabel="Save changes" busy={busy === 'client'} onSave={save} onCancel={() => setEditing(false)} idPrefix="edit-client" />
@@ -122,7 +131,7 @@ export default function ClientPage({ id }: { id: string }) {
           ? <div className="space-y-3 p-4">
               <p className="font-medium">No briefs for {client.name} yet.</p>
               <p className="text-[15px] text-muted">Pick {client.name} when you save a brief, or move an existing brief here from My briefs.</p>
-              <ArrowButton variant="primary" onClick={() => navigate('/app')}>Check a request</ArrowButton>
+              <ArrowButton variant="primary" onClick={() => { startBriefFor(id); navigate('/app') }}>Start a brief for {client.name}</ArrowButton>
             </div>
           : <ul className="divide-y divide-line">{briefs.map(b => <li key={b.id} className="flex flex-wrap items-center gap-2 p-3">
               <div className="min-w-0 flex-[1_1_14rem]">
