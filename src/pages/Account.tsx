@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
-import { IconPencil, IconTrash } from '../components/Icons'
+import { IconPencil, IconTrash, IconX } from '../components/Icons'
 import { useAuth, deleteAccount } from '../lib/auth'
 import Select from '../components/Select'
 import RenameForm from '../components/RenameForm'
 import StatusPicker from '../components/StatusPicker'
 import { BRIEF_STATUSES, deleteBrief, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { listClients, type Client } from '../lib/clients'
+import { filterBriefs } from '../lib/clientList'
 import { navigate, rememberReturn } from '../lib/router'
 import { loadWork } from '../lib/snapshot'
 import { useToast } from '../lib/toast'
@@ -27,6 +28,7 @@ export default function Account() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [busy, setBusy] = useState('')
   const [leaving, setLeaving] = useState(false)
+  const [query, setQuery] = useState('')
   // null: clients are not available (not loaded, or the database lacks the clients update). Briefs still work.
   const [clients, setClients] = useState<Client[] | null>(null)
 
@@ -38,6 +40,7 @@ export default function Account() {
     listClients().then(setClients).catch(() => setClients(null))
   }, [user, attempt])
 
+  const shown = rows ? filterBriefs(rows, query, clients) : []
   const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">{children}</div>
 
   if (!configured) return frame(<div className="card space-y-4">
@@ -113,7 +116,17 @@ export default function Account() {
               <p className="text-[15px] text-muted">Check a request, then press “Save to my account” on the Brief screen.</p>
               <ArrowButton variant="primary" onClick={() => navigate('/app')}>Check a request</ArrowButton>
             </div>
-          : <ul className="divide-y divide-line">{rows.map(r => <li key={r.id} className="p-3">
+          : <>
+            <div className="p-2">
+              <label htmlFor="brief-search" className="sr-only">Search briefs</label>
+              <div className="relative">
+                <input id="brief-search" type="search" className="field w-full !pr-10 [&::-webkit-search-cancel-button]:hidden" placeholder="Search by brief, client or status" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setQuery('') }} maxLength={120} autoComplete="off" />
+                {query && <button type="button" className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-side" aria-label="Clear search" onClick={() => { setQuery(''); document.getElementById('brief-search')?.focus() }}><IconX className="size-4" /></button>}
+              </div>
+            </div>
+            {shown.length === 0
+              ? <p role="status" className="p-4 text-[15px] text-muted">No briefs match “{query.trim()}”. <button type="button" className="underline underline-offset-4" onClick={() => setQuery('')}>Clear search</button></p>
+              : <ul className="divide-y divide-line">{shown.map(r => <li key={r.id} className="p-3">
               {renaming?.id === r.id
                 ? <RenameForm id={r.id} initial={r.title} onSave={t => rename(r.id, t)} onCancel={() => setRenaming(null)} />
                 : confirmDelete === r.id
@@ -141,6 +154,7 @@ export default function Account() {
                       </div>
                     </div>}
             </li>)}</ul>}
+          </>}
     </section>
 
     <section aria-labelledby="danger" className="rounded-[16px] border border-line p-5 sm:p-6">
