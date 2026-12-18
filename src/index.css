@@ -183,7 +183,7 @@ mark.hl-unclear { text-decoration-color: var(--color-slate); text-decoration-sty
 
 /* Moving 3D background (components/Background3D.tsx): full strength in the side margins, faded behind the centre column
    where the text is, and fainter overall on phones, where text fills the screen. */
-.bg-3d { -webkit-mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .3) 30% 70%, #000 84%); mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .3) 30% 70%, #000 84%); }
+.bg-3d { -webkit-mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .8) 30% 70%, #000 84%); mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .8) 30% 70%, #000 84%); }
 @media (max-width: 767px) { .bg-3d { -webkit-mask-image: none; mask-image: none; opacity: .55; } }
 
 /* Floating bubbles on the sign-in panel: slow, gentle drifting at three speeds */
