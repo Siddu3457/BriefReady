@@ -535,7 +535,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           ))}
         </div>
         <div className="mt-4 text-center">{statusLine}</div>
-        {guide && <aside aria-labelledby="first-run" className="mt-2 w-full rounded-[20px] border border-line bg-raised p-4 sm:p-5">
+        {guide && <aside aria-labelledby="first-run" className="mt-2 w-full glass rounded-[20px] border border-line p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 id="first-run" className="text-[18px] font-semibold">New here? It takes three steps</h2>
             <button type="button" onClick={hideGuide} className="btn btn-ghost btn-sm -mr-2 -mt-1 shrink-0">Got it</button>
@@ -890,7 +890,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   return (
     <div hidden={!active}>
       <div className="wrap space-y-8 pt-6 pb-10 print:hidden lg:max-w-[1600px]">
-        {demo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-raised px-4 py-3 text-[15px]">
+        {demo && <div className="flex flex-wrap items-center justify-between gap-3 glass rounded-[16px] border border-line px-4 py-3 text-[15px]">
           <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
             <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Demo samples">

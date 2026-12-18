@@ -24,6 +24,7 @@
   --color-on-band: #FFFFFF;
   --color-error: #B42318;      /* form errors only, 6.6:1 */
   --color-tint: rgb(51 58 177 / .10);
+  --glass: 78%;                /* gray panels: how opaque (100% = solid). Tune here. */
 }
 
 .dark {
@@ -72,8 +73,10 @@ body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1
   .wrap { @apply mx-auto w-full max-w-[1040px] px-4 sm:px-8; }
   .narrow { @apply mx-auto w-full max-w-[760px] px-4 sm:px-8; }
   .card { @apply rounded-[24px] border border-line bg-surface p-6 sm:p-8; }
-  .panel { @apply rounded-[18px] border border-line bg-raised p-4 sm:p-6; }
+  .panel { @apply rounded-[18px] border border-line p-4 sm:p-6; }
+  .panel, .glass { background-color: color-mix(in srgb, var(--color-raised) var(--glass), transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   /* A clean white box with soft round corners (Review figures and finding groups) */
+  .glass-side { background-color: color-mix(in srgb, var(--color-side) var(--glass), transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .box { @apply rounded-[20px] border border-line bg-surface; }
   /* The AI second opinion: the one indigo-edged card on the Review screen, so it is easy to find. */
   .ai-panel { @apply rounded-[18px] border border-accent/45 p-4 sm:p-6; background: linear-gradient(135deg, var(--color-tint), transparent 70%), var(--color-surface); }
