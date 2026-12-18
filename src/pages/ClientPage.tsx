@@ -73,7 +73,7 @@ export default function ClientPage({ id }: { id: string }) {
 
   const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">
     <a href="#/clients" className="mb-4 inline-block text-[15px] text-muted underline-offset-4 hover:underline">← All clients</a>{children}</div>
-  if (state === 'loading') return frame(<div className="card space-y-3" aria-busy="true"><div className="skeleton h-8 w-48" /><div className="skeleton h-16" /></div>)
+  if (state === 'loading') return frame(<div className="card space-y-3" aria-busy="true"><div className="skeleton h-8 w-48 rounded-[10px]" /><div className="skeleton h-16 rounded-[16px]" /></div>)
   if (state === 'missing') return frame(<div className="space-y-4"><h1 ref={h} tabIndex={-1} className="text-[32px] font-semibold outline-none">Client</h1><SetupNeeded /></div>)
   if (state === 'notfound' || !client) return frame(<div className="card space-y-4">
     <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold outline-none">Client not found</h1>
@@ -99,9 +99,9 @@ export default function ClientPage({ id }: { id: string }) {
         <button className="btn !px-3" aria-label={`Delete ${client.name}`} onClick={() => setConfirmDelete(true)}><IconTrash className="size-4" /></button>
       </div>}
     </div>
-    {error && <p role="alert" className=" border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
+    {error && <p role="alert" className="rounded-[16px] border border-error bg-surface p-3 text-[15px] font-medium text-error">{error}</p>}
 
-    {confirmDelete && <div className="flex flex-wrap items-center gap-2 border border-line p-4">
+    {confirmDelete && <div className="flex flex-wrap items-center gap-2 rounded-[16px] border border-line p-4">
       <p className="flex-1 text-[15px]">Delete {client.name}? Their briefs stay in My briefs, with no client. This can’t be undone.</p>
       <button className="btn !border-error !text-error" onClick={remove} disabled={busy === 'client'}><IconTrash className="size-4" />Delete</button>
       <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>Cancel</button>
