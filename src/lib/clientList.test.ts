@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BriefSummary } from './briefs'
 import type { Client } from './clients'
-import { filterClients, groupByClient, sortClients, summarise, summaryLine } from './clientList'
+import { filterBriefs, filterClients, groupByClient, sortClients, summarise, summaryLine } from './clientList'
 
 const b = (id: string, client_id: string | null, created_at: string, status: BriefSummary['status'] = 'draft'): BriefSummary =>
   ({ id, title: id, created_at, has_original: false, client_id, status })
@@ -44,4 +44,34 @@ describe('client sort', () => {
   })
   it('sorts by name A to Z', () => expect(sortClients(list, by, 'name').map(x => x.name)).toEqual(['Asha', 'Ben', 'Chen']))
   it('does not change the list it was given', () => { const copy = [...list]; sortClients(list, by, 'recent'); expect(list).toEqual(copy) })
+})
+
+describe('filterBriefs', () => {
+  const clients = [c('c1', 'Acme Studio'), c('c2', 'Zed')]
+  const list = [
+    { ...b('1', 'c1', '2026-12-01', 'sent'), title: 'Salon website' },
+    { ...b('2', 'c2', '2026-12-02', 'draft'), title: 'Logo (v2) [final]' },
+    { ...b('3', null, '2026-12-03', null), title: 'Café menu' },
+  ]
+  it('keeps everything for an empty or blank search', () => {
+    expect(filterBriefs(list, '', clients)).toHaveLength(3)
+    expect(filterBriefs(list, '   ', clients)).toHaveLength(3)
+  })
+  it('matches the brief name, ignoring case', () => expect(filterBriefs(list, 'SALON', clients).map(x => x.id)).toEqual(['1']))
+  it('matches the client name', () => expect(filterBriefs(list, 'acme', clients).map(x => x.id)).toEqual(['1']))
+  it('matches the status', () => expect(filterBriefs(list, 'draft', clients).map(x => x.id)).toEqual(['2']))
+  it('treats special characters literally', () => {
+    expect(filterBriefs(list, '(v2) [', clients).map(x => x.id)).toEqual(['2'])
+    expect(filterBriefs(list, '.*', clients)).toEqual([])
+    expect(filterBriefs(list, '\\', clients)).toEqual([])
+  })
+  it('matches accents and ignores extra spaces', () => expect(filterBriefs(list, '  café ', clients).map(x => x.id)).toEqual(['3']))
+  it('still searches names when clients are unavailable', () => {
+    expect(filterBriefs(list, 'acme', null)).toEqual([])
+    expect(filterBriefs(list, 'menu', null)).toHaveLength(1)
+  })
+  it('handles a long list', () => {
+    const many = Array.from({ length: 5000 }, (_, i) => ({ ...b(`id${i}`, null, '2026-12-01'), title: `Brief ${i}` }))
+    expect(filterBriefs(many, 'brief 4999', null)).toHaveLength(1)
+  })
 })
