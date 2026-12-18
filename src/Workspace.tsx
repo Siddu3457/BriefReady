@@ -664,26 +664,27 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                     : aiKeys.includes(f.key) && <span className="quiet-label" title="You accepted this from the AI second opinion. The words are the client’s own."><IconSpark className="size-3.5 text-accent" />Found by AI</span>}
                 </label>
                 <input id={`field-${f.key}`} className={`field mt-2 ${s.source === 'open' ? 'border-dashed' : ''} ${s.source === 'you' ? '!border-heading' : ''}`} placeholder="To be confirmed" value={shownField(f)} onChange={e => setEdits({ ...edits, [f.key]: e.target.value })} />
-                {FIELD_OPTIONS[f.key] && <div role="group" aria-label={`Options for ${f.name}`} className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
+                {FIELD_OPTIONS[f.key] && <div role="group" aria-label={`Options for ${f.name}`} className="contents">
                   {FIELD_OPTIONS[f.key].options.map(o => {
                     const multi = FIELD_OPTIONS[f.key].multi
                     const on = isPicked(shownField(f), o, multi)
                     return <button key={o} type="button" aria-pressed={on} onClick={() => setEdits(e => ({ ...e, [f.key]: pickOption(e[f.key] ?? clientWords(f), o, multi) }))}
-                      className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 border px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-ink hover:border-accent'}`}>
+                      className={`chip-hov inline-flex min-h-8 cursor-pointer items-center gap-1.5 border px-2.5 text-[13px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-muted hover:border-accent hover:text-heading'}`}>
                       {on && <IconTick className="size-3.5" />}{o}
                     </button>
                   })}
                 </div>}
-                {f.label !== 'confirmed' && aiFix[f.key]?.options.length > 0 && <div role="group" aria-label={`AI ideas for ${f.name}`} className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />AI ideas</span>
+                {f.label !== 'confirmed' && aiFix[f.key]?.options.length > 0 && <div role="group" aria-label={`AI ideas for ${f.name}`} className="contents">
                   {aiFix[f.key].options.map(o => {
                     const on = aiPicked(f.key, o)
-                    return <button key={o} type="button" aria-pressed={on} onClick={() => pickAiOption(f.key, o)}
-                      className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-dashed px-3 text-[14px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>
-                      {on && <IconTick className="size-3.5" />}{o}
+                    return <button key={o} type="button" aria-pressed={on} title="AI idea, not from the client" onClick={() => pickAiOption(f.key, o)}
+                      className={`chip-hov inline-flex min-h-8 cursor-pointer items-center gap-1.5 border border-dashed px-2.5 text-[13px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-muted hover:border-accent hover:text-heading'}`}>
+                      {on ? <IconTick className="size-3.5" /> : <IconSpark className="size-3 text-accent" />}<span className="sr-only">AI idea: </span>{o}
                     </button>
                   })}
                 </div>}
+                </div>
                 {s.source === 'you' && <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
                   <span>Not from the client{client && <> · client said “{client}”</>}</span>
                   <button type="button" className="link text-[13px]" onClick={() => resetField(f.key)}>{client ? 'Use the client’s words' : 'Clear'}</button>
@@ -743,7 +744,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   if (step === 3) {
     title = 'Questions to send'
     sub = 'Most important first. Edit the wording, untick what you don’t need, then copy the message.'
-    body = ranked.length ? <>
+    body = ranked.length ? <div className="space-y-10 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] xl:items-start xl:gap-12 xl:space-y-0">
       <ol className="border-t border-heading">{ranked.map((q, i) => (
         <li key={q.key} className={`grid grid-cols-[48px_1fr] gap-4 border-b border-line py-6 sm:grid-cols-[72px_1fr] ${isOff(q.key) ? 'opacity-100' : ''}`}>
           <span aria-hidden="true" className={`figure text-[28px] leading-none ${isOff(q.key) ? '!text-muted' : ''}`}>{pad(i + 1)}</span>
@@ -769,7 +770,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </div>
         </li>
       ))}</ol>
-      <section aria-labelledby="msg-title" className="space-y-4">
+      <section aria-labelledby="msg-title" className="space-y-4 xl:sticky xl:top-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 id="msg-title" className="text-[30px]">Your message</h2>
           <div role="group" aria-label="Message format" className="inline-flex border border-field">
@@ -789,7 +790,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </div>
         <AiPolish status={ai} questions={asked.map(qText).filter(t => t.trim())} format={chat ? 'chat' : 'email'} onCopy={d => copy(d, 'AI draft')} />
       </section>
-    </> : <div className="space-y-4"><p>Everything is confirmed. There is nothing left to ask.</p><div className="flex flex-wrap gap-3">{exportButtons}</div></div>
+    </div> : <div className="space-y-4"><p>Everything is confirmed. There is nothing left to ask.</p><div className="flex flex-wrap gap-3">{exportButtons}</div></div>
   }
 
   if (step === 4) {
@@ -840,7 +841,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
   return (
     <div hidden={!active}>
-      <div className={`wrap space-y-8 pt-6 pb-10 print:hidden ${step === 1 ? 'xl:max-w-[1600px]' : ''}`}>
+      <div className="wrap space-y-8 pt-6 pb-10 print:hidden lg:max-w-[1600px]">
         {demo && <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-raised px-4 py-3 text-[15px]">
           <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
             <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
@@ -867,8 +868,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </div>
       </div>
       {active && (step < 4
-        ? <NextBar wide={step === 1} quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
-        : <NextBar onBack={e => step2(3, e)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={e => step2(2, e)} />)}
+        ? <NextBar wide quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
+        : <NextBar wide onBack={e => step2(3, e)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={e => step2(2, e)} />)}
       <Confetti burst={burst} />
       {hasResult && active && <PrintBrief data={exportData()} found={found} title={opened?.title} client={openedClient} />}
     </div>
