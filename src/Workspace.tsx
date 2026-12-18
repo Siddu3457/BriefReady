@@ -627,7 +627,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <span className="font-medium uppercase tracking-[0.08em]">Key</span>
           <span><mark className="hl hl-confirmed text-ink">phrase</mark> Confirmed</span>
           <span><mark className="hl hl-unclear text-ink">phrase</mark> Unclear</span>
-          <span><span className="ref !cursor-default">3</span> links to finding 3</span>
         </p>
       </section>}
       {grouped.filter(g => g.list.length).map(g => (
