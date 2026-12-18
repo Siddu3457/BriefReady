@@ -72,12 +72,12 @@ body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1040px] px-4 sm:px-8; }
   .narrow { @apply mx-auto w-full max-w-[760px] px-4 sm:px-8; }
-  .card { @apply rounded-[24px] border border-line bg-surface p-6 sm:p-8; }
+  .card { @apply rounded-[24px] border border-line p-6 sm:p-8; background-color: color-mix(in srgb, var(--color-surface) 58%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   .panel { @apply rounded-[18px] border border-line p-4 sm:p-6; }
   .panel, .glass { background-color: color-mix(in srgb, var(--color-raised) var(--glass), transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   /* A clean white box with soft round corners (Review figures and finding groups) */
   .glass-side { background-color: color-mix(in srgb, var(--color-side) var(--glass), transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  .box { @apply rounded-[20px] border border-line bg-surface; }
+  .box { @apply rounded-[20px] border border-line; background-color: color-mix(in srgb, var(--color-surface) 58%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   /* The AI second opinion: the one indigo-edged card on the Review screen, so it is easy to find. */
   .ai-panel { @apply rounded-[18px] border border-accent/45 p-4 sm:p-6; background: linear-gradient(135deg, var(--color-tint), transparent 70%), var(--color-surface); }
   .ai-chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[12px] font-medium uppercase tracking-[0.06em] text-muted; }
@@ -183,7 +183,7 @@ mark.hl-unclear { text-decoration-color: var(--color-slate); text-decoration-sty
 
 /* Moving 3D background (components/Background3D.tsx): full strength in the side margins, faded behind the centre column
    where the text is, and fainter overall on phones, where text fills the screen. */
-.bg-3d { -webkit-mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .65) 30% 70%, #000 84%); mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .65) 30% 70%, #000 84%); }
+.bg-3d { -webkit-mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .95) 30% 70%, #000 84%); mask-image: linear-gradient(90deg, #000 0 16%, rgb(0 0 0 / .95) 30% 70%, #000 84%); }
 @media (max-width: 767px) { .bg-3d { -webkit-mask-image: none; mask-image: none; opacity: .55; } }
 
 /* Floating bubbles on the sign-in panel: slow, gentle drifting at three speeds */

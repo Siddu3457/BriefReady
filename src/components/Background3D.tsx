@@ -98,7 +98,7 @@ export default function Background3D({ dark }: { dark: boolean }) {
     function draw() {
       const dk = darkRef.current
       const rgb = dk ? '157,163,255' : '51,58,177'
-      const strength = dk ? 0.85 : 1
+      const strength = dk ? 1.7 : 1.6
       ctx!.clearRect(0, 0, w, h)
       const unit = Math.min(w, h), fov = 2.6
       const px = cam.x * 0.06, py = cam.y * 0.04 - cam.s * 0.0002
