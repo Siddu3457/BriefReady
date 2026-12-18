@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { AutoTextarea } from './components/AutoTextarea'
 import { DECISIONS, SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
 import { type Finding, type Label } from './engine/ruleEngine'
 import { analyzeAny, analyzeThread, choose, conflictQuestion, messageLabel, openConflicts, resolveConflict, type Conflict, type Source, type ThreadResult } from './engine/thread'
@@ -800,7 +801,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               <label htmlFor={`ask-${q.key}`} className="cursor-pointer font-semibold text-heading">{q.name}</label>
               <span className="quiet-label ml-auto">{isOff(q.key) ? 'Not asked · ' : ''}{q.priority} priority</span>
             </div>
-            <textarea id={`q-${q.key}`} className="field mt-3 text-[16px]" rows={2} maxLength={300} aria-label={`Question ${i + 1}: ${q.name}`} value={qText(q)} onChange={e => setQEdits({ ...qEdits, [q.key]: e.target.value })} />
+            <AutoTextarea id={`q-${q.key}`} className="field mt-3 text-[16px]" rows={2} maxLength={300} aria-label={`Question ${i + 1}: ${q.name}`} value={qText(q)} onChange={e => setQEdits({ ...qEdits, [q.key]: e.target.value })} />
             {aiFix[q.key] && (aiFix[q.key].options.length > 0 || aiFix[q.key].ask) && <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px]" role="group" aria-label={`AI options for ${q.name}`} data-testid="ai-question-options">
               <span className="quiet-label"><IconSpark className="size-3.5 text-accent" />AI</span>
               {aiFix[q.key].options.map(o => {
@@ -846,7 +847,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     body = <>
       <div>
         <label htmlFor="reply" className="sr-only">Client’s reply</label>
-        <textarea id="reply" className="field min-h-44 !p-5 text-[17px] leading-[1.7]" rows={6} maxLength={LIMIT} aria-describedby="status" aria-keyshortcuts="Control+Enter Meta+Enter"
+        <AutoTextarea id="reply" className="field min-h-44 !p-5 text-[17px] leading-[1.7]" rows={6} maxLength={LIMIT} aria-describedby="status" aria-keyshortcuts="Control+Enter Meta+Enter"
           value={reply} onChange={e => setReply(e.target.value)} onKeyDown={e => { if (isSubmitKey(e)) { e.preventDefault(); update() } }}
           onPaste={e => { const el = e.currentTarget; const n = overLimitNote(reply.length - (el.selectionEnd - el.selectionStart) + e.clipboardData.getData('text').length, LIMIT); if (n) setTimeout(() => setNote(n), 0) }} placeholder="Paste the client’s answer here…" />
       </div>

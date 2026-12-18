@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AutoTextarea } from './AutoTextarea'
 import type { Finding } from '../engine/ruleEngine'
 import { score } from '../engine/questions'
 import { aiPolish, aiReview, mergeRuns, modelName, openKeys, PROVIDER_NAME, providerOf, reviewKey, useAiSettings, type AiFix, type AiStatus, type AiSuggestion, type Run } from '../lib/ai'
@@ -192,7 +193,7 @@ export function AiPolish({ status, questions, format, onCopy }: { status: AiStat
       {draft && <div className="space-y-3">
         <p className="quiet-label flex-wrap"><ProviderIcon provider={providerOf(draft.model)} className="size-5" />AI draft · check before sending</p>
         <label htmlFor="ai-draft" className="sr-only">AI draft message</label>
-        <textarea id="ai-draft" className="field min-h-48 text-[16px] leading-[1.7]" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} />
+        <AutoTextarea id="ai-draft" className="field min-h-48 text-[16px] leading-[1.7]" value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })} />
         <div className="flex gap-3">
           <button className="btn" onClick={() => onCopy(draft.text)}><IconCopy className="size-4" />Copy AI draft</button>
           <button className="btn btn-ghost" onClick={() => setDraft(null)}>Discard</button>
