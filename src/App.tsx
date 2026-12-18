@@ -138,7 +138,7 @@ function Shell() {
       <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}
         className="sr-only z-[60] rounded-full bg-primary px-4 py-2 font-medium text-on-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
 
-      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:bg-surface/[.62] lg:backdrop-blur-[6px] lg:min-h-[calc(var(--screen)-2rem)] lg:rounded-[28px] lg:border lg:border-line">
+      <div className="mx-auto flex min-h-app max-w-[1760px] bg-surface lg:bg-surface/[.30] lg:backdrop-blur-[2px] lg:min-h-[calc(var(--screen)-2rem)] lg:rounded-[28px] lg:border lg:border-line">
         {/* Desktop sidebar */}
         {hidden && <div className="relative hidden w-0 print:hidden lg:block">
           <button ref={showBtn} type="button" onClick={() => setHide(false)} aria-label="Show sidebar" title="Show sidebar (Ctrl+\)"
