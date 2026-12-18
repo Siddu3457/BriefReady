@@ -688,12 +688,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         const list = found.filter(f => f.label === l)
         if (!list.length) return null
         return (
-          <section key={l} aria-labelledby={`brief-${l}`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-heading pb-3">
-              <h2 id={`brief-${l}`} className="text-[30px]">{STATUS[l].group} <span className="font-sans text-[16px] font-normal text-muted">({list.length})</span></h2>
+          <section key={l} aria-labelledby={`brief-${l}`} className="box px-4 pb-6 pt-4 sm:px-6 sm:pt-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+              <h2 id={`brief-${l}`} className="text-[24px]">{STATUS[l].group} <span className="font-sans text-[16px] font-normal text-muted">({list.length})</span></h2>
               <StatusLabel label={l} />
             </div>
-            <div className="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-2">{list.map(f => {
+            <div className="mt-5 grid gap-x-8 gap-y-6 md:grid-cols-2">{list.map(f => {
               const s = src(f)
               const client = clientWords(f)
               return <div key={f.key}>
