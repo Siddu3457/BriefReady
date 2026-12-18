@@ -59,7 +59,7 @@ test('locked rows follow edits to the brief field; junk and duplicate custom ite
   await expect(list.getByText('Features: booking form, gallery, offers page')).toBeVisible()
 
   const box = list.getByRole('textbox', { name: 'New checklist item' })
-  for (const junk of [';utx', 'll y;ykj', 'ab', '   ']) {
+  for (const junk of [';utx', 'll y;ykj', 'ab', 'jpin', 'srh je', '   ']) {
     await box.fill(junk)
     await list.getByRole('button', { name: 'Add' }).click()
     await expect(list.getByRole('alert')).toBeVisible()
@@ -71,4 +71,15 @@ test('locked rows follow edits to the brief field; junk and duplicate custom ite
   await box.fill('send invoice')
   await list.getByRole('button', { name: 'Add' }).click()
   await expect(list.getByRole('alert')).toHaveText(/already on the list/)
+})
+
+test('suggestion chips add an item in one click and then disappear', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.fill('#request', 'I need a logo for my bakery.')
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+  const list = page.locator('section[aria-labelledby="checklist-title"]')
+  await list.getByRole('button', { name: 'Source files', exact: true }).click()
+  await expect(list.getByRole('textbox', { name: 'Checklist item', exact: true })).toHaveValue('Source files')
+  await expect(list.getByRole('button', { name: 'Source files', exact: true })).toHaveCount(0)
 })

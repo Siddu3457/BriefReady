@@ -21,15 +21,16 @@ describe('sign-in form checks', () => {
 
 describe('checklist item checks', () => {
   it('accepts plain items, including capitals and other scripts', () => {
-    for (const t of ['Send invoice', ' Share PDF mockups by 5 pm ', 'Logo: 3 options', 'बुकिंग फॉर्म जोड़ें']) expect(itemProblem(t)).toBeNull()
+    for (const t of ['Send invoice', ' Share PDF mockups by 5 pm ', 'Logo: 3 options', 'Logo source files', 'PDF', 'Hindi translation', 'Final invoice sent', 'बुकिंग फॉर्म जोड़ें']) expect(itemProblem(t)).toBeNull()
   })
   it('asks for text, and rejects junk', () => {
     expect(itemProblem('   ')).toMatch(/Type an item/)
     expect(itemProblem('ab')).toMatch(/real word/)
+    expect(itemProblem('ll y;ykj')).toMatch(/stray symbols/)
     expect(itemProblem('123 456')).toMatch(/real word/)
     expect(itemProblem(';utx')).toMatch(/stray symbols/)
     expect(itemProblem('ll y;ykj')).toMatch(/stray symbols/)
-    expect(itemProblem('zxcvb asdfg')).toMatch(/not look like a real word/)
+    for (const junk of ['jpin', 'sghr', 'srh je', 'zxcvb asdfg', 'qwerty']) expect(itemProblem(junk)).toMatch(/not look like a real item/)
   })
   it('rejects duplicates (ignoring case and spacing) and very long text', () => {
     expect(itemProblem('send  INVOICE', ['Send invoice'])).toMatch(/already on the list/)

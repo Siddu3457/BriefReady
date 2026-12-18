@@ -27,6 +27,7 @@ import { looksLikeText, nothingFound, overLimitNote } from './lib/inputChecks'
 import { ORIGINAL_LIMIT, saveBrief } from './lib/briefs'
 import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage, itemProblem } from './lib/validate'
+import { ITEM_SUGGESTIONS } from './lib/itemWords'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiFix, type AiStatus, type AiSuggestion } from './lib/ai'
 import { AiPolish, AiReview, AiReviewTeaser } from './components/AiPanels'
@@ -413,6 +414,10 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (problem) return setItemErr(problem)
     setItems([...items, { id: `u${nextId.current++}`, text: draft.trim().replace(/\s+/g, ' '), done: false }]); setDraft(''); setItemErr('')
   }
+  function addSuggestion(t: string) {
+    if (items.length >= MAX_ITEMS) return setItemErr(`A checklist can hold ${MAX_ITEMS} items. Remove one to add another.`)
+    setItems(prev => prev.some(i => i.text.trim().toLowerCase() === t.toLowerCase()) ? prev : [...prev, { id: `u${nextId.current++}`, text: t, done: false }]); setItemErr('')
+  }
   function removeItem(i: Item) {
     if (isLocked(i)) return
     setItems(items.filter(x => x.id !== i.id))
@@ -743,6 +748,9 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <input className="field !p-2 text-[15px]" aria-label="New checklist item" maxLength={200} placeholder="Add an item" value={draft} aria-invalid={itemErr ? true : undefined} aria-describedby={itemErr ? 'item-err' : undefined} onChange={e => { setDraft(e.target.value); if (itemErr) setItemErr('') }} />
           <button className="btn" type="submit"><IconPlus className="size-4" />Add</button>
         </form>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Suggested items">
+          {ITEM_SUGGESTIONS.filter(t => !items.some(i => i.text.trim().toLowerCase() === t.toLowerCase())).slice(0, 5).map(t => <button key={t} type="button" className="btn !min-h-0 !px-3 !py-1 text-[14px]" onClick={() => addSuggestion(t)}><IconPlus className="size-3.5" />{t}</button>)}
+        </div>
         {itemErr && <p id="item-err" role="alert" className="mt-2 text-[15px] font-medium text-heading">{itemErr}</p>}
         {openNames.length > 0 && <p className="mt-4 text-[15px]"><b className="font-semibold">To be confirmed:</b> {openNames.join(', ')}</p>}
       </section>
