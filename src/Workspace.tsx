@@ -143,6 +143,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [aiPrev, setAiPrev] = useState<Record<string, Finding>>({})
   // The AI's ideas for open items (answers to propose, a question to send), from the last second opinion.
   const [aiFix, setAiFix] = useState<Record<string, AiFix>>({})
+  // What each brief field held before an AI idea was accepted into it (null: nothing typed yet), so Undo can put it back.
+  const [pickPrev, setPickPrev] = useState<Record<string, string | null>>({})
   // Set when the pasted text is a conversation (WhatsApp, email thread); null for a single message.
   const [thread, setThread] = useState<ThreadResult | null>(null)
   const nextId = useRef(0)
@@ -240,6 +242,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     const multi = !!FIELD_OPTIONS[key]?.multi
     if (onlyAdd && aiPicked(key, option)) return
     const next = pickOption(edits[key] ?? clientWords(f), option, multi)
+    if (onlyAdd) setPickPrev(p => (key in p ? p : { ...p, [key]: edits[key] ?? null }))
     setEdits(e => ({ ...e, [key]: next }))
     notify(next ? `${f.name} set to “${next}” in your brief, as your own choice` : `${f.name} cleared`)
   }
@@ -250,7 +253,15 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setQEdits(e => ({ ...e, [key]: q })); setQOff(o => ({ ...o, [key]: false }))
     notify(`${name} question updated on the Ask step`)
   }
-  const aiActions = { onFixes: (list: AiFix[]) => setAiFix(Object.fromEntries(list.map(x => [x.key, x]))), onPick: (key: string, o: string) => pickAiOption(key, o, true) }
+  // Undo an accepted AI idea: the brief field goes back to what it held before.
+  function undoPick(key: string) {
+    if (!(key in pickPrev)) return
+    const prev = pickPrev[key]
+    setEdits(e => { const n = { ...e }; if (prev === null) delete n[key]; else n[key] = prev; return n })
+    setPickPrev(p => { const n = { ...p }; delete n[key]; return n })
+    notify(`${found.find(x => x.key === key)?.name ?? 'Field'} put back as it was`)
+  }
+  const aiActions = { onFixes: (list: AiFix[]) => { setAiFix(Object.fromEntries(list.map(x => [x.key, x]))); setPickPrev({}) }, onPick: (key: string, o: string) => pickAiOption(key, o, true), onUndoPick: undoPick }
   // Offer the AI's options to the client inside the question: “… For example: 2 rounds, 3 rounds or 4 rounds.”
   const withOptions = (q: string, opts: string[]) => `${q.trim()} For example: ${opts.length > 1 ? `${opts.slice(0, -1).join(', ')} or ${opts[opts.length - 1]}` : opts[0]}.`
 
@@ -863,7 +874,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             {statusLine}
           </section>
           {step === 1 && <aside aria-label="AI assistant" className="lg:sticky lg:top-6">
-            {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} fix={aiActions} />}
+            {demo ? <AiReviewTeaser /> : <AiReview status={ai} text={text} found={found} onAccept={acceptAi} onUndo={undoAi} fix={aiActions} />}
           </aside>}
         </div>
       </div>

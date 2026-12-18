@@ -3,7 +3,7 @@ import type { Finding } from '../engine/ruleEngine'
 import { score } from '../engine/questions'
 import { aiPolish, aiReview, mergeRuns, modelName, openKeys, PROVIDER_NAME, providerOf, reviewKey, useAiSettings, type AiFix, type AiStatus, type AiSuggestion, type Run } from '../lib/ai'
 import { describeMasked, maskPii } from '../lib/pii'
-import { IconCopy, IconGear, IconShield, IconSpark, IconX, ProviderIcon } from './Icons'
+import { IconCopy, IconGear, IconShield, IconSpark, IconTick, IconX, ProviderIcon } from './Icons'
 
 const short = (ref: string) => `${modelName(ref)} (${PROVIDER_NAME[providerOf(ref)] ?? providerOf(ref)})`
 
@@ -47,10 +47,11 @@ const SettingsLink = () => <a href="#/settings" title="AI settings" className="i
 type ReviewResult = ReturnType<typeof mergeRuns> & { forText: string; key: string; keys: string[]; runs: Run[]; skipped: { model: string; error: string }[]; masked: string; cached: boolean }
 
 // What the AI's fix ideas can do on the page: fill a brief field (as the user's own choice) or set a question.
-export type FixActions = { onFixes: (f: AiFix[]) => void; onPick: (key: string, option: string) => void }
+export type FixActions = { onFixes: (f: AiFix[]) => void; onPick: (key: string, option: string) => void; onUndoPick: (key: string) => void }
 
-// One row of the result: an item, what the AI suggests, and one Accept.
-type Row = { id: string; name: string; what: string; text: string; accept: () => void }
+// One row of the result: an item, what the AI suggests, Accept and Dismiss. Both can be undone: the row stays in place.
+type Row = { id: string; name: string; what: string; text: string; accept: () => void; undo: () => void }
+type Handled = Record<string, 'accepted' | 'dismissed'>
 
 const Title = () => <h2 id="ai-review-title" className="flex items-center gap-2 whitespace-nowrap text-[22px]"><IconSpark className="size-5 text-accent" />AI second opinion</h2>
 const PURPOSE = 'Find what the rules missed.'
@@ -58,13 +59,13 @@ const PURPOSE = 'Find what the rules missed.'
 // Review: one button. The AI rereads the message for the items the rules left open and returns a short list:
 // things the client did say (checked word for word), and a suggested answer for each open item. Nothing changes
 // until the user presses Accept. An unchanged message is never sent twice.
-export function AiReview({ status, text, found, onAccept, fix }: { status: AiStatus | null; text: string; found: Finding[]; onAccept: (s: AiSuggestion) => void; fix?: FixActions }) {
+export function AiReview({ status, text, found, onAccept, onUndo, fix }: { status: AiStatus | null; text: string; found: Finding[]; onAccept: (s: AiSuggestion) => void; onUndo: (key: string) => void; fix?: FixActions }) {
   const [settings] = useAiSettings()
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ReviewResult | null>(null)
-  const [handled, setHandled] = useState<string[]>([])
+  const [handled, setHandled] = useState<Handled>({})
   const slow = useSlow(busy)
   if (!status) return null
 
@@ -79,18 +80,20 @@ export function AiReview({ status, text, found, onAccept, fix }: { status: AiSta
       const merged = mergeRuns(text, r.runs, found, settings.agreeOnly)
       setResult({ ...merged, forText: text, key: reviewKey(text, settings, keys), keys, runs: r.runs, skipped: r.skipped, masked: r.masked, cached: r.cached })
       fix?.onFixes(merged.fixes)
-      setHandled([])
+      setHandled({})
     } catch (e) { setError((e as Error).message) } finally { setBusy(false); sending.current = false }
   }
   const current = result && result.forText === text ? result : null
   const same = !!current && current.key === reviewKey(text, settings, current.keys)
   const isOpen = (key: string) => found.find(f => f.key === key)?.label !== 'confirmed'
   const rows: Row[] = current ? [
-    ...current.suggestions.map(s => ({ id: `s-${s.key}`, name: s.name, what: s.to === 'confirmed' ? 'Found' : 'Vague', text: s.quote, accept: () => onAccept(s) })),
+    ...current.suggestions.map(s => ({ id: `s-${s.key}`, name: s.name, what: s.to === 'confirmed' ? 'Found' : 'Vague', text: s.quote, accept: () => onAccept(s), undo: () => onUndo(s.key) })),
     ...(fix ? current.fixes.filter(x => x.options.length && isOpen(x.key) && !current.suggestions.some(s => s.key === x.key))
       .sort((a, b) => score(b.key, b.label === 'unclear') - score(a.key, a.label === 'unclear'))
-      .map(x => ({ id: `f-${x.key}`, name: x.name, what: 'Idea', text: x.options[0], accept: () => fix.onPick(x.key, x.options[0]) })) : []),
-  ].filter(r => !handled.includes(r.id)) : []
+      .map(x => ({ id: `f-${x.key}`, name: x.name, what: 'Idea', text: x.options[0], accept: () => fix.onPick(x.key, x.options[0]), undo: () => fix.onUndoPick(x.key) })) : []),
+  ] : []
+  const mark = (id: string, v?: 'accepted' | 'dismissed') => setHandled(h => { const n = { ...h }; if (v) n[id] = v; else delete n[id]; return n })
+  const left = rows.filter(r => !handled[r.id]).length
 
   return (
     <section aria-labelledby="ai-review-title" className="ai-panel space-y-3" data-ai-state={!status.enabled ? 'off' : busy ? 'loading' : error ? 'failed' : current ? 'done' : 'idle'}>
@@ -107,18 +110,28 @@ export function AiReview({ status, text, found, onAccept, fix }: { status: AiSta
         {current && !busy && <>
           {rows.length === 0
             ? <p className="text-[15px]" data-testid="ai-summary">{current.suggestions.length || current.fixes.length ? 'All done.' : 'Nothing to add.'}</p>
-            : <ul className="divide-y divide-line border-y border-line" data-testid="ai-rows">{rows.map(r => (
-              <li key={r.id} className="flex items-center gap-2 py-2.5 text-[15px]" data-testid="ai-row">
-                <b className="shrink-0 font-semibold text-heading">{r.name}</b>{' '}
+            : <>
+            <ul className="divide-y divide-line border-y border-line" data-testid="ai-rows">{rows.map(r => {
+              const h = handled[r.id]
+              return (
+              <li key={r.id} className="flex items-center gap-2 py-2.5 text-[15px]" data-testid="ai-row" data-state={h ?? 'open'}>
+                <b className={`shrink-0 font-semibold ${h === 'dismissed' ? 'text-muted' : 'text-heading'}`}>{r.name}</b>{' '}
                 <span className="ai-chip shrink-0 normal-case tracking-normal max-2xl:sr-only">{r.what}</span>{' '}
                 {/* One line per suggestion: long text is cut with … and shown in full on hover (screen readers read it all) */}
-                <span className="min-w-0 flex-1 truncate" title={r.text} data-testid="ai-row-text">“{r.text}”</span>
-                <span className="flex shrink-0 items-center gap-1">
-                  <button className="btn btn-sm btn-accent" onClick={() => { r.accept(); setHandled(h => [...h, r.id]) }}>Accept<span className="sr-only"> {r.name}</span></button>
-                  <button type="button" aria-label={`Dismiss ${r.name}`} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-heading" onClick={() => setHandled(h => [...h, r.id])}><IconX className="size-4" /></button>
-                </span>
+                <span className={`min-w-0 flex-1 truncate ${h === 'dismissed' ? 'text-muted line-through' : ''}`} title={r.text} data-testid="ai-row-text">“{r.text}”</span>
+                {h
+                  ? <span className="flex shrink-0 items-center gap-2">
+                    <span className="quiet-label normal-case tracking-normal">{h === 'accepted' ? <><IconTick className="size-3.5 text-accent" />Accepted</> : 'Dismissed'}</span>
+                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => { if (h === 'accepted') r.undo(); mark(r.id) }}>Undo<span className="sr-only"> {h === 'accepted' ? 'accept' : 'dismiss'} for {r.name}</span></button>
+                  </span>
+                  : <span className="flex shrink-0 items-center gap-1">
+                    <button className="btn btn-sm btn-accent" onClick={() => { r.accept(); mark(r.id, 'accepted') }}>Accept<span className="sr-only"> {r.name}</span></button>
+                    <button type="button" aria-label={`Dismiss ${r.name}`} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-heading" onClick={() => mark(r.id, 'dismissed')}><IconX className="size-4" /></button>
+                  </span>}
               </li>
-            ))}</ul>}
+            )})}</ul>
+            {left === 0 && <p className="text-[15px]" data-testid="ai-summary">All done.</p>}
+            </>}
           <details className="text-[14px] text-muted">
             <summary className="cursor-pointer">Details</summary>
             <div className="mt-2 space-y-1.5">
