@@ -453,7 +453,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const statusLine = <p id="status" role="status" className="min-h-6 text-[15px] font-medium text-heading">{note}</p>
   const pageTitle = (title: string, sub?: string) => (
     <div>
-      <h1 id="step-title" ref={heading} tabIndex={-1} className="text-[40px] outline-none sm:text-[46px]">{title}</h1>
+      <h1 id="step-title" ref={heading} tabIndex={-1} className="text-[40px] outline-none sm:text-[52px]">{title}</h1>
       {sub && <p className="mt-3 max-w-[40rem] text-[17px] text-muted">{sub}</p>}
     </div>
   )
@@ -463,10 +463,10 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     <div hidden={!active} className={idle ? 'idle' : ''}>
       <section aria-labelledby="step-title" className="rise mx-auto flex w-full max-w-[820px] flex-col items-center px-4 pb-16 pt-8 sm:px-8 sm:pt-14">
         <FlowArt className="w-full max-w-[320px] sm:max-w-[440px]" />
-        <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[46px]">
+        <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
           <span className="text-muted">Hello, what’s the client</span> asking for?
         </h1>
-        <div className="mt-8 w-full border-2 border-line bg-surface p-3 shadow-[6px_6px_0_var(--color-shadow)] focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-accent">
+        <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
           <label htmlFor="request" className="sr-only">Client’s message</label>
           <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={REQUEST_LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
             className="block min-h-[150px] w-full resize-none bg-transparent p-3 text-[17px] leading-[1.7] text-ink outline-none"
@@ -496,7 +496,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           ))}
         </div>
         <div className="mt-4 text-center">{statusLine}</div>
-        {guide && <aside aria-labelledby="first-run" className="mt-2 w-full border border-line bg-raised p-4 sm:p-5">
+        {guide && <aside aria-labelledby="first-run" className="mt-2 w-full rounded-[20px] border border-line bg-raised p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 id="first-run" className="text-[18px] font-semibold">New here? It takes three steps</h2>
             <button type="button" onClick={hideGuide} className="btn btn-ghost btn-sm -mr-2 -mt-1 shrink-0">Got it</button>
@@ -567,7 +567,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                   {c.options.map(o => {
                     const inUse = c.chosen?.quote === o.quote && c.chosen?.n === o.n
                     return (
-                      <li key={o.n + o.quote} className={` border p-3 ${inUse ? 'border-heading' : 'border-line'}`}>
+                      <li key={o.n + o.quote} className={`rounded-[12px] border p-3 ${inUse ? 'border-heading' : 'border-line'}`}>
                         <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted">{inUse ? 'In use' : c.chosen ? 'Replaced' : o.label === 'confirmed' ? 'Said' : 'Said with a maybe'}</p>
                         <p className={`mt-1 text-[17px] ${!inUse && c.chosen ? 'text-muted line-through decoration-1' : ''}`}>“{o.quote}”</p>
                         <p className="text-[13px] text-muted">{msgName(o.n)}{o === latest ? ' (latest)' : ''}</p>
@@ -644,7 +644,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     body = <>
       {configured && !user && !tipClosed && <div className="flex items-center justify-between gap-3 border-l-2 border-accent bg-surface py-2 pl-4 pr-1 text-[15px]">
         <a href="#/login" onClick={() => rememberReturn('/app')} className="group inline-flex items-center gap-1.5 font-medium text-heading">Want to keep this? Sign in to save it<Arrow /></a>
-        <button type="button" aria-label="Dismiss tip" onClick={() => setTipClosed(true)} className="grid size-11 shrink-0 cursor-pointer place-items-center text-muted hover:text-heading"><IconX className="size-4" /></button>
+        <button type="button" aria-label="Dismiss tip" onClick={() => setTipClosed(true)} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted hover:text-heading"><IconX className="size-4" /></button>
       </div>}
       {LABELS.map(l => {
         const list = found.filter(f => f.label === l)
@@ -670,7 +670,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                     const multi = FIELD_OPTIONS[f.key].multi
                     const on = isPicked(shownField(f), o, multi)
                     return <button key={o} type="button" aria-pressed={on} onClick={() => setEdits(e => ({ ...e, [f.key]: pickOption(e[f.key] ?? clientWords(f), o, multi) }))}
-                      className={`chip-hov inline-flex min-h-8 cursor-pointer items-center gap-1.5 border px-2.5 text-[13px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-muted hover:border-accent hover:text-heading'}`}>
+                      className={`chip-hov inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border px-2.5 text-[13px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-line text-muted hover:border-accent hover:text-heading'}`}>
                       {on && <IconTick className="size-3.5" />}{o}
                     </button>
                   })}
@@ -679,7 +679,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                   {aiFix[f.key].options.map(o => {
                     const on = aiPicked(f.key, o)
                     return <button key={o} type="button" aria-pressed={on} title="AI idea, not from the client" onClick={() => pickAiOption(f.key, o)}
-                      className={`chip-hov inline-flex min-h-8 cursor-pointer items-center gap-1.5 border border-dashed px-2.5 text-[13px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-muted hover:border-accent hover:text-heading'}`}>
+                      className={`chip-hov inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-2.5 text-[13px] transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-muted hover:border-accent hover:text-heading'}`}>
                       {on ? <IconTick className="size-3.5" /> : <IconSpark className="size-3 text-accent" />}<span className="sr-only">AI idea: </span>{o}
                     </button>
                   })}
@@ -760,7 +760,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
               {aiFix[q.key].options.map(o => {
                 const on = aiPicked(q.key, o)
                 return <button key={o} type="button" aria-pressed={on} title="Fill in this answer yourself" onClick={() => pickAiOption(q.key, o)}
-                  className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-dashed px-3 transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>{on && <IconTick className="size-3.5" />}{o}</button>
+                  className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>{on && <IconTick className="size-3.5" />}{o}</button>
               })}
               {aiFix[q.key].options.length > 1 && !qText(q).includes('For example:') && <button type="button" className="link text-[14px]" onClick={() => { setQEdits(e => ({ ...e, [q.key]: withOptions(qText(q), aiFix[q.key].options) })); setQOff(o => ({ ...o, [q.key]: false })) }}>Offer these to the client<span className="sr-only"> for {q.name}</span></button>}
               {aiFix[q.key].ask && qText(q) !== aiFix[q.key].ask && <button type="button" className="link text-[14px]" onClick={() => applyAiQuestion(q.key, aiFix[q.key].ask)}>Use AI wording<span className="sr-only"> for {q.name}</span></button>}
@@ -842,7 +842,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   return (
     <div hidden={!active}>
       <div className="wrap space-y-8 pt-6 pb-10 print:hidden lg:max-w-[1600px]">
-        {demo && <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-raised px-4 py-3 text-[15px]">
+        {demo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-raised px-4 py-3 text-[15px]">
           <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
             <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Demo samples">

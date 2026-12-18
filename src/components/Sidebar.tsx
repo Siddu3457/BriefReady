@@ -14,7 +14,7 @@ const STEPS = [
   { name: 'Update', Icon: IconRefresh },
 ]
 
-const itemBase = 'side-item flex min-h-11 w-full items-center gap-3 px-3 text-left text-[15px]'
+const itemBase = 'side-item flex min-h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left text-[15px]'
 
 // The app's left sidebar: the five steps, tools, and the account. Used as a fixed column on desktop and as a drawer on mobile.
 // On desktop it can be collapsed to an icon rail (`collapsed`); every icon then keeps its name as a tooltip and for screen readers.
@@ -34,17 +34,17 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
     try { await signOut(); notify('Signed out'); navigate('/') } catch { notify('Could not sign out. Check your connection and try again.') }
   }
   const c = collapsed
-  const item = c ? 'side-item flex min-h-11 w-11 items-center justify-center text-[15px]' : itemBase
+  const item = c ? 'side-item flex min-h-11 w-11 items-center justify-center rounded-[12px] text-[15px]' : itemBase
   const label = (t: string) => <span className={c ? 'sr-only' : ''}>{t}</span>
   const link = (href: string, text: string, Icon: typeof IconGear, current: boolean) => (
     <a href={href} onClick={onNavigate} aria-current={current ? 'page' : undefined} title={c ? text : undefined}
-      className={`${item} ${current ? 'bg-primary font-medium text-on-primary shadow-[0_0_0_2px_var(--color-line)]' : 'text-ink hover:bg-surface'}`}>
+      className={`${item} ${current ? 'bg-surface font-medium text-heading shadow-[0_0_0_1px_var(--color-line)]' : 'text-ink hover:bg-surface'}`}>
       <Icon className="size-[18px] shrink-0" />{label(text)}
     </a>
   )
   const toggle = onToggle && (
     <button type="button" onClick={onToggle} aria-expanded={!c} aria-label={c ? 'Expand sidebar' : 'Collapse sidebar'} title={c ? 'Expand sidebar' : 'Collapse sidebar'}
-      className="grid size-10 shrink-0 cursor-pointer place-items-center text-muted hover:bg-surface hover:text-heading">
+      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-[12px] text-muted hover:bg-surface hover:text-heading">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
         <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" />{c ? <path d="m13 10 2 2-2 2" /> : <path d="m16 10-2 2 2 2" />}
       </svg>
@@ -53,7 +53,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
 
   const hide = onHide && (
     <button type="button" data-sidebar-hide onClick={onHide} aria-label="Hide sidebar" title="Hide sidebar (Ctrl+\)"
-      className="grid size-10 shrink-0 cursor-pointer place-items-center text-muted hover:bg-surface hover:text-heading">
+      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-[12px] text-muted hover:bg-surface hover:text-heading">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
         <path d="m15 6-6 6 6 6" /><path d="M5 5v14" />
       </svg>
@@ -63,8 +63,8 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
   return (
     <div className={`flex h-full flex-col gap-4 ${c ? 'items-center px-2 py-4' : 'p-4'}`}>
       <div className={`flex min-w-0 items-center gap-1 ${c ? 'flex-col' : 'justify-between'}`}>
-        <a href="#/" onClick={() => { onNavigate(); nav.go(0) }} className="flex min-w-0 items-center gap-2.5 px-1 py-1" aria-label={c ? 'BriefReady home' : undefined} title={c ? 'BriefReady' : undefined}>
-          <Logo className="size-9" />{!c && <span className="serif truncate text-[19px] font-medium leading-none">BriefReady</span>}
+        <a href="#/" onClick={() => { onNavigate(); nav.go(0) }} className="flex min-w-0 items-center gap-2.5 rounded-[12px] px-1 py-1" aria-label={c ? 'BriefReady home' : undefined} title={c ? 'BriefReady' : undefined}>
+          <Logo className="size-9" />{!c && <span className="serif truncate text-[21px] font-medium leading-none">BriefReady</span>}
         </a>
         <span className={`flex shrink-0 ${c ? 'flex-col' : ''}`}>{toggle}{hide}</span>
       </div>
@@ -80,11 +80,11 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
             return (
               <li key={name}>
                 <button type="button" disabled={!enabled} onClick={() => goStep(i)} aria-current={current ? 'step' : undefined} title={c ? `${i + 1}. ${name}` : undefined}
-                  className={`${item} cursor-pointer disabled:cursor-not-allowed ${current ? 'bg-primary font-medium text-on-primary shadow-[0_0_0_2px_var(--color-line)]' : enabled ? 'text-ink hover:bg-surface' : 'text-muted opacity-70'}`}>
-                  <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-medium ${current ? 'bg-band text-on-band' : 'border border-line text-muted'}`}>
+                  className={`${item} cursor-pointer disabled:cursor-not-allowed ${current ? 'bg-surface font-medium text-heading shadow-[0_0_0_1px_var(--color-line)]' : enabled ? 'text-ink hover:bg-surface' : 'text-muted opacity-70'}`}>
+                  <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-medium ${current ? 'bg-primary text-on-primary' : 'border border-line text-muted'}`}>
                     {done ? <IconTick className="size-3.5 text-heading" /> : i + 1}
                   </span>
-                  {!c && <Icon className={`size-[18px] shrink-0 ${current ? 'text-on-primary' : 'text-muted'}`} />}
+                  {!c && <Icon className="size-[18px] shrink-0 text-muted" />}
                   <span className={c ? 'sr-only' : ''}>{name}<span className="sr-only">{state}</span></span>
                 </button>
               </li>
@@ -111,14 +111,14 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4" /></svg>
               </a>)
           : user
-            ? <div className=" border border-line bg-surface p-3">
+            ? <div className="rounded-[18px] border border-line bg-surface p-3">
               <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-[15px] font-medium uppercase text-on-primary">{user.email.charAt(0) || '?'}</span>
                 <p className="min-w-0 truncate text-[14px]" title={user.email}>{user.email}</p>
               </div>
               <button type="button" onClick={out} className="btn btn-sm mt-3 w-full">Sign out</button>
             </div>
-          : <div className=" border border-line bg-surface p-3">
+          : <div className="rounded-[18px] border border-line bg-surface p-3">
               <p className="text-center text-[15px] font-medium text-heading">Keep your briefs</p>
               <p className="mt-1 text-center text-[13px] text-muted">Sign in to save them. No account needed to use the tool.</p>
               <div className="mt-3 grid gap-2">
@@ -127,7 +127,7 @@ export default function Sidebar({ dark, onTheme, path, onNavigate, collapsed = f
               </div>
             </div>}
         <div className="space-y-1">
-          <button type="button" onClick={onTheme} title={c ? (dark ? 'Light mode' : 'Dark mode') : undefined} className={`${c ? 'grid size-11 place-items-center' : 'flex min-h-11 w-full items-center gap-3 px-3'} cursor-pointer text-[15px] text-ink hover:bg-surface`}>
+          <button type="button" onClick={onTheme} title={c ? (dark ? 'Light mode' : 'Dark mode') : undefined} className={`${c ? 'grid size-11 place-items-center' : 'flex min-h-11 w-full items-center gap-3 px-3'} cursor-pointer rounded-[12px] text-[15px] text-ink hover:bg-surface`}>
             {dark ? <IconSun className="size-[18px] text-muted" /> : <IconMoon className="size-[18px] text-muted" />}{label(dark ? 'Light mode' : 'Dark mode')}
           </button>
           {c ? <HowItWorks iconOnly /> : <div className="flex min-h-11 items-center gap-3 px-3"><IconInfo className="size-[18px] shrink-0 text-muted" /><HowItWorks /></div>}
