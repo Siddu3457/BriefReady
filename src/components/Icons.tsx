@@ -39,7 +39,7 @@ export function ProviderIcon({ provider, className = 'size-8' }: { provider: str
       ? <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" className="fill-accent" />
       : <><circle cx="6" cy="18" r="2" className="fill-accent" /><circle cx="18" cy="6" r="2" className="fill-accent" /><circle cx="18" cy="18" r="2" className="fill-accent" /><path d="M6 16V9a3 3 0 0 1 3-3h7M8 18h8" fill="none" strokeWidth="1.8" strokeLinecap="round" className="stroke-on-primary" /></>
   return (
-    <span aria-hidden="true" className={`grid shrink-0 place-items-center bg-primary ${className}`}>
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-[16px] bg-primary ${className}`}>
       <svg viewBox="0 0 24 24" className="size-[62%]">{shape}</svg>
     </span>
   )

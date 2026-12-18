@@ -35,7 +35,7 @@ function BrandPanel() {
         <span className="glass-ball bubble-b absolute bottom-[30%] right-[28%] size-8" />
       </div>
 
-      <a href="#/" className="relative flex w-fit items-center gap-3">
+      <a href="#/" className="relative flex w-fit items-center gap-3 rounded-[12px]">
         <Logo className="size-10" /><span className="serif text-[26px] font-medium leading-none">BriefReady</span>
       </a>
 
@@ -43,11 +43,11 @@ function BrandPanel() {
         {/* A small decorative chat showing what the product does, in frosted glass (hidden from screen readers).
             The three answers share one width and one left edge. */}
         <div aria-hidden="true" className="mb-10 w-[360px] max-w-full space-y-3">
-          <div className="glass-bubble client ml-auto w-fit max-w-[90%] rounded-br-[6px] px-4 py-2.5 text-[15px] text-heading">Build a modern website quickly.</div>
+          <div className="glass-bubble client ml-auto w-fit max-w-[90%] rounded-[22px] rounded-br-[6px] px-4 py-2.5 text-[15px] text-heading">Build a modern website quickly.</div>
           {CHAT.map(({ name, quote, word, Icon, tone }) => (
-            <div key={name} className="glass-bubble flex w-full items-center justify-between gap-3 rounded-bl-[6px] py-2 pl-4 pr-2 text-[15px] text-heading">
+            <div key={name} className="glass-bubble flex w-full items-center justify-between gap-3 rounded-[22px] rounded-bl-[6px] py-2 pl-4 pr-2 text-[15px] text-heading">
               <span className="min-w-0"><b className="font-medium">{name}</b> <span className="text-muted">· {quote}</span></span>
-              <span className={`flex shrink-0 items-center gap-1.5 border-2 border-line px-2.5 py-1 font-mono text-[12px] font-medium ${tone}`}><Icon className="size-4" />{word}</span>
+              <span className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium ${tone}`}><Icon className="size-4" />{word}</span>
             </div>
           ))}
         </div>
@@ -77,7 +77,7 @@ export default function AuthLayout({ children, dark, onTheme, background }: { ch
       <BrandPanel />
       <div className="flex min-w-0 flex-col">
         <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-6">
-          <a href="#/" className="flex items-center gap-2.5 lg:hidden"><Logo className="size-8" /><span className="serif text-[20px] font-medium leading-none">BriefReady</span></a>
+          <a href="#/" className="flex items-center gap-2.5 rounded-[12px] lg:hidden"><Logo className="size-8" /><span className="serif text-[20px] font-medium leading-none">BriefReady</span></a>
           <a href="#/" className="group hidden min-h-11 items-center gap-2 rounded-full text-[15px] text-muted hover:text-heading lg:inline-flex"><Arrow dir="left" className="size-4" />Back to home</a>
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             {(sign || signup) && <p className="whitespace-nowrap text-[15px] text-muted">
