@@ -624,7 +624,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <span><span className="ref !cursor-default">3</span> links to finding 3</span>
         </p>
       </section>}
-      {ranked.length > 0 && <div className="flex flex-wrap items-center gap-3"><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton>{replyButtons}</div>}
       {grouped.filter(g => g.list.length).map(g => (
         <section key={g.label} aria-labelledby={`group-${g.label}`} className="box px-4 pb-1 pt-4 sm:px-6 sm:pt-5" data-testid="finding-group">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
