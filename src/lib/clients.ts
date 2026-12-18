@@ -84,3 +84,29 @@ export async function deleteClient(id: string) {
   const { error } = await sb.from('clients').delete().eq('id', id)
   check(error)
 }
+
+// What Undo needs to put a deleted client back exactly as it was.
+export type RemovedClient = { client: Client; briefIds: string[] }
+
+// Delete a client but remember it and which briefs were theirs, so Undo can restore both. Needs no database change.
+export async function removeClient(client: Client): Promise<RemovedClient> {
+  const sb = await getSupabase()
+  const { data, error } = await sb.from('briefs').select('id').eq('client_id', client.id)
+  if (error && !isMissingSchema(error)) throw error
+  const briefIds = ((data ?? []) as { id: string }[]).map(r => r.id)
+  await deleteClient(client.id)
+  return { client, briefIds }
+}
+
+// Undo: add the client back with the same id and date, then link its briefs again. Safe to press twice.
+export async function restoreClient(r: RemovedClient): Promise<Client> {
+  const sb = await getSupabase()
+  const { id, created_at } = r.client
+  const { data, error } = await sb.from('clients').upsert({ id, created_at, ...toRow(toInput(r.client)) }, { onConflict: 'id' }).select(COLS).single()
+  check(error)
+  if (r.briefIds.length) {
+    const { error: e2 } = await sb.from('briefs').update({ client_id: id }).in('id', r.briefIds)
+    check(e2)
+  }
+  return data as Client
+}

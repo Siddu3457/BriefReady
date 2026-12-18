@@ -4,7 +4,9 @@ import ClientForm from '../components/ClientForm'
 import SetupNeeded from '../components/SetupNeeded'
 import { IconPlus, IconUsers } from '../components/Icons'
 import { useAuth } from '../lib/auth'
+import Select from '../components/Select'
 import { listBriefs } from '../lib/briefs'
+import { filterClients, groupByClient, sortClients, summarise, summaryLine, type ClientSort, type ClientSummary } from '../lib/clientList'
 import { addClient, ClientsNotSetUp, emptyClient, listClients, type Client, type ClientInput } from '../lib/clients'
 import { navigate } from '../lib/router'
 import { useToast } from '../lib/toast'
@@ -16,7 +18,9 @@ export default function Clients() {
   const notify = useToast()
   const h = useRef<HTMLHeadingElement>(null)
   const [rows, setRows] = useState<Client[] | null>(null)
-  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [sums, setSums] = useState<Record<string, ClientSummary>>({})
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<ClientSort>('recent')
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState('')
   const [loadFailed, setLoadFailed] = useState(false)
@@ -32,9 +36,8 @@ export default function Clients() {
       .then(async list => {
         setRows(list)
         const briefs = await listBriefs().catch(() => [])
-        const c: Record<string, number> = {}
-        for (const b of briefs) if (b.client_id) c[b.client_id] = (c[b.client_id] ?? 0) + 1
-        setCounts(c)
+        const g = groupByClient(briefs)
+        setSums(Object.fromEntries(Object.entries(g).map(([id, list]) => [id, summarise(list)])))
       })
       .catch(e => { setRows([]); if (e instanceof ClientsNotSetUp) setMissing(true); else { setLoadFailed(true); setError(`Could not load your clients. ${authMessage(e)}`) } })
   }, [user, attempt])
@@ -43,12 +46,13 @@ export default function Clients() {
     setBusy(true); setError('')
     try {
       const c = await addClient(input)
-      setRows(r => [...(r ?? []), c].sort((a, b) => a.name.localeCompare(b.name)))
+      setRows(r => [...(r ?? []), c])
       setAdding(false); notify(`Added ${c.name}`)
     } catch (e) { if (e instanceof ClientsNotSetUp) setMissing(true); else setError(`Could not add the client. ${authMessage(e)}`) }
     finally { setBusy(false) }
   }
 
+  const shown = rows ? sortClients(filterClients(rows, query), sums, sort) : []
   const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">{children}</div>
   if (!configured || !user) return frame(<div className="card space-y-4">
     <h1 ref={h} tabIndex={-1} className="text-[28px] font-semibold tracking-[-0.02em] outline-none">Sign in to keep clients</h1>
@@ -86,19 +90,30 @@ export default function Clients() {
               <p className="text-[15px] text-muted">Add a client, then pick them when you save a brief, or move briefs to them from My briefs.</p>
               {!adding && <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><IconPlus className="size-4" />Add your first client</button>}
             </div>
-          : <ul className="divide-y divide-line">{rows.map(c => {
-              const n = counts[c.id] ?? 0
+          : <>
+            <div className="flex flex-wrap items-center gap-2 p-2">
+              <label htmlFor="client-search" className="sr-only">Search clients</label>
+              <input id="client-search" type="search" className="field min-w-0 flex-[1_1_14rem]" placeholder="Search by name, company or email" value={query} onChange={e => setQuery(e.target.value)} maxLength={120} autoComplete="off" />
+              <Select aria-label="Sort clients" variant="pill" size="sm" value={sort} onChange={v => setSort(v as ClientSort)}
+                options={[{ value: 'recent', label: 'Recent first' }, { value: 'name', label: 'Name A–Z' }]} />
+            </div>
+            {shown.length === 0
+              ? <p role="status" className="p-4 text-[15px] text-muted">No client matches “{query.trim()}”. <button type="button" className="underline underline-offset-4" onClick={() => setQuery('')}>Clear search</button></p>
+              : <ul className="divide-y divide-line">{shown.map(c => {
+              const s = sums[c.id] ?? summarise([])
               return <li key={c.id}>
                 <a href={`#/client?id=${c.id}`} className="flex items-center gap-3 rounded-[14px] p-3 hover:bg-side">
                   <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-[15px] font-medium uppercase text-on-primary">{c.name.charAt(0) || <IconUsers className="size-4" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{c.name}</span>
-                    <span className="block truncate text-[14px] text-muted">{[c.company, `${n} brief${n === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-[14px] text-muted">{[c.company, summaryLine(s)].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="text-[14px] text-muted">Open</span>
                 </a>
               </li>
             })}</ul>}
+          </>}
     </section>}
+    {!missing && <p className="text-[14px] text-muted">Client details stay in your account. They are never sent to AI.</p>}
   </div>)
 }

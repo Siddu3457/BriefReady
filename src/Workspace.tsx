@@ -313,12 +313,18 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setThread(null); setConflicts([]); setChanges(null); setProgress(null); setReply('')
     setReached(Math.max(upTo, at)); setNote(''); setStep(at); lastReply.current = ''
   }
+  // A blank start for one client: nothing pasted yet, and the save form will already have this client chosen.
+  function startNew(clientId: string) {
+    load({ v: 1, found: [], edits: {}, items: [], removed: [], qEdits: {}, qOff: {}, chat: false }, '', 0, { title: '', clientId }, 0)
+    setSaving('closed'); setSaveClient(clientId)
+  }
   const latest = useRef({ snapshot, load, text, input, step, hasResult, check: (_: string) => {} })
   latest.current = { snapshot, load, text, input, step, hasResult, check }
   useEffect(() => {
     registerWorkspace({
       snapshot: () => { const l = latest.current; return l.hasResult || l.input ? { snap: l.snapshot(), text: l.text, input: l.input, step: l.step } : null },
       load: (s, t, at, o) => latest.current.load(s, t, at, o),
+      startNew: id => startNew(id),
       example: () => { const t = Object.values(SAMPLES)[0]; setInput(t); latest.current.check(t) },
     })
     if (demo) { setInput(DEMO_FIRST); latest.current.check(DEMO_FIRST); return () => registerWorkspace(null) }
@@ -366,7 +372,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (people.length > 1) res = analyzeThread(t, [people[0]])
     setThread(res.messages.length ? res : null)
     setText(t); setFound(res.findings); setEdits({}); setItems([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
-    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({}); setAiFix({})
+    setJustPasted(false); setReached(1); setSaving('closed'); setOpened(o => o && !o.title ? o : null); setTipClosed(false); setAiKeys([]); setAiPrev({}); setAiFix({})
     go(1)
     // go() clears the status line, so say this after it.
     if (nothingFound(res.findings)) setNote('Nothing in this text matched a project detail, so everything shows as Missing. If this is not the client’s message, press Back and paste it again.')
@@ -509,6 +515,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
           <span className="text-muted">Hello, what’s the client</span> asking for?
         </h1>
+        {openedClient && !found.length && <p data-testid="new-for-client" className="mt-3 text-center text-[15px] text-muted">New brief for <strong className="font-semibold text-heading">{openedClient.name}</strong>. It will be saved under them.</p>}
         <div className="mt-8 w-full rounded-[24px] border border-line bg-surface p-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
           <label htmlFor="request" className="sr-only">Client’s message</label>
           <textarea id="request" ref={box} autoFocus={active} rows={6} maxLength={REQUEST_LIMIT} aria-describedby="request-count status" aria-keyshortcuts="Control+Enter Meta+Enter"
