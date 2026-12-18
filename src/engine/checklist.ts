@@ -3,7 +3,7 @@ import type { Finding } from './ruleEngine'
 export interface Item { id: string; key?: string; text: string; done: boolean }
 
 // Only Confirmed findings become checklist items. The user's own items have no key.
-export const CHECK_KEYS = ['deliverable', 'pages', 'features', 'mobile', 'accessibility', 'maintenance']
+export const CHECK_KEYS = ['deliverable', 'pages', 'features', 'budget', 'deadline', 'mobile', 'accessibility', 'maintenance']
 export const MAX_ITEMS = 30
 
 // What a locked row says: the brief field as it stands now (the user may have refined it above), else the client's own words.

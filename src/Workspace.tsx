@@ -177,6 +177,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function resetField(key: string) { setEdits(e => { const n = { ...e }; delete n[key]; return n }) }
   const conflictText = Object.fromEntries(openConflicts(thread?.conflicts ?? []).map(c => [c.key, conflictQuestion(c, thread!.messages)]))
   const ranked = rankQuestions(found, 8, conflictText)
+  const hidden = rankQuestions(found, 99, conflictText).length - ranked.length
   // Which message a quote came from, for conversations.
   const fromMsg = (key: string, quote: string) => thread?.sources[key]?.find(x => x.quote === quote)?.n
   const msgName = (n: number) => messageLabel(thread?.messages.find(m => m.n === n), n)
@@ -229,7 +230,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       {replyCopied ? <IconTick className="size-4" /> : <IconChat className="size-4" />}{replyCopied ? 'Copied! Paste it in WhatsApp' : 'Copy reply to client'}
     </button>
     <a className="btn" href={whatsappLink(reply2client)} target="_blank" rel="noopener noreferrer">Open in WhatsApp<span className="sr-only"> (opens in a new tab)</span></a>
-    <span id="reply-lang" className="text-[14px] text-muted">{replyLang === 'hinglish' ? 'Friendly WhatsApp message in Hinglish' : 'Friendly WhatsApp message'}, top {Math.min(REPLY_MAX, replyAll.length)} question{Math.min(REPLY_MAX, replyAll.length) === 1 ? '' : 's'}</span>
+    <span id="reply-lang" className="text-[14px] text-muted">{replyLang === 'hinglish' ? 'Friendly WhatsApp message in Hinglish' : 'Friendly WhatsApp message'}, {replyAll.length > REPLY_MAX ? `sends the top ${REPLY_MAX} of your ${replyAll.length} questions` : `sends ${replyAll.length === 1 ? 'your question' : `all ${replyAll.length} questions`}`}</span>
   </div> : null
   // Style is not one of the 13 decisions, so an absent style is not a gap worth showing
   const shown = found.filter(f => !(f.key === 'style' && f.label === 'missing'))
@@ -810,7 +811,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             {byYou(q.key) && <p className="mt-1 text-[14px] text-muted"><span aria-hidden="true">✎ </span>You filled this in yourself (“{edits[q.key]?.trim()}”). {isOff(q.key) ? 'Tick it to ask the client anyway.' : 'You are asking the client anyway.'}</p>}
           </div>
         </li>
-      ))}</ol>
+      ))}{hidden > 0 && <li className="py-4 text-[14px] text-muted" data-testid="hidden-questions">{hidden} lower-priority question{hidden === 1 ? '' : 's'} not shown. Answers to these can wait for a later message.</li>}</ol>
       <section aria-labelledby="msg-title" className="space-y-4 xl:sticky xl:top-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 id="msg-title" className="text-[30px]">Your message</h2>

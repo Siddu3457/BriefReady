@@ -76,3 +76,10 @@ describe('markdown export', () => {
   it('numbers questions with priority', () => expect(md).toContain('1. (High) Which pages?'))
   it('ends with the not-a-contract notice', () => expect(md).toContain('Draft for your review, not a contract.'))
 })
+
+describe('questions cut by the cap', () => {
+  it('rankQuestions with a higher cap returns every open question', () => {
+    const all = rank(SAMPLES['Vague request'], 99)
+    expect(all.length).toBeGreaterThan(rank(SAMPLES['Vague request'], 3).length)
+  })
+})

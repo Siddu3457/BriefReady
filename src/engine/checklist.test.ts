@@ -8,7 +8,7 @@ describe('editable checklist', () => {
   const found = analyze(SAMPLES['Salon website'])
   it('starts with Confirmed items only, quoted', () => {
     const items = mergeChecklist([], found)
-    expect(items.map(i => i.key)).toEqual(['deliverable', 'pages', 'features', 'mobile'])
+    expect(items.map(i => i.key)).toEqual(['deliverable', 'pages', 'features', 'budget', 'mobile'])
     expect(items.find(i => i.key === 'pages')!.text).toBe('Pages / scope: 4 page')
   })
   it('never adds an Unclear or Missing item', () => {
