@@ -53,6 +53,15 @@ describe('filterBriefs', () => {
     { ...b('2', 'c2', '2026-12-02', 'draft'), title: 'Logo (v2) [final]' },
     { ...b('3', null, '2026-12-03', null), title: 'Café menu' },
   ]
+  it('filters by status, and "all" keeps everything', () => {
+    expect(filterBriefs(list, '', clients, 'sent').map(x => x.id)).toEqual(['1'])
+    expect(filterBriefs(list, '', clients, 'approved')).toEqual([])
+    expect(filterBriefs(list, '', clients, 'all')).toHaveLength(3)
+  })
+  it('combines the status filter with the search', () => {
+    expect(filterBriefs(list, 'salon', clients, 'sent').map(x => x.id)).toEqual(['1'])
+    expect(filterBriefs(list, 'salon', clients, 'draft')).toEqual([])
+  })
   it('keeps everything for an empty or blank search', () => {
     expect(filterBriefs(list, '', clients)).toHaveLength(3)
     expect(filterBriefs(list, '   ', clients)).toHaveLength(3)

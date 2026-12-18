@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
 import ClientForm from '../components/ClientForm'
 import SetupNeeded from '../components/SetupNeeded'
-import { IconPlus, IconMail, IconPencil, IconTrash } from '../components/Icons'
+import { IconCopy, IconPlus, IconMail, IconPencil, IconTrash } from '../components/Icons'
 import { useAuth } from '../lib/auth'
 import RenameForm from '../components/RenameForm'
 import StatusPicker from '../components/StatusPicker'
-import { BRIEF_STATUSES, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
+import { BRIEF_STATUSES, duplicateBrief, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { ClientsNotSetUp, getClient, removeClient, restoreClient, toInput, updateClient, type Client, type ClientInput } from '../lib/clients'
 import { navigate } from '../lib/router'
 import { loadWork, startBriefFor } from '../lib/snapshot'
@@ -29,6 +29,7 @@ export default function ClientPage({ id }: { id: string }) {
   const [busy, setBusy] = useState('')
   const [renaming, setRenaming] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const copying = useRef(new Set<string>())
 
   useEffect(() => { if (state !== 'loading') h.current?.focus() }, [state])
   useEffect(() => {
@@ -68,6 +69,16 @@ export default function ClientPage({ id }: { id: string }) {
   async function rename(id: string, raw: string) {
     const title = await renameBrief(id, raw)
     setBriefs(r => r?.map(x => x.id === id ? { ...x, title } : x) ?? r); setRenaming(null); notify('Renamed')
+  }
+  async function duplicate(b: BriefSummary) {
+    if (copying.current.has(b.id)) return
+    copying.current.add(b.id); setBusy(b.id); setError('')
+    try {
+      const copy = await duplicateBrief(b.id)
+      setBriefs(r => r ? [copy, ...r] : r)
+      notify(`Copied as “${copy.title}”`)
+    } catch (e) { setError(`Could not duplicate “${b.title}”. ${authMessage(e)}`) }
+    finally { copying.current.delete(b.id); setBusy('') }
   }
   async function unlink(b: BriefSummary) {
     setBusy(b.id)
@@ -148,6 +159,7 @@ export default function ClientPage({ id }: { id: string }) {
               {b.status && <StatusPicker value={b.status} title={b.title} busy={busy === b.id} onChange={s => changeStatus(b, s)} />}
               <ArrowButton onClick={() => open(b)} disabled={busy === b.id} aria-label={`Open ${b.title}`}>{busy === b.id ? 'Opening…' : 'Open'}</ArrowButton>
               <button className="btn btn-sm" onClick={() => unlink(b)} disabled={busy === b.id} aria-label={`Remove ${b.title} from ${client.name}`}>Remove from client</button>
+              <button className="btn !px-3" aria-label={`Duplicate ${b.title}`} title="Duplicate" onClick={() => duplicate(b)} disabled={busy === b.id}><IconCopy className="size-4" /></button>
               <button className="btn !px-3" aria-label={`Rename ${b.title}`} onClick={() => setRenaming(b.id)} disabled={busy === b.id}><IconPencil className="size-4" /></button>
               </>}
             </li>)}</ul>}

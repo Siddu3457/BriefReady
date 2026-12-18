@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { checkTitle, TITLE_LIMIT, fitOriginal, ORIGINAL_LIMIT, summary } from './briefs'
+import { describe, expect, it, vi } from 'vitest'
+import { checkTitle, copyTitle, duplicateBrief, TITLE_LIMIT, fitOriginal, ORIGINAL_LIMIT, summary } from './briefs'
 
 const base = { id: '1', title: 'T', created_at: '2026-12-17', original_text: null }
 
@@ -42,4 +42,46 @@ describe('renaming a brief', () => {
     expect(checkTitle('a'.repeat(TITLE_LIMIT + 1)).ok).toBe(false)
   })
   it('counts Hindi and emoji by character', () => expect(checkTitle('😀'.repeat(TITLE_LIMIT)).ok).toBe(true))
+})
+
+describe('copyTitle', () => {
+  it('adds (copy) to the name', () => expect(copyTitle('Salon website')).toBe('Salon website (copy)'))
+  it('collapses spaces and handles an empty name', () => {
+    expect(copyTitle('  A   B ')).toBe('A B (copy)')
+    expect(copyTitle('   ')).toBe('Untitled brief (copy)')
+  })
+  it('copying a copy stacks the suffix, and a long name is cut inside the name so it still fits', () => {
+    expect(copyTitle('X (copy)')).toBe('X (copy) (copy)')
+    const t = copyTitle('n'.repeat(TITLE_LIMIT))
+    expect(Array.from(t)).toHaveLength(TITLE_LIMIT)
+    expect(t.endsWith(' (copy)')).toBe(true)
+  })
+})
+
+const src = { id: 'b1', title: 'Salon', brief: { a: 1 }, original_text: 'hi', created_at: '2026-12-01', client_id: 'c1' }
+function fakeDb(insertResult: { data: unknown; error: unknown }) {
+  const insert = vi.fn(() => ({ select: () => ({ single: async () => insertResult }) }))
+  const from = vi.fn((_t: string) => ({
+    select: () => ({ eq: () => ({ single: async () => ({ data: src, error: null }) }) }),
+    insert,
+  }))
+  return { from, insert }
+}
+vi.mock('./supabase', () => ({ getSupabase: vi.fn() }))
+
+describe('duplicateBrief', () => {
+  it('inserts a copy with the same content and client, named (copy), and returns it as a Draft', async () => {
+    const db = fakeDb({ data: { id: 'b2', title: 'Salon (copy)', created_at: '2026-12-02', original_text: 'hi', client_id: 'c1', status: 'draft' }, error: null })
+    const { getSupabase } = await import('./supabase')
+    vi.mocked(getSupabase).mockResolvedValue(db as never)
+    const out = await duplicateBrief('b1')
+    expect(db.insert).toHaveBeenCalledWith({ title: 'Salon (copy)', brief: { a: 1 }, original_text: 'hi', client_id: 'c1' })
+    expect(out).toMatchObject({ id: 'b2', title: 'Salon (copy)', client_id: 'c1', status: 'draft' })
+  })
+  it('surfaces a database error so the page can show it', async () => {
+    const db = fakeDb({ data: null, error: new Error('boom') })
+    const { getSupabase } = await import('./supabase')
+    vi.mocked(getSupabase).mockResolvedValue(db as never)
+    await expect(duplicateBrief('b1')).rejects.toThrow('boom')
+  })
 })

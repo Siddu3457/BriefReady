@@ -58,8 +58,10 @@ export function sortClients(list: Client[], by: Record<string, ClientSummary>, s
 }
 
 // My briefs search: matches the brief name, its client's name and its status label, ignoring case and extra spaces.
+// The status filter (All, Draft, Sent, Approved) narrows first, then the search runs inside it.
 // Plain substring matching (no regex), so characters like ( [ * ? are safe. An empty search keeps everything.
-export function filterBriefs(list: BriefSummary[], query: string, clients: Client[] | null): BriefSummary[] {
+export function filterBriefs(list: BriefSummary[], query: string, clients: Client[] | null, status: BriefStatus | 'all' = 'all'): BriefSummary[] {
+  if (status !== 'all') list = list.filter(b => b.status === status)
   const q = norm(query)
   if (!q) return list
   const names = new Map((clients ?? []).map(c => [c.id, c.name]))

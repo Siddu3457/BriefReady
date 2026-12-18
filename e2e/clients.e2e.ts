@@ -29,6 +29,8 @@ async function setup(page: Page, clients: Row[], briefs: Row[]) {
       return single ? (list[0] ? r.fulfill({ json: list[0] }) : r.fulfill({ status: 406, json: { code: 'PGRST116', message: 'none' } })) : r.fulfill({ json: list })
     }
     if (u.pathname.endsWith('/briefs')) {
+      if (m === 'POST' && single) { const row = { id: `b${briefs.length + 10}`, created_at: new Date().toISOString(), status: 'draft', client_id: null, ...JSON.parse(req.postData() ?? '{}') }; briefs.unshift(row); return r.fulfill({ status: 201, json: row }) }
+      if (m === 'GET' && single) { const b = briefs.find(x => x.id === eq('id')); return b ? r.fulfill({ json: { brief: {}, ...b } }) : r.fulfill({ status: 406, json: { code: 'PGRST116', message: 'none' } }) }
       if (m === 'POST') { saved.push(JSON.parse(req.postData() ?? '{}')); return r.fulfill({ status: 201, json: [{ id: 'new' }] }) }
       if (m === 'PATCH') { const ids = (u.searchParams.get('id') ?? '').replace(/^in\.\(|\)$|^eq\./g, '').split(',').filter(Boolean); const body = JSON.parse(req.postData() ?? '{}'); briefs.filter(b => ids.includes(b.id)).forEach(b => Object.assign(b, body)); return r.fulfill({ status: 204 }) }
       const cid = eq('client_id')
@@ -99,4 +101,48 @@ test('Deleting a client can be undone, and their briefs come back', async ({ pag
   await expect(page.getByRole('heading', { name: 'Asha Rao' })).toBeVisible()
   await expect(page.getByText('Salon site')).toBeVisible()
   expect(briefs.filter(b => b.client_id === 'c1')).toHaveLength(2)
+})
+
+test('My briefs: status filter combines with search, and shows friendly empty states', async ({ page }) => {
+  await setup(page, mkClients(), mkBriefs())
+  await page.goto(APP + '#/account')
+  const rows = page.locator('section[aria-label="Saved briefs"] ul.divide-y > li')
+  await expect(rows).toHaveCount(3)
+  await page.getByRole('combobox', { name: 'Filter by status' }).click()
+  await page.getByRole('option', { name: 'Sent' }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Salon site')
+  await page.getByLabel('Search briefs').fill('logo')
+  await expect(page.getByText('No briefs match “logo” with status Sent')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search and filter' }).click()
+  await expect(rows).toHaveCount(3)
+})
+
+test('My briefs: empty account invites pasting a client message', async ({ page }) => {
+  await setup(page, [], [])
+  await page.goto(APP + '#/account')
+  await expect(page.getByText('No briefs yet. Paste a client message to start.')).toBeVisible()
+  await page.getByRole('button', { name: 'Paste a client message' }).click()
+  await expect(page).toHaveURL(/#\/app/)
+})
+
+test('Duplicate adds one copy, keeps the client, and ignores a double click', async ({ page }) => {
+  const briefs = mkBriefs()
+  await setup(page, mkClients(), briefs)
+  await page.goto(APP + '#/account')
+  const btn = page.getByRole('button', { name: 'Duplicate Salon site' })
+  await btn.dblclick()
+  await expect(page.getByText('Copied as “Salon site (copy)”').first()).toBeVisible()
+  expect(briefs.filter(b => b.title === 'Salon site (copy)')).toHaveLength(1)
+  expect(briefs.find(b => b.title === 'Salon site (copy)')?.client_id).toBe('c1')
+  await expect(page.locator('section[aria-label="Saved briefs"] ul.divide-y > li').first()).toContainText('Salon site (copy)')
+})
+
+test('Client page can duplicate a brief', async ({ page }) => {
+  const briefs = mkBriefs()
+  await setup(page, mkClients(), briefs)
+  await page.goto(APP + '#/client?id=c1')
+  await page.getByRole('button', { name: 'Duplicate Menu' }).click()
+  await expect(page.getByText('Menu (copy)').first()).toBeVisible()
+  expect(briefs.find(b => b.title === 'Menu (copy)')?.client_id).toBe('c1')
 })

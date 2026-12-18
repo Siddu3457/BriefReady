@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
-import { IconPencil, IconTrash, IconX } from '../components/Icons'
+import { IconCopy, IconPencil, IconTrash, IconX } from '../components/Icons'
 import { useAuth, deleteAccount } from '../lib/auth'
 import Select from '../components/Select'
 import RenameForm from '../components/RenameForm'
 import StatusPicker from '../components/StatusPicker'
-import { BRIEF_STATUSES, deleteBrief, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
+import { BRIEF_STATUSES, deleteBrief, duplicateBrief, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { listClients, type Client } from '../lib/clients'
 import { filterBriefs } from '../lib/clientList'
 import { navigate, rememberReturn } from '../lib/router'
@@ -29,6 +29,9 @@ export default function Account() {
   const [busy, setBusy] = useState('')
   const [leaving, setLeaving] = useState(false)
   const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<BriefStatus | 'all'>('all')
+  // Ids being duplicated right now. A ref, so a fast second click is ignored before React re-renders.
+  const copying = useRef(new Set<string>())
   // null: clients are not available (not loaded, or the database lacks the clients update). Briefs still work.
   const [clients, setClients] = useState<Client[] | null>(null)
 
@@ -40,7 +43,7 @@ export default function Account() {
     listClients().then(setClients).catch(() => setClients(null))
   }, [user, attempt])
 
-  const shown = rows ? filterBriefs(rows, query, clients) : []
+  const shown = rows ? filterBriefs(rows, query, clients, statusFilter) : []
   const frame = (children: ReactNode) => <div className="narrow py-10 sm:py-14">{children}</div>
 
   if (!configured) return frame(<div className="card space-y-4">
@@ -89,6 +92,19 @@ export default function Account() {
       notify(`“${r.title}” is now ${BRIEF_STATUSES.find(s => s.value === status)?.label}`)
     } catch (e) { setError(e instanceof StatusNotSetUp ? e.message : `Could not change the status. ${authMessage(e)}`) } finally { setBusy('') }
   }
+  async function duplicate(r: BriefSummary) {
+    if (copying.current.has(r.id)) return
+    copying.current.add(r.id); setBusy(r.id); setError('')
+    try {
+      const copy = await duplicateBrief(r.id)
+      setRows(x => x ? [copy, ...x] : x)
+      notify(`Copied as “${copy.title}”`)
+    } catch (e) { setError(`Could not duplicate “${r.title}”. ${authMessage(e)}`) }
+    finally { copying.current.delete(r.id); setBusy('') }
+  }
+  const hasStatus = !!rows?.some(r => r.status)
+  const filtering = !!query.trim() || statusFilter !== 'all'
+  const statusLabel = BRIEF_STATUSES.find(s => s.value === statusFilter)?.label
   async function removeAccount() {
     setBusy('account')
     try { await deleteAccount(); notify('Your account, saved briefs and clients were deleted'); navigate('/') }
@@ -112,20 +128,22 @@ export default function Account() {
             </div>
         : rows.length === 0
           ? <div className="space-y-3 p-4">
-              <p className="font-medium">No saved briefs yet.</p>
-              <p className="text-[15px] text-muted">Check a request, then press “Save to my account” on the Brief screen.</p>
-              <ArrowButton variant="primary" onClick={() => navigate('/app')}>Check a request</ArrowButton>
+              <p className="font-medium">No briefs yet. Paste a client message to start.</p>
+              <p className="text-[15px] text-muted">Check a request, then press “Save to my account” on the Brief screen. It will show up here.</p>
+              <ArrowButton variant="primary" onClick={() => navigate('/app')}>Paste a client message</ArrowButton>
             </div>
           : <>
-            <div className="p-2">
+            <div className="flex flex-wrap items-center gap-2 p-2">
               <label htmlFor="brief-search" className="sr-only">Search briefs</label>
-              <div className="relative">
+              <div className="relative min-w-0 flex-[1_1_14rem]">
                 <input id="brief-search" type="search" className="field w-full !pr-10 [&::-webkit-search-cancel-button]:hidden" placeholder="Search by brief, client or status" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setQuery('') }} maxLength={120} autoComplete="off" />
                 {query && <button type="button" className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-side" aria-label="Clear search" onClick={() => { setQuery(''); document.getElementById('brief-search')?.focus() }}><IconX className="size-4" /></button>}
               </div>
+              {hasStatus && <Select aria-label="Filter by status" variant="pill" size="sm" value={statusFilter} onChange={v => setStatusFilter(v as BriefStatus | 'all')}
+                options={[{ value: 'all', label: 'All statuses' }, ...BRIEF_STATUSES.map(s => ({ value: s.value, label: s.label }))]} />}
             </div>
             {shown.length === 0
-              ? <p role="status" className="p-4 text-[15px] text-muted">No briefs match “{query.trim()}”. <button type="button" className="underline underline-offset-4" onClick={() => setQuery('')}>Clear search</button></p>
+              ? <p role="status" className="p-4 text-[15px] text-muted">{query.trim() ? <>No briefs match “{query.trim()}”{statusFilter !== 'all' && <> with status {statusLabel}</>}.</> : <>No {statusLabel} briefs yet.</>}{' '}<button type="button" className="underline underline-offset-4" onClick={() => { setQuery(''); setStatusFilter('all') }}>{statusFilter !== 'all' && query.trim() ? 'Clear search and filter' : query.trim() ? 'Clear search' : 'Show all briefs'}</button></p>
               : <ul className="divide-y divide-line">{shown.map(r => <li key={r.id} className="p-3">
               {renaming?.id === r.id
                 ? <RenameForm id={r.id} initial={r.title} onSave={t => rename(r.id, t)} onCancel={() => setRenaming(null)} />
@@ -149,6 +167,7 @@ export default function Account() {
                             onChange={v => move(r, v || null)} />
                         </>}
                         <ArrowButton onClick={() => open(r.id)} disabled={busy === r.id} aria-label={`Open ${r.title}`}>{busy === r.id ? 'Opening…' : 'Open'}</ArrowButton>
+                        <button className="btn !px-3" aria-label={`Duplicate ${r.title}`} title="Duplicate" onClick={() => duplicate(r)} disabled={busy === r.id}><IconCopy className="size-4" /></button>
                         <button className="btn !px-3" aria-label={`Rename ${r.title}`} onClick={() => setRenaming({ id: r.id })}><IconPencil className="size-4" /></button>
                         <button className="btn !px-3" aria-label={`Delete ${r.title}`} onClick={() => setConfirmDelete(r.id)}><IconTrash className="size-4" /></button>
                       </div>
