@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
 import { IconCopy, IconPencil, IconTrash, IconX } from '../components/Icons'
-import { useAuth, deleteAccount } from '../lib/auth'
+import { useAuth, deleteAccount, confirmWordOk, DELETE_WORD } from '../lib/auth'
 import Select from '../components/Select'
 import RenameForm from '../components/RenameForm'
 import StatusPicker from '../components/StatusPicker'
@@ -28,6 +28,9 @@ export default function Account() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [busy, setBusy] = useState('')
   const [leaving, setLeaving] = useState(false)
+  const [proof, setProof] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const deleting = useRef(false)
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<BriefStatus | 'all'>('all')
   // Ids being duplicated right now. A ref, so a fast second click is ignored before React re-renders.
@@ -105,10 +108,15 @@ export default function Account() {
   const hasStatus = !!rows?.some(r => r.status)
   const filtering = !!query.trim() || statusFilter !== 'all'
   const statusLabel = BRIEF_STATUSES.find(s => s.value === statusFilter)?.label
+  const proofValid = user.hasPassword ? proof.length > 0 : confirmWordOk(proof)
+  function closeDelete() { setLeaving(false); setProof(''); setDeleteError('') }
   async function removeAccount() {
-    setBusy('account')
-    try { await deleteAccount(); notify('Your account, saved briefs and clients were deleted'); navigate('/') }
-    catch (e) { setError(`Could not delete your account. ${authMessage(e)}`) } finally { setBusy('') }
+    // A ref, so a fast second click is ignored before React re-renders.
+    if (deleting.current || !proofValid) return
+    deleting.current = true; setBusy('account'); setDeleteError('')
+    try { await deleteAccount(user!, proof); notify('Your account, saved briefs and clients were deleted'); navigate('/') }
+    catch (e) { setDeleteError(`Could not delete your account. ${authMessage(e)}`); setProof('') }
+    finally { deleting.current = false; setBusy('') }
   }
 
   return frame(<div className="space-y-6">
@@ -180,10 +188,18 @@ export default function Account() {
       <h2 id="danger" className="text-lg font-semibold">Delete my account and all data</h2>
       <p className="mt-1 text-[15px] text-muted">Removes your sign-in, every saved brief and every client from our database. This can’t be undone.</p>
       {leaving
-        ? <div className="mt-3 flex flex-wrap gap-2">
-            <button className="btn !border-error !text-error" onClick={removeAccount} disabled={busy === 'account'}>{busy === 'account' ? 'Deleting…' : 'Yes, delete everything'}</button>
-            <button className="btn btn-ghost" onClick={() => setLeaving(false)}>Cancel</button>
-          </div>
+        ? <form className="mt-3 space-y-3" onSubmit={e => { e.preventDefault(); removeAccount() }}>
+            <p className="text-[15px]">This permanently deletes your sign-in, <strong>all your saved briefs</strong> and <strong>all your clients</strong>. There is no way to get them back.</p>
+            <label htmlFor="delete-proof" className="block text-[15px] font-medium">{user.hasPassword ? 'Enter your current password to confirm' : `Type ${DELETE_WORD} to confirm`}</label>
+            <input id="delete-proof" className="field w-full max-w-sm" autoFocus autoComplete={user.hasPassword ? 'current-password' : 'off'}
+              type={user.hasPassword ? 'password' : 'text'} value={proof} onChange={e => { setProof(e.target.value); setDeleteError('') }}
+              aria-invalid={!!deleteError} aria-describedby={deleteError ? 'delete-error' : undefined} disabled={busy === 'account'} />
+            {deleteError && <p id="delete-error" role="alert" className="text-[15px] font-medium text-error">{deleteError}</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="btn !border-error !text-error" disabled={busy === 'account' || !proofValid}>{busy === 'account' ? 'Deleting…' : 'Yes, delete everything'}</button>
+              <button type="button" className="btn btn-ghost" onClick={closeDelete} disabled={busy === 'account'}>Cancel</button>
+            </div>
+          </form>
         : <button className="btn mt-3" onClick={() => setLeaving(true)}>Delete my account…</button>}
     </section>
   </div>)
