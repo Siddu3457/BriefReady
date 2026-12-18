@@ -118,7 +118,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [chat, setChat] = useState(false)
   const [reply, setReply] = useState('')
   const [changes, setChanges] = useState<Change[] | null>(null)
-  const [progress, setProgress] = useState<{ before: number; after: number } | null>(null)
+  const [progress, setProgress] = useState<{ before: number; after: number; of: number } | null>(null)
   const [pick, setPick] = useState('pages')
   const [note, setNote] = useState('')
   const [itemErr, setItemErr] = useState('')
@@ -442,12 +442,15 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     // The same reply again would find nothing new and wipe the list of what it changed.
     if (reply.trim() === lastReply.current) return setNote('This reply is already in your brief. Paste the client’s next reply to update it again.')
     lastReply.current = reply.trim()
-    const before = confirmedCount(found)
+    // Same basis as the Review step: every item shown there, except an absent Style
+    const basis = (fs: Finding[]) => fs.filter(f => !(f.key === 'style' && f.label === 'missing'))
+    const nConf = (fs: Finding[]) => fs.filter(f => f.label === 'confirmed').length
+    const before = nConf(found)
     const result = applyReply(found, reply)
     // Where you had typed your own text and the reply now gives the client's words, let the user choose.
     setConflicts(result.changes.filter(c => c.to === 'confirmed' && byYou(c.key)).map(c => ({ key: c.key, name: c.name, yours: (edits[c.key] ?? '').trim(), client: c.quote })))
     setFound(result.findings); setChanges(result.changes)
-    setProgress({ before, after: confirmedCount(result.findings) })
+    setProgress({ before, after: nConf(result.findings), of: basis(result.findings).length })
     const n = result.changes.length
     if (n) { setNote(''); notify(`${n} open item${n === 1 ? '' : 's'} updated from the reply`) } else setNote('The reply did not answer any open item. Check it is the client’s answer to your questions.')
   }
@@ -871,7 +874,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       {changes && changes.length > 0 && progress && <section aria-labelledby="changes-title" className="rise space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-heading pb-3">
           <h2 id="changes-title" className="text-[30px]">What the reply changed</h2>
-          <p className="flex items-center gap-2 text-[15px]">Decisions confirmed: <b className="figure text-[20px] font-medium">{progress.before}</b><Arrow className="size-4 text-muted" /><b className="figure text-[20px] font-medium">{progress.after}</b> of {total}</p>
+          <p className="flex items-center gap-2 text-[15px]">Decisions confirmed: <b className="figure text-[20px] font-medium">{progress.before}</b><Arrow className="size-4 text-muted" /><b className="figure text-[20px] font-medium">{progress.after}</b> of {progress.of}</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-[15px]">
@@ -894,14 +897,14 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       <div className="wrap space-y-8 pt-6 pb-10 print:hidden lg:max-w-[1600px]">
         {demo && <div className="flex flex-wrap items-center justify-between gap-3 glass rounded-[16px] border border-line px-4 py-3 text-[15px]">
           <div className="min-w-[min(100%,28rem)] flex-1 space-y-2">
-            <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps. Create a free account to check your own messages and use AI.</p>
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Demo samples">
-              <span className="text-[14px] text-muted">Try another sample:</span>
+            <p><b className="font-medium text-heading">Demo, no account needed.</b> A sample client message has been checked for you. Press the button at the bottom to walk through all five steps.<span className="hidden sm:inline"> Create a free account to check your own messages and use AI.</span></p>
+            <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label="Demo samples">
+              <span className="shrink-0 text-[14px] text-muted">Try another sample:</span>
               {ALL_SAMPLES.map(([n, t]) => <button key={n} type="button" aria-pressed={text === t} onClick={() => { setInput(t); check(t) }}
                 className={`btn btn-sm whitespace-nowrap ${text === t ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
             </div>
           </div>
-          <div className="flex gap-2"><a href="#/signup" className="btn btn-primary btn-sm">Get started free</a><a href="#/login" className="btn btn-sm">Sign in</a></div>
+          <div className="hidden gap-2 sm:flex"><a href="#/signup" className="btn btn-primary btn-sm">Get started free</a><a href="#/login" className="btn btn-sm">Sign in</a></div>
         </div>}
         <div className={demo ? '' : 'lg:hidden'}><Stepper names={STEPS} step={step} reached={reached} onGo={go} /></div>
         {/* On Review the AI second opinion sits in its own column on the right (wide screens), apart from the rules'
