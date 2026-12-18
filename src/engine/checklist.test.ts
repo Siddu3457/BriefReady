@@ -26,6 +26,12 @@ describe('editable checklist', () => {
     expect(again.every(i => isLocked(i))).toBe(true)
     expect(isLocked({ id: 'u0', text: 'Send invoice', done: false })).toBe(false)
   })
+  it('follows the brief field when the user refines it above', () => {
+    const items = mergeChecklist(mergeChecklist([], found), found, { features: 'booking form, gallery, offers' })
+    expect(items.find(i => i.key === 'features')!.text).toBe('Features: booking form, gallery, offers')
+    const cleared = mergeChecklist(items, found, { features: '  ' })
+    expect(cleared.find(i => i.key === 'features')!.text).toMatch(/^Features: .+/)
+  })
   it('brings back a confirmed item that was dropped (for example from an older saved brief)', () => {
     const items = mergeChecklist(mergeChecklist([], found).filter(i => i.key !== 'pages'), found)
     expect(items.some(i => i.key === 'pages')).toBe(true)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authMessage, emailProblem, passwordProblem } from './validate'
+import { authMessage, emailProblem, itemProblem, passwordProblem } from './validate'
 
 describe('sign-in form checks', () => {
   it('asks for an email, then a valid one', () => {
@@ -16,5 +16,24 @@ describe('sign-in form checks', () => {
     expect(authMessage({ message: 'Invalid login credentials' })).toMatch(/do not match/)
     expect(authMessage({ message: 'User already registered' })).toMatch(/Sign in instead/)
     expect(authMessage(null)).toMatch(/try again/)
+  })
+})
+
+describe('checklist item checks', () => {
+  it('accepts plain items, including capitals and other scripts', () => {
+    for (const t of ['Send invoice', ' Share PDF mockups by 5 pm ', 'Logo: 3 options', 'बुकिंग फॉर्म जोड़ें']) expect(itemProblem(t)).toBeNull()
+  })
+  it('asks for text, and rejects junk', () => {
+    expect(itemProblem('   ')).toMatch(/Type an item/)
+    expect(itemProblem('ab')).toMatch(/real word/)
+    expect(itemProblem('123 456')).toMatch(/real word/)
+    expect(itemProblem(';utx')).toMatch(/stray symbols/)
+    expect(itemProblem('ll y;ykj')).toMatch(/stray symbols/)
+    expect(itemProblem('zxcvb asdfg')).toMatch(/not look like a real word/)
+  })
+  it('rejects duplicates (ignoring case and spacing) and very long text', () => {
+    expect(itemProblem('send  INVOICE', ['Send invoice'])).toMatch(/already on the list/)
+    expect(itemProblem('Pages / scope: 4 page', ['Pages / scope: 4 page'])).toMatch(/already/)
+    expect(itemProblem('a word '.repeat(40))).toMatch(/under 200/)
   })
 })

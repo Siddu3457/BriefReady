@@ -47,3 +47,28 @@ test('every confirmed row is locked, not only the deliverable', async ({ page })
   await expect(list.getByRole('button', { name: /^Remove:/ })).toHaveCount(0)
   await expect(list.getByText(/Edit, tick, remove or add your own/)).toHaveCount(0)
 })
+
+test('locked rows follow edits to the brief field; junk and duplicate custom items are refused', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.fill('#request', 'We need a 4 page website for our salon with a booking form and gallery. It must be mobile friendly.')
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+  const list = page.locator('section[aria-labelledby="checklist-title"]')
+  const field = page.locator('#field-features')
+  await field.fill('booking form, gallery, offers page')
+  await expect(list.getByText('Features: booking form, gallery, offers page')).toBeVisible()
+
+  const box = list.getByRole('textbox', { name: 'New checklist item' })
+  for (const junk of [';utx', 'll y;ykj', 'ab', '   ']) {
+    await box.fill(junk)
+    await list.getByRole('button', { name: 'Add' }).click()
+    await expect(list.getByRole('alert')).toBeVisible()
+    await expect(list.getByRole('textbox', { name: 'Checklist item', exact: true })).toHaveCount(0)
+  }
+  await box.fill('Send invoice')
+  await list.getByRole('button', { name: 'Add' }).click()
+  await expect(list.getByRole('alert')).toHaveCount(0)
+  await box.fill('send invoice')
+  await list.getByRole('button', { name: 'Add' }).click()
+  await expect(list.getByRole('alert')).toHaveText(/already on the list/)
+})

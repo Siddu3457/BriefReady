@@ -26,7 +26,7 @@ import { loadDraft, saveDraft } from './lib/draft'
 import { looksLikeText, nothingFound, overLimitNote } from './lib/inputChecks'
 import { ORIGINAL_LIMIT, saveBrief } from './lib/briefs'
 import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
-import { authMessage } from './lib/validate'
+import { authMessage, itemProblem } from './lib/validate'
 import { FIELD_OPTIONS, isPicked, pickOption } from './lib/fieldOptions'
 import { aiStatus, type AiFix, type AiStatus, type AiSuggestion } from './lib/ai'
 import { AiPolish, AiReview, AiReviewTeaser } from './components/AiPanels'
@@ -119,6 +119,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [progress, setProgress] = useState<{ before: number; after: number } | null>(null)
   const [pick, setPick] = useState('pages')
   const [note, setNote] = useState('')
+  const [itemErr, setItemErr] = useState('')
   const [burst, setBurst] = useState(0)
   const [qEdits, setQEdits] = useState<Record<string, string>>({})
   const [qOff, setQOff] = useState<Record<string, boolean>>({})
@@ -288,7 +289,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
-  useEffect(() => { setItems(prev => mergeChecklist(prev, found)) }, [found])
+  useEffect(() => { setItems(prev => mergeChecklist(prev, found, edits)) }, [found, edits])
 
   // Celebrate once when the last key decision becomes Confirmed.
   useEffect(() => {
@@ -408,9 +409,9 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     notify('Downloaded project-brief.md')
   }
   function addItem() {
-    if (!draft.trim()) return setNote('Type an item first, then press Add.')
-    if (items.length >= MAX_ITEMS) return setNote(`A checklist can hold ${MAX_ITEMS} items. Remove one to add another.`)
-    setItems([...items, { id: `u${nextId.current++}`, text: draft.trim(), done: false }]); setDraft(''); setNote('')
+    const problem = itemProblem(draft, items.map(i => i.text)) ?? (items.length >= MAX_ITEMS ? `A checklist can hold ${MAX_ITEMS} items. Remove one to add another.` : null)
+    if (problem) return setItemErr(problem)
+    setItems([...items, { id: `u${nextId.current++}`, text: draft.trim().replace(/\s+/g, ' '), done: false }]); setDraft(''); setItemErr('')
   }
   function removeItem(i: Item) {
     if (isLocked(i)) return
@@ -739,9 +740,10 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           </>}
         </li>)}</ul> : <p className="text-[15px] font-medium">Nothing confirmed yet. Add your own items below.</p>}
         <form className="mt-4 flex gap-2" onSubmit={e => { e.preventDefault(); addItem() }}>
-          <input className="field !p-2 text-[15px]" aria-label="New checklist item" maxLength={200} placeholder="Add an item" value={draft} onChange={e => setDraft(e.target.value)} />
+          <input className="field !p-2 text-[15px]" aria-label="New checklist item" maxLength={200} placeholder="Add an item" value={draft} aria-invalid={itemErr ? true : undefined} aria-describedby={itemErr ? 'item-err' : undefined} onChange={e => { setDraft(e.target.value); if (itemErr) setItemErr('') }} />
           <button className="btn" type="submit"><IconPlus className="size-4" />Add</button>
         </form>
+        {itemErr && <p id="item-err" role="alert" className="mt-2 text-[15px] font-medium text-heading">{itemErr}</p>}
         {openNames.length > 0 && <p className="mt-4 text-[15px]"><b className="font-semibold">To be confirmed:</b> {openNames.join(', ')}</p>}
       </section>
       <div className="flex flex-wrap gap-3">
