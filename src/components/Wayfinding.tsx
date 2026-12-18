@@ -36,7 +36,7 @@ export function Stepper({ names, step, reached, onGo }: { names: string[]; step:
 export function NextBar({ onBack, next, onNext, quiet = false, wide = false }: { onBack: (e: { detail: number }) => void; next?: string; onNext?: (e: { detail: number }) => void; quiet?: boolean; wide?: boolean }) {
   const idle = useIdle(3000)
   return (
-    <div className={`sticky bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur print:hidden ${idle ? 'idle' : ''}`}>
+    <div className={`sticky bottom-0 z-30 print:hidden ${idle ? 'idle' : ''}`}>
       <div className={`wrap flex min-h-[72px] items-center justify-between gap-4 py-3 ${wide ? 'lg:max-w-[1600px]' : ''}`}>
         <ArrowButton back variant="ghost" onClick={onBack}>Back</ArrowButton>
         {next && onNext && <div className="flex items-center gap-4">
