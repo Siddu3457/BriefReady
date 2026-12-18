@@ -78,10 +78,23 @@ export async function saveBrief(title: string, brief: Snapshot, original: string
   return { trimmed: fit.trimmed }
 }
 
-export async function renameBrief(id: string, title: string) {
+export const TITLE_LIMIT = 120
+// Whitespace is collapsed. An empty name is rejected (message), a too-long one is not silently cut (message).
+export function checkTitle(raw: string): { ok: true; title: string } | { ok: false; message: string } {
+  const title = raw.replace(/\s+/g, ' ').trim()
+  if (!title) return { ok: false, message: 'Give the brief a name.' }
+  if (Array.from(title).length > TITLE_LIMIT) return { ok: false, message: `Keep the name to ${TITLE_LIMIT} characters or fewer.` }
+  return { ok: true, title }
+}
+
+// Returns the name that was saved.
+export async function renameBrief(id: string, raw: string): Promise<string> {
+  const c = checkTitle(raw)
+  if (!c.ok) throw new Error(c.message)
   const sb = await getSupabase()
-  const { error } = await sb.from('briefs').update({ title: title.trim().slice(0, 120) || 'Untitled brief' }).eq('id', id)
+  const { error } = await sb.from('briefs').update({ title: c.title }).eq('id', id)
   if (error) throw error
+  return c.title
 }
 
 // Move a brief to a client, or to no client (null).

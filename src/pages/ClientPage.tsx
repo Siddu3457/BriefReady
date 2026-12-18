@@ -4,8 +4,9 @@ import ClientForm from '../components/ClientForm'
 import SetupNeeded from '../components/SetupNeeded'
 import { IconPlus, IconMail, IconPencil, IconTrash } from '../components/Icons'
 import { useAuth } from '../lib/auth'
+import RenameForm from '../components/RenameForm'
 import StatusPicker from '../components/StatusPicker'
-import { BRIEF_STATUSES, getBrief, listBriefs, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
+import { BRIEF_STATUSES, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { ClientsNotSetUp, getClient, removeClient, restoreClient, toInput, updateClient, type Client, type ClientInput } from '../lib/clients'
 import { navigate } from '../lib/router'
 import { loadWork, startBriefFor } from '../lib/snapshot'
@@ -26,6 +27,7 @@ export default function ClientPage({ id }: { id: string }) {
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState('')
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => { if (state !== 'loading') h.current?.focus() }, [state])
@@ -62,6 +64,10 @@ export default function ClientPage({ id }: { id: string }) {
     setBusy(b.id)
     try { const row = await getBrief(b.id); loadWork(row.brief, row.original_text ?? '', 2, { title: row.title, clientId: row.client_id }); navigate('/app') }
     catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
+  }
+  async function rename(id: string, raw: string) {
+    const title = await renameBrief(id, raw)
+    setBriefs(r => r?.map(x => x.id === id ? { ...x, title } : x) ?? r); setRenaming(null); notify('Renamed')
   }
   async function unlink(b: BriefSummary) {
     setBusy(b.id)
@@ -134,6 +140,7 @@ export default function ClientPage({ id }: { id: string }) {
               <ArrowButton variant="primary" onClick={() => { startBriefFor(id); navigate('/app') }}>Start a brief for {client.name}</ArrowButton>
             </div>
           : <ul className="divide-y divide-line">{briefs.map(b => <li key={b.id} className="flex flex-wrap items-center gap-2 p-3">
+              {renaming === b.id ? <div className="w-full"><RenameForm id={b.id} initial={b.title} onSave={t => rename(b.id, t)} onCancel={() => setRenaming(null)} /></div> : <>
               <div className="min-w-0 flex-[1_1_14rem]">
                 <p className="truncate font-semibold">{b.title}</p>
                 <p className="text-[14px] text-muted">{when(b.created_at)}{b.has_original ? ' · includes the original request' : ''}</p>
@@ -141,6 +148,8 @@ export default function ClientPage({ id }: { id: string }) {
               {b.status && <StatusPicker value={b.status} title={b.title} busy={busy === b.id} onChange={s => changeStatus(b, s)} />}
               <ArrowButton onClick={() => open(b)} disabled={busy === b.id} aria-label={`Open ${b.title}`}>{busy === b.id ? 'Opening…' : 'Open'}</ArrowButton>
               <button className="btn btn-sm" onClick={() => unlink(b)} disabled={busy === b.id} aria-label={`Remove ${b.title} from ${client.name}`}>Remove from client</button>
+              <button className="btn !px-3" aria-label={`Rename ${b.title}`} onClick={() => setRenaming(b.id)} disabled={busy === b.id}><IconPencil className="size-4" /></button>
+              </>}
             </li>)}</ul>}
       </div>
     </section>

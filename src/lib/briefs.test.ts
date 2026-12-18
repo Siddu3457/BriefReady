@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitOriginal, ORIGINAL_LIMIT, summary } from './briefs'
+import { checkTitle, TITLE_LIMIT, fitOriginal, ORIGINAL_LIMIT, summary } from './briefs'
 
 const base = { id: '1', title: 'T', created_at: '2026-12-17', original_text: null }
 
@@ -29,4 +29,17 @@ describe('saving the original text', () => {
     expect(Array.from(r.text!)).toHaveLength(ORIGINAL_LIMIT)
     expect(r.text).not.toMatch(/[\ud800-\udbff]$/)
   })
+})
+
+describe('renaming a brief', () => {
+  it('trims and collapses whitespace', () => expect(checkTitle('  Salon   site \n v2 ')).toEqual({ ok: true, title: 'Salon site v2' }))
+  it('rejects an empty or blank name', () => {
+    expect(checkTitle('').ok).toBe(false)
+    expect(checkTitle('   \n ').ok).toBe(false)
+  })
+  it('rejects a name over the limit instead of cutting it', () => {
+    expect(checkTitle('a'.repeat(TITLE_LIMIT)).ok).toBe(true)
+    expect(checkTitle('a'.repeat(TITLE_LIMIT + 1)).ok).toBe(false)
+  })
+  it('counts Hindi and emoji by character', () => expect(checkTitle('😀'.repeat(TITLE_LIMIT)).ok).toBe(true))
 })
