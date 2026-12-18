@@ -109,3 +109,24 @@ export async function deleteBrief(id: string) {
   const { error } = await sb.from('briefs').delete().eq('id', id)
   if (error) throw error
 }
+
+// "<name> (copy)", cut inside the name (never the suffix) so the result still fits the 120-character limit.
+export const COPY_SUFFIX = ' (copy)'
+export function copyTitle(title: string): string {
+  const name = title.replace(/\s+/g, ' ').trim() || 'Untitled brief'
+  const room = TITLE_LIMIT - COPY_SUFFIX.length
+  const chars = Array.from(name)
+  return (chars.length > room ? chars.slice(0, room).join('').trimEnd() : name) + COPY_SUFFIX
+}
+
+// Copies a saved brief as a new one: same content, original request and client. Status is not copied (a copy starts as a Draft).
+// Uses the existing briefs table only. Returns the new row so the list can show it straight away.
+export async function duplicateBrief(id: string): Promise<BriefSummary> {
+  const src = await getBrief(id)
+  const sb = await getSupabase()
+  const row: Record<string, unknown> = { title: copyTitle(src.title), brief: src.brief, original_text: fitOriginal(src.original_text).text }
+  if (src.client_id) row.client_id = src.client_id
+  const { data, error } = await sb.from('briefs').insert(row).select('*').single()
+  if (error) throw isMissingSchema(error) ? new ClientsNotSetUp() : error
+  return summary(data as Row)
+}

@@ -52,10 +52,10 @@ test('My briefs that fail to load show the error and Try again, not an empty lis
   await signedIn(page, () => mode)
   await page.goto(APP + '#/account')
   await expect(page.getByRole('alert')).toContainText('Could not load your briefs')
-  await expect(page.getByText('No saved briefs yet.')).toHaveCount(0)
+  await expect(page.getByText('No briefs yet. Paste a client message to start.')).toHaveCount(0)
   mode = 'ok'
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByText('No saved briefs yet.')).toBeVisible()
+  await expect(page.getByText('No briefs yet. Paste a client message to start.')).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
