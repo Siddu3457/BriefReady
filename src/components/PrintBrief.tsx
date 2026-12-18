@@ -1,3 +1,4 @@
+import { doneCount } from '../engine/exportMarkdown'
 import { useEffect } from 'react'
 import type { Finding, Label } from '../engine/ruleEngine'
 import type { ExportData } from '../engine/exportMarkdown'
@@ -69,7 +70,7 @@ export default function PrintBrief({ data, found, title, client }: { data: Expor
       </section>}
 
       <section className="mb-6 break-inside-avoid">
-        <h2 className="mb-2 text-lg font-semibold">Deliverables</h2>
+        <h2 className="mb-2 text-lg font-semibold">Deliverables{data.checklist.length > 0 && <span className="font-normal"> ({doneCount(data.checklist)})</span>}</h2>
         {data.checklist.length
           ? <ul className="space-y-1">{data.checklist.map(c => <li key={c.text}>{c.done ? '☑' : '☐'} {c.text}</li>)}</ul>
           : <p>To be agreed.</p>}

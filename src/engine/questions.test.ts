@@ -72,6 +72,7 @@ describe('markdown export', () => {
   it('quotes the original request line by line', () => expect(md).toContain('> Build a modern website quickly.\n> Thanks'))
   it('keeps To be confirmed fields', () => expect(md).toContain('- **Deadline:** To be confirmed'))
   it('writes checklist ticks', () => expect(md).toContain('- [x] Deliverable: website\n- [ ] Pages'))
+  it('shows how many are done in the checklist heading', () => expect(md).toContain('## Deliverables checklist (1 of 2 done)'))
   it('numbers questions with priority', () => expect(md).toContain('1. (High) Which pages?'))
   it('ends with the not-a-contract notice', () => expect(md).toContain('Draft for your review, not a contract.'))
 })
