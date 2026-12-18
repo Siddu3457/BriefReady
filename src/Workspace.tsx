@@ -75,6 +75,34 @@ const GUIDE_KEY = 'briefready-guide-seen'
 const guideSeen = () => { try { return !!localStorage.getItem(GUIDE_KEY) } catch { return true } }
 const pad = (n: number) => String(n).padStart(2, '0')
 
+// Marks every cited phrase with a thin underline and a small reference number that links to its finding.
+function renderHighlights(text: string, found: Finding[], refs: Map<string, number>, onRef: (key: string) => void) {
+  const info = new Map<string, { label: Label; names: string[]; keys: string[] }>()
+  for (const f of found) {
+    if (f.fromReply) continue
+    for (const q of [f.quote, ...(f.also ?? [])]) {
+      if (!q) continue
+      const prev = info.get(q)
+      info.set(q, { label: prev?.label === 'confirmed' ? 'confirmed' : f.label, names: [...(prev?.names ?? []), f.name], keys: [...(prev?.keys ?? []), f.key] })
+    }
+  }
+  // Longest phrases first, so a short phrase never splits a longer one
+  const quotes = [...info.keys()].sort((a, b) => b.length - a.length).map(q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!quotes.length) return text
+  return text.split(new RegExp(`(${quotes.join('|')})`)).map((p, i) => {
+    const k = i % 2 ? info.get(p) : undefined
+    if (!k) return p
+    const nums = k.keys.map(key => refs.get(key)).filter((n): n is number => !!n)
+    const label = `${k.names.join(', ')}: ${STATUS[k.label].word}`
+    return (
+      <span key={i} className="hl-wrap">
+        <mark data-keys={k.keys.join(' ')} title={label} className={`hl hl-${k.label}`}>{p}</mark>
+        {nums.length > 0 && <button type="button" className="ref" aria-label={`Go to finding ${nums.join(' and ')}, ${label}`} onClick={() => onRef(k.keys[0])}>{nums.join(',')}</button>}
+      </span>
+    )
+  })
+}
+
 // demo: for visitors who are not signed in. It opens on a sample message, and skips AI and saving.
 export default function Workspace({ active, demo = false }: { active: boolean; demo?: boolean }) {
   const notify = useToast()
@@ -417,11 +445,22 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (n) { setNote(''); notify(`${n} open item${n === 1 ? '' : 's'} updated from the reply`) } else setNote('The reply did not answer any open item. Check it is the client’s answer to your questions.')
   }
   const smooth = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') as ScrollBehavior
-  // A quote under a finding: scroll to the original message.
+  // A reference number in the original message: jump to its finding.
+  function jumpTo(key: string) {
+    const el = document.getElementById(`finding-${key}`)
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: smooth() }); el.focus({ preventScroll: true })
+  }
+  // A quote under a finding: scroll the original message to that phrase and outline it.
   function showProof(f: Finding, quote = f.quote) {
-    if (!messageBox.current) return setNote(f.fromReply ? `${f.name} was answered in the client’s reply.` : `${f.name} has no phrase in the message.`)
-    messageBox.current.scrollIntoView({ block: 'center', behavior: smooth() })
-    setNote(`“${quote}” is in the original message.`)
+    const marks = Array.from(messageBox.current?.querySelectorAll<HTMLElement>(`mark[data-keys~="${f.key}"]`) ?? [])
+    const mark = marks.find(m => m.textContent === quote) ?? marks[0]
+    if (!mark) return setNote(f.fromReply ? `${f.name} was answered in the client’s reply.` : `${f.name} has no phrase in the message.`)
+    messageBox.current?.scrollIntoView({ block: 'center', behavior: smooth() })
+    mark.scrollIntoView({ block: 'nearest', behavior: smooth() })
+    mark.classList.add('flash')
+    setTimeout(() => mark.classList.remove('flash'), 1800)
+    setNote(`Showing “${quote}” in the original message.`)
   }
   async function save() {
     if (saveClient === 'new' && !newClientName.trim()) { setNote('Enter the new client’s name, or pick “No client”.'); document.getElementById('save-new-client')?.focus(); return }
@@ -583,7 +622,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       </section>}
       {text && <section aria-labelledby="orig-title" className="panel">
         <h2 id="orig-title" className="text-[24px]">{thread ? 'Original conversation' : 'Original message'}</h2>
-        <p ref={messageBox} className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-[17px] leading-[1.9]">{text}</p>
+        <p ref={messageBox} className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-[17px] leading-[1.9]">{renderHighlights(text, found, refs, jumpTo)}</p>
+        <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-muted">
+          <span className="font-medium uppercase tracking-[0.08em]">Key</span>
+          <span><mark className="hl hl-confirmed text-ink">phrase</mark> Confirmed</span>
+          <span><mark className="hl hl-unclear text-ink">phrase</mark> Unclear</span>
+        </p>
       </section>}
       {grouped.filter(g => g.list.length).map(g => (
         <section key={g.label} aria-labelledby={`group-${g.label}`} className="box px-4 pb-1 pt-4 sm:px-6 sm:pt-5" data-testid="finding-group">
@@ -622,7 +666,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       <details className="border-t border-line pt-4">
         <summary className="cursor-pointer font-medium text-heading">Did we miss something?</summary>
         <p className="my-2 text-[15px] text-muted">Select words in the client’s message, choose what they answer, then confirm.</p>
-        {text && <p className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{text}</p>}
+        {text && <p className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
         <div className="flex flex-wrap gap-2">
           <Select variant="pill" aria-label="What the selected words answer" value={pick} onChange={setPick} options={found.map(f => ({ value: f.key, label: f.name }))} />
           <button className="btn" onClick={promote}>Confirm selection</button>
