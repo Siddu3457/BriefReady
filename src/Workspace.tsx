@@ -902,8 +902,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </div>
       </div>
       {active && (step < 4
-        ? <NextBar wide quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} nextName={STEPS[step + 1]} onNext={e => step2(step + 1, e)} />
-        : <NextBar wide onBack={e => step2(3, e)} next={changes?.length ? 'See the updated brief' : undefined} nextName="Brief" onNext={e => step2(2, e)} />)}
+        ? <NextBar wide quiet={step === 3} onBack={e => step2(step - 1, e)} next={NEXT[step]} onNext={e => step2(step + 1, e)} />
+        : <NextBar wide onBack={e => step2(3, e)} next={changes?.length ? 'See the updated brief' : undefined} onNext={e => step2(2, e)} />)}
       <Confetti burst={burst} />
       {hasResult && active && <PrintBrief data={exportData()} found={found} title={opened?.title} client={openedClient} />}
     </div>
