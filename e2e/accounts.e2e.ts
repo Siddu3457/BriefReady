@@ -130,6 +130,8 @@ test('Brief screen: a guest (demo) sees Sign in to save, and the link goes to si
   await expect(bar.getByRole('button', { name: 'Save to my account' })).toHaveCount(0)
   await bar.getByRole('link', { name: /Sign in to save/ }).click()
   await expect(page).toHaveURL(/#\/login/)
+})
+
 // Deleting an account needs proof. Every request goes to the fake database below; nothing real is touched.
 async function deleteScenario(page: Page, opts: { provider?: 'email' | 'google'; wrongPassword?: boolean } = {}) {
   const provider = opts.provider ?? 'email'
