@@ -623,11 +623,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       {text && <section aria-labelledby="orig-title" className="panel">
         <h2 id="orig-title" className="text-[24px]">{thread ? 'Original conversation' : 'Original message'}</h2>
         <p ref={messageBox} className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-[17px] leading-[1.9]">{renderHighlights(text, found, refs, jumpTo)}</p>
-        <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-muted">
-          <span className="font-medium uppercase tracking-[0.08em]">Key</span>
-          <span><mark className="hl hl-confirmed text-ink">phrase</mark> Confirmed</span>
-          <span><mark className="hl hl-unclear text-ink">phrase</mark> Unclear</span>
-        </p>
       </section>}
       {grouped.filter(g => g.list.length).map(g => (
         <section key={g.label} aria-labelledby={`group-${g.label}`} className="box px-4 pb-1 pt-4 sm:px-6 sm:pt-5" data-testid="finding-group">
