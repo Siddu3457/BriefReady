@@ -11,8 +11,13 @@ async function check(page: import('@playwright/test').Page, text: string) {
   await page.getByRole('button', { name: 'Check this request' }).click()
 }
 
-test('English request: copy reply on Review, confirmed on the button', async ({ page }) => {
+test('English request: no copy buttons on Review; copy reply at the end, on the Ask step', async ({ page }) => {
   await check(page, 'Need a modern website quickly for my shop.')
+  // Review is for reading: the copy buttons wait until the questions have been edited on the Ask step.
+  await expect(page.getByRole('button', { name: 'Copy reply to client' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Copy questions to send/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+  await page.getByRole('button', { name: /Get my questions/ }).click()
   const btn = page.getByRole('button', { name: 'Copy reply to client' })
   await btn.click()
   await expect(page.getByRole('button', { name: /Copied! Paste it in WhatsApp/ })).toBeVisible()
