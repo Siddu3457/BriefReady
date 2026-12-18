@@ -3,14 +3,20 @@ import { authConfigured, getSupabase, returnUrl } from './supabase'
 import { clearDraft } from './draft'
 import { navigate, rememberReturn, setAuthNotice, takeReturn } from './router'
 
-export type User = { id: string; email: string }
+// hasPassword: the account has an email sign-in (so deleting it can ask for the password). Google-only accounts do not.
+export type User = { id: string; email: string; hasPassword: boolean }
 type AuthState = { configured: boolean; ready: boolean; user: User | null }
 
 const Ctx = createContext<AuthState>({ configured: false, ready: true, user: null })
 export const useAuth = () => useContext(Ctx)
 
 export const AUTH_WAIT_MS = 10_000
-const toUser = (u?: { id: string; email?: string } | null): User | null => (u ? { id: u.id, email: u.email ?? '' } : null)
+type RawUser = { id: string; email?: string; app_metadata?: { provider?: string; providers?: string[] } }
+export const hasPasswordLogin = (u: RawUser) => {
+  const list = u.app_metadata?.providers ?? (u.app_metadata?.provider ? [u.app_metadata.provider] : [])
+  return list.length === 0 || list.includes('email')
+}
+const toUser = (u?: RawUser | null): User | null => (u ? { id: u.id, email: u.email ?? '', hasPassword: hasPasswordLogin(u) } : null)
 
 // Guest first: with no Supabase settings this provider does nothing and every screen works.
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -82,7 +88,18 @@ export async function signOut() {
   clearDraft()
 }
 // Runs the delete_my_account() database function (docs/supabase.sql): removes the user and, by cascade, every saved brief.
-export async function deleteAccount() {
+// Nothing is deleted until the caller has proved it is really them: the current password (email accounts),
+// or the typed word DELETE (Google accounts, which have no password). Checked here too, not only in the screen.
+export const DELETE_WORD = 'DELETE'
+export const confirmWordOk = (typed: string) => typed.trim() === DELETE_WORD
+export async function deleteAccount(user: User, proof: string) {
+  if (user.hasPassword) {
+    if (!proof) throw new Error('Enter your current password to delete your account.')
+    // Re-authenticate with the current email. A wrong password throws here, before anything is deleted.
+    await signInWithPassword(user.email, proof)
+  } else if (!confirmWordOk(proof)) {
+    throw new Error(`Type ${DELETE_WORD} to confirm.`)
+  }
   const client = await sb()
   const { error } = await client.rpc('delete_my_account')
   if (error) throw error

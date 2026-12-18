@@ -101,3 +101,73 @@ test('the sidebar never needs a sideways scrollbar, signed in, at common desktop
     expect(sw, `sidebar at ${width}px`).toBeLessThanOrEqual(cw)
   }
 })
+
+// Deleting an account needs proof. Every request goes to the fake database below; nothing real is touched.
+async function deleteScenario(page: Page, opts: { provider?: 'email' | 'google'; wrongPassword?: boolean } = {}) {
+  const provider = opts.provider ?? 'email'
+  const user = { ...USER, app_metadata: { provider, providers: [provider] } }
+  const now = Math.floor(Date.now() / 1000)
+  const session = { access_token: 'a.eyJzdWIiOiJ1MSJ9.b', token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'r', user }
+  await page.addInitScript(s => localStorage.setItem('sb-fake-auth-token', s), JSON.stringify(session))
+  const calls = { deletes: 0, logins: 0 }
+  await page.route('**/api/ai*', r => r.fulfill({ status: 200, json: { enabled: false, model: null, auto: [], providers: [] } }))
+  await page.route('http://fake.supabase.test/**', async r => {
+    const u = new URL(r.request().url())
+    if (u.pathname.startsWith('/auth/v1/user')) return r.fulfill({ json: user })
+    if (u.pathname.startsWith('/auth/v1/token')) {
+      calls.logins++
+      if (opts.wrongPassword) return r.fulfill({ status: 400, json: { error: 'invalid_grant', error_description: 'Invalid login credentials', msg: 'Invalid login credentials' } })
+      return r.fulfill({ json: { ...session, user } })
+    }
+    if (u.pathname.startsWith('/auth')) return r.fulfill({ json: {} })
+    if (u.pathname.endsWith('/rpc/delete_my_account')) { calls.deletes++; await new Promise(res => setTimeout(res, 400)); return r.fulfill({ status: 204, body: '' }) }
+    return r.fulfill({ json: [] })
+  })
+  await page.goto(APP + '#/account')
+  await page.getByRole('button', { name: 'Delete my account…' }).click()
+  return calls
+}
+
+test('delete account: the final button stays off until a password is typed, then deletes once even on double click', async ({ page }) => {
+  const calls = await deleteScenario(page)
+  const go = page.getByRole('button', { name: 'Yes, delete everything' })
+  await expect(page.getByText(/all your saved briefs/)).toBeVisible()
+  await expect(go).toBeDisabled()
+  await page.getByLabel('Enter your current password to confirm').fill('right-password')
+  await expect(go).toBeEnabled()
+  await go.dblclick()
+  await expect(page.getByText('Your account, saved briefs and clients were deleted')).toBeVisible()
+  expect(calls.deletes).toBe(1)
+})
+
+test('delete account: a wrong password shows an error and deletes nothing', async ({ page }) => {
+  const calls = await deleteScenario(page, { wrongPassword: true })
+  await page.getByLabel('Enter your current password to confirm').fill('wrong-password')
+  await page.getByRole('button', { name: 'Yes, delete everything' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'do not match' })).toBeVisible()
+  expect(calls.logins).toBe(1)
+  expect(calls.deletes).toBe(0)
+})
+
+test('delete account: Cancel closes the form and deletes nothing', async ({ page }) => {
+  const calls = await deleteScenario(page)
+  await page.getByLabel('Enter your current password to confirm').fill('right-password')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Delete my account…' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Yes, delete everything' })).toHaveCount(0)
+  expect(calls.logins + calls.deletes).toBe(0)
+})
+
+test('delete account: a Google account must type DELETE', async ({ page }) => {
+  const calls = await deleteScenario(page, { provider: 'google' })
+  const go = page.getByRole('button', { name: 'Yes, delete everything' })
+  const box = page.getByLabel('Type DELETE to confirm')
+  await box.fill('delete')
+  await expect(go).toBeDisabled()
+  await box.fill('DELETE')
+  await expect(go).toBeEnabled()
+  await go.click()
+  await expect(page.getByText('Your account, saved briefs and clients were deleted')).toBeVisible()
+  expect(calls.logins).toBe(0)
+  expect(calls.deletes).toBe(1)
+})
