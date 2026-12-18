@@ -690,32 +690,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     title = 'Your project brief'
     sub = 'Only the client’s own words are filled in. Type over anything to change it, or tap a suggestion under a field to fill it.'
     body = <>
-      {saveBar(false)}
-      {user && saving !== 'closed' && <form className="panel rise space-y-4" onSubmit={e => { e.preventDefault(); save() }}>
-        <h2 className="text-[26px]">Save to my account</h2>
-        <p className="text-[15px] text-muted">This will store this brief{saveOriginal ? ' and the original request' : ''} in your account. Nothing is sent until you press Save.</p>
-        <div>
-          <label htmlFor="save-title" className="font-medium">Title</label>
-          <input id="save-title" className="field mt-1" maxLength={120} value={saveTitle} onChange={e => setSaveTitle(e.target.value)} />
-        </div>
-        {saveClients && <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="save-client" className="font-medium">Client<span className="font-normal text-muted"> · Optional</span></label>
-            <Select id="save-client" className="mt-1" value={saveClient} onChange={setSaveClient}
-              options={[{ value: '', label: 'No client' }, ...saveClients.map(c => ({ value: c.id, label: c.name })), { value: 'new', label: 'New client…' }]} />
-          </div>
-          {saveClient === 'new' && <div>
-            <label htmlFor="save-new-client" className="font-medium">New client’s name</label>
-            <input id="save-new-client" className="field mt-1" maxLength={120} autoComplete="off" value={newClientName} onChange={e => setNewClientName(e.target.value)} />
-          </div>}
-        </div>}
-        <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={saveOriginal} disabled={!text} onChange={e => setSaveOriginal(e.target.checked)} />Also save the original request text</label>
-        {saveOriginal && text.length > ORIGINAL_LIMIT && <p className="text-[14px] text-muted">This text is {text.length.toLocaleString('en-IN')} characters. The first {ORIGINAL_LIMIT.toLocaleString('en-IN')} will be saved with the brief.</p>}
-        <div className="flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={saving === 'busy'}>{saving === 'busy' ? 'Saving…' : 'Save'}</button>
-          <button type="button" className="btn btn-ghost" onClick={() => setSaving('closed')}>Cancel</button>
-        </div>
-      </form>}
       {LABELS.map(l => {
         const list = found.filter(f => f.label === l)
         if (!list.length) return null
@@ -791,7 +765,32 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         <button className="btn" onClick={() => copy(toMarkdown(exportData()), 'Brief')}><IconCopy className="size-4" />Copy brief</button>
         {exportButtons}
       </div>
-      {saveBar(true)}
+      {user && saving !== 'closed' && <form className="panel rise space-y-4" onSubmit={e => { e.preventDefault(); save() }}>
+        <h2 className="text-[26px]">Save to my account</h2>
+        <p className="text-[15px] text-muted">This will store this brief{saveOriginal ? ' and the original request' : ''} in your account. Nothing is sent until you press Save.</p>
+        <div>
+          <label htmlFor="save-title" className="font-medium">Title</label>
+          <input id="save-title" className="field mt-1" maxLength={120} value={saveTitle} onChange={e => setSaveTitle(e.target.value)} />
+        </div>
+        {saveClients && <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="save-client" className="font-medium">Client<span className="font-normal text-muted"> · Optional</span></label>
+            <Select id="save-client" className="mt-1" value={saveClient} onChange={setSaveClient}
+              options={[{ value: '', label: 'No client' }, ...saveClients.map(c => ({ value: c.id, label: c.name })), { value: 'new', label: 'New client…' }]} />
+          </div>
+          {saveClient === 'new' && <div>
+            <label htmlFor="save-new-client" className="font-medium">New client’s name</label>
+            <input id="save-new-client" className="field mt-1" maxLength={120} autoComplete="off" value={newClientName} onChange={e => setNewClientName(e.target.value)} />
+          </div>}
+        </div>}
+        <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={saveOriginal} disabled={!text} onChange={e => setSaveOriginal(e.target.checked)} />Also save the original request text</label>
+        {saveOriginal && text.length > ORIGINAL_LIMIT && <p className="text-[14px] text-muted">This text is {text.length.toLocaleString('en-IN')} characters. The first {ORIGINAL_LIMIT.toLocaleString('en-IN')} will be saved with the brief.</p>}
+        <div className="flex gap-2">
+          <button type="submit" className="btn btn-primary" disabled={saving === 'busy'}>{saving === 'busy' ? 'Saving…' : 'Save'}</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setSaving('closed')}>Cancel</button>
+        </div>
+      </form>}
+      {saveBar(false)}
     </>
   }
 

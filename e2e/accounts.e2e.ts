@@ -109,23 +109,24 @@ async function toBrief(page: Page) {
   await page.getByRole('button', { name: /Build my brief/ }).click()
 }
 
-test('Brief screen: signed in sees a clear Save button at the top, then Saved just now', async ({ page }) => {
+test('Brief screen: signed in sees a clear Save button at the bottom, then Saved just now', async ({ page }) => {
   await signedIn(page, () => 'ok')
   await toBrief(page)
-  const bar = page.getByTestId('save-bar').first()
+  await expect(page.getByTestId('save-bar')).toHaveCount(1)
+  const bar = page.getByTestId('save-bar').last()
   await expect(bar).toBeVisible()
   await expect(bar.getByRole('button', { name: 'Save to my account' })).toBeVisible()
   await bar.getByRole('button', { name: 'Save to my account' }).click()
   await page.locator('#save-title').press('Enter')
-  await expect(page.getByTestId('save-bar').first()).toContainText('Saved just now')
-  await expect(page.getByTestId('save-bar').first().getByRole('link', { name: /My briefs/ })).toBeVisible()
+  await expect(page.getByTestId('save-bar').last()).toContainText('Saved just now')
+  await expect(page.getByTestId('save-bar').last().getByRole('link', { name: /My briefs/ })).toBeVisible()
 })
 
 test('Brief screen: a guest (demo) sees Sign in to save, and the link goes to sign in', async ({ page }) => {
   await page.route('http://fake.supabase.test/**', r => r.fulfill({ json: {} }))
   await page.goto(APP + '#/demo')
   await page.getByRole('button', { name: /Build my brief/ }).click()
-  const bar = page.getByTestId('save-bar').first()
+  const bar = page.getByTestId('save-bar').last()
   await expect(bar).toContainText('Sign in to save this brief')
   await expect(bar.getByRole('button', { name: 'Save to my account' })).toHaveCount(0)
   await bar.getByRole('link', { name: /Sign in to save/ }).click()
