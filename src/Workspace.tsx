@@ -8,7 +8,7 @@ import { HINDI_KEY } from './data/hindiKey'
 import { applyReply, type Change } from './engine/replyLoop'
 import { rankQuestions, formatMessage, mailtoLink, replyLanguage, whatsappReply, whatsappLink, REPLY_MAX } from './engine/questions'
 import { toMarkdown, type ExportData } from './engine/exportMarkdown'
-import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
+import { isLocked, mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
 import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
@@ -17,7 +17,7 @@ import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import FlowArt from './components/FlowArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconSpark, IconConfirmed, IconChat, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconTick, IconUnclear, IconX } from './components/Icons'
+import { IconSpark, IconConfirmed, IconChat, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconTick, IconLock, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
@@ -112,7 +112,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [found, setFound] = useState<Finding[]>([])
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [items, setItems] = useState<Item[]>([])
-  const [removed, setRemoved] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [chat, setChat] = useState(false)
   const [reply, setReply] = useState('')
@@ -289,7 +288,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
 
 
   // New Confirmed findings (after Check, a manual confirm or a client reply) join the checklist; the user's edits stay.
-  useEffect(() => { setItems(prev => mergeChecklist(prev, found, removed)) }, [found, removed])
+  useEffect(() => { setItems(prev => mergeChecklist(prev, found)) }, [found])
 
   // Celebrate once when the last key decision becomes Confirmed.
   useEffect(() => {
@@ -302,11 +301,11 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   }, [found, hasResult, total, notify])
 
   // Other screens (My briefs, Google sign-in, the landing page) can read or load the current work.
-  const snapshot = (): Snapshot => ({ v: 1, found, edits, items, removed, qEdits, qOff, chat })
+  const snapshot = (): Snapshot => ({ v: 1, found, edits, items, removed: [], qEdits, qOff, chat })
   function load(s: Snapshot, original: string, at = 2, from: Opened | null = null, upTo = 4) {
     setOpened(from)
     lastCount.current = confirmedCount(s.found)
-    setText(original); setInput(original); setFound(s.found); setEdits(s.edits ?? {}); setItems(s.items ?? []); setRemoved(s.removed ?? [])
+    setText(original); setInput(original); setFound(s.found); setEdits(s.edits ?? {}); setItems(s.items ?? [])
     setQEdits(s.qEdits ?? {}); setQOff(s.qOff ?? {}); setChat(!!s.chat); setThread(null); setConflicts([]); setChanges(null); setProgress(null); setReply('')
     setReached(Math.max(upTo, at)); setNote(''); setStep(at); lastReply.current = ''
   }
@@ -337,7 +336,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   useEffect(() => {
     if (demo || !restored.current) return
     saveDraft({ v: 1, snap: snapshot(), text, input, step, reached, thread, opened, reply, changes })
-  }, [demo, found, edits, items, removed, qEdits, qOff, chat, text, input, step, reached, thread, opened, reply, changes])
+  }, [demo, found, edits, items, qEdits, qOff, chat, text, input, step, reached, thread, opened, reply, changes])
 
   // Look up the open brief's client (signed-in users only). A database without clients simply gives no name.
   const openedClientId = user ? opened?.clientId ?? null : null
@@ -362,7 +361,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     const people = [...new Set(res.messages.map(m => m.author).filter(Boolean))]
     if (people.length > 1) res = analyzeThread(t, [people[0]])
     setThread(res.messages.length ? res : null)
-    setText(t); setFound(res.findings); setEdits({}); setItems([]); setRemoved([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
+    setText(t); setFound(res.findings); setEdits({}); setItems([]); setDraft(''); setQEdits({}); setQOff({}); setConflicts([]); setChanges(null); setProgress(null); setReply('')
     setJustPasted(false); setReached(1); setSaving('closed'); setOpened(null); setTipClosed(false); setAiKeys([]); setAiPrev({}); setAiFix({})
     go(1)
     // go() clears the status line, so say this after it.
@@ -414,8 +413,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setItems([...items, { id: `u${nextId.current++}`, text: draft.trim(), done: false }]); setDraft(''); setNote('')
   }
   function removeItem(i: Item) {
+    if (isLocked(i)) return
     setItems(items.filter(x => x.id !== i.id))
-    if (i.key) setRemoved([...removed, i.key])
   }
   function promote() {
     const quote = window.getSelection()?.toString().trim() ?? ''
@@ -728,11 +727,16 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       })}
       <section aria-labelledby="checklist-title" className="panel">
         <h2 id="checklist-title" className="text-[26px]">Deliverables checklist</h2>
-        <p className="mb-4 mt-1 text-[15px] text-muted">Built from what the client confirmed. Edit, tick, remove or add your own.</p>
+        <p className="mb-4 mt-1 text-[15px] text-muted">Items the client confirmed are locked, so the brief stays true to their words. Tick them when done, and add, edit or remove your own.</p>
         {items.length ? <ul className="space-y-2">{items.map(i => <li key={i.id} className="flex items-center gap-3">
           <input type="checkbox" aria-label={`Done: ${i.text}`} checked={i.done} onChange={e => setItems(items.map(x => x.id === i.id ? { ...x, done: e.target.checked } : x))} />
-          <input className={`field !p-2 text-[15px] ${i.done ? 'line-through' : ''}`} aria-label="Checklist item" maxLength={200} value={i.text} onChange={e => setItems(items.map(x => x.id === i.id ? { ...x, text: e.target.value } : x))} />
-          <button className="btn !px-3" aria-label={`Remove: ${i.text}`} onClick={() => removeItem(i)}><IconX className="size-4" /></button>
+          {isLocked(i) ? <>
+            <p className={`field !p-2 flex-1 text-[15px] text-muted ${i.done ? 'line-through' : ''}`}>{i.text}</p>
+            <span className="inline-flex size-[42px] shrink-0 items-center justify-center text-muted" title="Confirmed by the client, so it can’t be edited or removed" role="img" aria-label="Locked: confirmed by the client"><IconLock className="size-4" /></span>
+          </> : <>
+            <input className={`field !p-2 text-[15px] ${i.done ? 'line-through' : ''}`} aria-label="Checklist item" maxLength={200} value={i.text} onChange={e => setItems(items.map(x => x.id === i.id ? { ...x, text: e.target.value } : x))} />
+            <button className="btn !px-3" aria-label={`Remove: ${i.text}`} onClick={() => removeItem(i)}><IconX className="size-4" /></button>
+          </>}
         </li>)}</ul> : <p className="text-[15px] font-medium">Nothing confirmed yet. Add your own items below.</p>}
         <form className="mt-4 flex gap-2" onSubmit={e => { e.preventDefault(); addItem() }}>
           <input className="field !p-2 text-[15px]" aria-label="New checklist item" maxLength={200} placeholder="Add an item" value={draft} onChange={e => setDraft(e.target.value)} />

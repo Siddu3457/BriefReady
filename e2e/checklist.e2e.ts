@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test'
+
+// Deliverables checklist: items built from what the client confirmed are locked (tick only), the user's own items stay editable.
+const GUEST = 'http://localhost:4173/'
+
+test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+
+test('confirmed deliverable is locked; own items can be edited and removed; the export matches', async ({ page }) => {
+  await page.goto(GUEST)
+  await page.fill('#request', 'I need a logo for my bakery.')
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  await page.getByRole('button', { name: /Build my brief/ }).click()
+
+  const list = page.locator('section[aria-labelledby="checklist-title"]')
+  await expect(list.getByText('Deliverable: logo')).toBeVisible()
+  // No remove button and no text box for the confirmed item, just a lock and a tick box.
+  await expect(list.getByRole('button', { name: 'Remove: Deliverable: logo' })).toHaveCount(0)
+  await expect(list.getByRole('textbox', { name: 'Checklist item', exact: true })).toHaveCount(0)
+  await expect(list.getByRole('img', { name: /Locked: confirmed by the client/ })).toBeVisible()
+  await list.getByRole('checkbox', { name: 'Done: Deliverable: logo' }).check()
+
+  // The user's own item can be added, edited and removed.
+  await list.getByRole('textbox', { name: 'New checklist item' }).fill('Send invoice')
+  await list.getByRole('button', { name: 'Add' }).click()
+  const own = list.getByRole('textbox', { name: 'Checklist item', exact: true })
+  await own.fill('Send invoice by Friday')
+  await page.getByRole('button', { name: 'Copy brief' }).click()
+  const md = await page.evaluate(() => navigator.clipboard.readText())
+  expect(md).toContain('- [x] Deliverable: logo')
+  expect(md).toContain('- [ ] Send invoice by Friday')
+
+  await list.getByRole('button', { name: 'Remove: Send invoice by Friday' }).click()
+  await expect(own).toHaveCount(0)
+  await expect(list.getByText('Deliverable: logo')).toBeVisible()
+})
