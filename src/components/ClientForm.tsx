@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AutoTextarea } from './AutoTextarea'
 import { CLIENT_LIMITS, clientProblems, type ClientInput } from '../lib/clients'
 
 const FIELDS: { key: keyof ClientInput; label: string; type?: string; hint?: string; auto?: string }[] = [
@@ -39,7 +40,7 @@ export default function ClientForm({ initial, submitLabel, busy, onSave, onCance
       </div>
       <div>
         <label htmlFor={`${idPrefix}-notes`} className="font-medium">Notes<span className="font-normal text-muted"> · Optional</span></label>
-        <textarea id={`${idPrefix}-notes`} rows={3} className="field mt-1" maxLength={CLIENT_LIMITS.notes} value={c.notes} onChange={e => set('notes', e.target.value)}
+        <AutoTextarea id={`${idPrefix}-notes`} rows={3} className="field mt-1" maxLength={CLIENT_LIMITS.notes} value={c.notes} onChange={e => set('notes', e.target.value)}
           aria-invalid={problems.notes ? true : undefined} aria-describedby={problems.notes ? `${idPrefix}-notes-err` : undefined} />
         {err('notes')}
       </div>
