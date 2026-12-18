@@ -3,6 +3,7 @@ import { ArrowButton } from '../components/Arrow'
 import { IconPencil, IconTrash } from '../components/Icons'
 import { useAuth, deleteAccount } from '../lib/auth'
 import Select from '../components/Select'
+import RenameForm from '../components/RenameForm'
 import StatusPicker from '../components/StatusPicker'
 import { BRIEF_STATUSES, deleteBrief, getBrief, listBriefs, renameBrief, setBriefClient, setBriefStatus, StatusNotSetUp, type BriefStatus, type BriefSummary } from '../lib/briefs'
 import { listClients, type Client } from '../lib/clients'
@@ -22,7 +23,7 @@ export default function Account() {
   // Set when the list itself could not be loaded: show the error and a retry, not "No saved briefs yet".
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null)
+  const [renaming, setRenaming] = useState<{ id: string } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [busy, setBusy] = useState('')
   const [leaving, setLeaving] = useState(false)
@@ -59,11 +60,9 @@ export default function Account() {
     try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2, { title: b.title, clientId: b.client_id }); navigate('/app') }
     catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
   }
-  async function rename() {
-    if (!renaming) return
-    setBusy(renaming.id)
-    try { await renameBrief(renaming.id, renaming.title); setRows(r => r?.map(x => x.id === renaming.id ? { ...x, title: renaming.title.trim() || 'Untitled brief' } : x) ?? r); setRenaming(null); notify('Renamed') }
-    catch (e) { setError(`Could not rename. ${authMessage(e)}`) } finally { setBusy('') }
+  async function rename(id: string, raw: string) {
+    const title = await renameBrief(id, raw)
+    setRows(r => r?.map(x => x.id === id ? { ...x, title } : x) ?? r); setRenaming(null); notify('Renamed')
   }
   async function remove(id: string) {
     setBusy(id)
@@ -116,12 +115,7 @@ export default function Account() {
             </div>
           : <ul className="divide-y divide-line">{rows.map(r => <li key={r.id} className="p-3">
               {renaming?.id === r.id
-                ? <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); rename() }}>
-                    <div className="min-w-0 flex-1"><label htmlFor={`t-${r.id}`} className="text-[14px] font-medium">New title</label>
-                      <input id={`t-${r.id}`} autoFocus className="field mt-1" maxLength={120} value={renaming.title} onChange={e => setRenaming({ id: r.id, title: e.target.value })} /></div>
-                    <button type="submit" className="btn btn-primary" disabled={busy === r.id}>Save</button>
-                    <button type="button" className="btn btn-ghost" onClick={() => setRenaming(null)}>Cancel</button>
-                  </form>
+                ? <RenameForm id={r.id} initial={r.title} onSave={t => rename(r.id, t)} onCancel={() => setRenaming(null)} />
                 : confirmDelete === r.id
                   ? <div className="flex flex-wrap items-center gap-2">
                       <p className="flex-1 text-[15px]">Delete “{r.title}”? This can’t be undone.</p>
@@ -142,7 +136,7 @@ export default function Account() {
                             onChange={v => move(r, v || null)} />
                         </>}
                         <ArrowButton onClick={() => open(r.id)} disabled={busy === r.id} aria-label={`Open ${r.title}`}>{busy === r.id ? 'Opening…' : 'Open'}</ArrowButton>
-                        <button className="btn !px-3" aria-label={`Rename ${r.title}`} onClick={() => setRenaming({ id: r.id, title: r.title })}><IconPencil className="size-4" /></button>
+                        <button className="btn !px-3" aria-label={`Rename ${r.title}`} onClick={() => setRenaming({ id: r.id })}><IconPencil className="size-4" /></button>
                         <button className="btn !px-3" aria-label={`Delete ${r.title}`} onClick={() => setConfirmDelete(r.id)}><IconTrash className="size-4" /></button>
                       </div>
                     </div>}
