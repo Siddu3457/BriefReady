@@ -6,7 +6,7 @@ import { CHAT_ACCEPT, readChatFile } from './lib/chatFile'
 import { SAMPLE_THREAD } from './data/threadSamples'
 import { HINDI_KEY } from './data/hindiKey'
 import { applyReply, type Change } from './engine/replyLoop'
-import { rankQuestions, formatMessage, mailtoLink } from './engine/questions'
+import { rankQuestions, formatMessage, mailtoLink, replyLanguage, whatsappReply, whatsappLink, REPLY_MAX } from './engine/questions'
 import { toMarkdown, type ExportData } from './engine/exportMarkdown'
 import { mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
@@ -17,7 +17,7 @@ import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import FlowArt from './components/FlowArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
-import { IconSpark, IconConfirmed, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconTick, IconUnclear, IconX } from './components/Icons'
+import { IconSpark, IconConfirmed, IconChat, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconTick, IconUnclear, IconX } from './components/Icons'
 import { useToast } from './lib/toast'
 import { useAuth } from './lib/auth'
 import { navigate, rememberReturn } from './lib/router'
@@ -207,6 +207,28 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const isOff = (key: string) => qOff[key] ?? byYou(key)
   const asked = ranked.filter(q => !isOff(q.key))
   const message = formatMessage(asked.map(qText).filter(t => t.trim()), chat ? 'chat' : 'email', openedClient?.name)
+  // One-click WhatsApp reply: the top questions, greeting in the client's language (English or Hinglish).
+  const replyLang = replyLanguage(text, found.map(f => f.lang))
+  const replyAll = asked.map(qText).filter(t => t.trim())
+  const reply2client = whatsappReply(replyAll, replyLang, openedClient?.name)
+  const [replyCopied, setReplyCopied] = useState(false)
+  useEffect(() => { setReplyCopied(false) }, [reply2client])
+  async function copyReply() {
+    if (!reply2client) return
+    try {
+      await navigator.clipboard.writeText(reply2client)
+      setReplyCopied(true)
+      const extra = replyAll.length > REPLY_MAX ? ` with the top ${REPLY_MAX} questions` : ''
+      notify(`Reply copied${extra}. Paste it into WhatsApp.`)
+    } catch { setNote('Copy failed. Select the text and copy it with Ctrl + C.') }
+  }
+  const replyButtons = reply2client ? <div className="flex flex-wrap items-center gap-3" data-testid="copy-reply">
+    <button type="button" className="btn" onClick={copyReply} aria-describedby="reply-lang">
+      {replyCopied ? <IconTick className="size-4" /> : <IconChat className="size-4" />}{replyCopied ? 'Copied! Paste it in WhatsApp' : 'Copy reply to client'}
+    </button>
+    <a className="btn" href={whatsappLink(reply2client)} target="_blank" rel="noopener noreferrer">Open in WhatsApp<span className="sr-only"> (opens in a new tab)</span></a>
+    <span id="reply-lang" className="text-[14px] text-muted">{replyLang === 'hinglish' ? 'Friendly WhatsApp message in Hinglish' : 'Friendly WhatsApp message'}, top {Math.min(REPLY_MAX, replyAll.length)} question{Math.min(REPLY_MAX, replyAll.length) === 1 ? '' : 's'}</span>
+  </div> : null
   // Style is not one of the 13 decisions, so an absent style is not a gap worth showing
   const shown = found.filter(f => !(f.key === 'style' && f.label === 'missing'))
   const openNames = shown.filter(f => f.label !== 'confirmed' && f.key !== 'deliverable').map(f => f.name)
@@ -602,7 +624,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <span><span className="ref !cursor-default">3</span> links to finding 3</span>
         </p>
       </section>}
-      {ranked.length > 0 && <div><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton></div>}
+      {ranked.length > 0 && <div className="flex flex-wrap items-center gap-3"><ArrowButton onClick={() => copy(formatMessage(ranked.map(q => q.text), 'email'), 'Questions')}><IconCopy className="size-4" />Copy questions to send</ArrowButton>{replyButtons}</div>}
       {grouped.filter(g => g.list.length).map(g => (
         <section key={g.label} aria-labelledby={`group-${g.label}`} className="box px-4 pb-1 pt-4 sm:px-6 sm:pt-5" data-testid="finding-group">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
@@ -799,6 +821,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           {!chat && openedClient?.email && asked.length > 0 && <a className="btn" href={mailtoLink(openedClient.email, message)}><IconMail className="size-4" />Open in email app</a>}
           {exportButtons}
         </div>
+        {replyButtons}
         <AiPolish status={ai} questions={asked.map(qText).filter(t => t.trim())} format={chat ? 'chat' : 'email'} onCopy={d => copy(d, 'AI draft')} />
       </section>
     </div> : <div className="space-y-4"><p>Everything is confirmed. There is nothing left to ask.</p><div className="flex flex-wrap gap-3">{exportButtons}</div></div>
