@@ -7,7 +7,7 @@ import { SAMPLE_THREAD } from './data/threadSamples'
 import { HINDI_KEY } from './data/hindiKey'
 import { applyReply, type Change } from './engine/replyLoop'
 import { rankQuestions, formatMessage, mailtoLink, replyLanguage, whatsappReply, whatsappLink, REPLY_MAX } from './engine/questions'
-import { toMarkdown, type ExportData } from './engine/exportMarkdown'
+import { doneCount, toMarkdown, type ExportData } from './engine/exportMarkdown'
 import { isLocked, mergeChecklist, MAX_ITEMS, type Item } from './engine/checklist'
 import { clientWords, fieldSource } from './engine/briefFields'
 import Confetti from './components/Confetti'
@@ -732,8 +732,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         )
       })}
       <section aria-labelledby="checklist-title" className="panel">
-        <h2 id="checklist-title" className="text-[26px]">Deliverables checklist</h2>
-        <p className="mb-4 mt-1 text-[15px] text-muted">Items the client confirmed are locked, so the brief stays true to their words. Tick them when done, and add, edit or remove your own.</p>
+        <h2 id="checklist-title" className="flex flex-wrap items-baseline gap-x-3 text-[26px]">Deliverables checklist{items.length > 0 && <span role="status" className="text-[15px] font-medium text-muted">{doneCount(items)}</span>}</h2>
+        <p className="mb-4 mt-1 text-[15px] text-muted">Items the client confirmed are locked, so the brief stays true to their words. Tick each one as you deliver it. Ticks show in Copy brief, Download .md and Print / PDF. Add, edit or remove your own.</p>
         {items.length ? <ul className="space-y-2">{items.map(i => <li key={i.id} className="flex items-center gap-3">
           <input type="checkbox" aria-label={`Done: ${i.text}`} checked={i.done} onChange={e => setItems(items.map(x => x.id === i.id ? { ...x, done: e.target.checked } : x))} />
           {isLocked(i) ? <>

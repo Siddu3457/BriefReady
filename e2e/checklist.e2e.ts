@@ -17,7 +17,9 @@ test('confirmed deliverable is locked; own items can be edited and removed; the 
   await expect(list.getByRole('button', { name: 'Remove: Deliverable: logo' })).toHaveCount(0)
   await expect(list.getByRole('textbox', { name: 'Checklist item', exact: true })).toHaveCount(0)
   await expect(list.getByRole('img', { name: /Locked: confirmed by the client/ })).toBeVisible()
+  await expect(list.getByRole('status')).toHaveText('0 of 1 done')
   await list.getByRole('checkbox', { name: 'Done: Deliverable: logo' }).check()
+  await expect(list.getByRole('status')).toHaveText('1 of 1 done')
 
   // The user's own item can be added, edited and removed.
   await list.getByRole('textbox', { name: 'New checklist item' }).fill('Send invoice')
@@ -26,6 +28,7 @@ test('confirmed deliverable is locked; own items can be edited and removed; the 
   await own.fill('Send invoice by Friday')
   await page.getByRole('button', { name: 'Copy brief' }).click()
   const md = await page.evaluate(() => navigator.clipboard.readText())
+  expect(md).toContain('## Deliverables checklist (1 of 2 done)')
   expect(md).toContain('- [x] Deliverable: logo')
   expect(md).toContain('- [ ] Send invoice by Friday')
 
