@@ -16,7 +16,7 @@ import PrintBrief from './components/PrintBrief'
 import Select from './components/Select'
 import { Arrow, ArrowButton, useIdle } from './components/Arrow'
 import SaveBar from './components/SaveBar'
-import FlowArt from './components/FlowArt'
+import HeroArt from './components/HeroArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
 import { IconSpark, IconConfirmed, IconChat, IconCopy, IconDownload, IconMail, IconMissing, IconPaste, IconPlus, IconPrint, IconSave, IconTick, IconLock, IconUnclear, IconX } from './components/Icons'
@@ -516,7 +516,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   if (step === 0) return (
     <div hidden={!active} className={idle ? 'idle' : ''}>
       <section aria-labelledby="step-title" className="rise mx-auto flex w-full max-w-[820px] flex-col items-center px-4 pb-16 pt-8 sm:px-8 sm:pt-14">
-        <FlowArt className="w-full max-w-[240px] sm:max-w-[320px]" />
+        <HeroArt className="w-full max-w-[120px] sm:max-w-[160px]" />
         <h1 id="step-title" ref={heading} tabIndex={-1} className="mt-4 text-center text-[36px] font-medium leading-[1.1] outline-none sm:text-[52px]">
           <span className="text-muted">Hello, what’s the client</span> asking for?
         </h1>
