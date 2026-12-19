@@ -155,7 +155,6 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { if (savedAt == null) return; const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [savedAt])
   const [saveTitle, setSaveTitle] = useState('')
-  const [saveOriginal, setSaveOriginal] = useState(false)
   // Client picker on the save form. null: clients are not available, so the picker is hidden.
   const [saveClients, setSaveClients] = useState<Client[] | null>(null)
   const [saveClient, setSaveClient] = useState('')
@@ -515,7 +514,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         clientId = c.id; clientName = c.name
         setSaveClients(l => [...(l ?? []), c]); setSaveClient(c.id); setNewClientName('')
       }
-      const { trimmed } = await saveBrief(saveTitle, snapshot(), saveOriginal ? text : null, clientId)
+      const { trimmed } = await saveBrief(saveTitle, snapshot(), text || null, clientId)
       setOpened({ title: saveTitle.trim().slice(0, 120) || 'Untitled brief', clientId })
       setSaving('closed'); setSavedAt(Date.now()); setNow(Date.now()); notify(clientName ? `Saved to My briefs, under ${clientName}` : 'Saved to My briefs')
       if (trimmed) setNote(`Saved. The brief is saved in full; of the original text, only the first ${ORIGINAL_LIMIT.toLocaleString('en-IN')} characters were kept.`)
@@ -524,7 +523,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function openSave() {
     const deliverable = found.find(f => f.key === 'deliverable' && f.label !== 'missing')?.quote
     setSaveTitle(opened?.title ? opened.title : deliverable ? `${deliverable.charAt(0).toUpperCase()}${deliverable.slice(1)} brief` : text.trim().slice(0, 48) || 'Untitled brief')
-    setSaveOriginal(false); setSaving('open')
+    setSaving('open')
     setNewClientName('')
     listClients().then(l => { setSaveClients(l); setSaveClient(c => { const want = opened?.clientId ?? c; return l.some(x => x.id === want) ? want! : '' }) }).catch(() => { setSaveClients(null); setSaveClient('') })
   }
@@ -795,7 +794,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       </div>
       {user && saving !== 'closed' && <form className="panel rise space-y-4" onSubmit={e => { e.preventDefault(); save() }}>
         <h2 className="text-[26px]">Save to my account</h2>
-        <p className="text-[15px] text-muted">This will store this brief{saveOriginal ? ' and the original request' : ''} in your account. Nothing is sent until you press Save.</p>
+        <p className="text-[15px] text-muted">This will store this brief and the original request in your account. Nothing is sent until you press Save.</p>
         <div>
           <label htmlFor="save-title" className="font-medium">Title</label>
           <input id="save-title" className="field mt-1" maxLength={120} value={saveTitle} onChange={e => setSaveTitle(e.target.value)} />
@@ -811,8 +810,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             <input id="save-new-client" className="field mt-1" maxLength={120} autoComplete="off" value={newClientName} onChange={e => setNewClientName(e.target.value)} />
           </div>}
         </div>}
-        <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={saveOriginal} disabled={!text} onChange={e => setSaveOriginal(e.target.checked)} />Also save the original request text</label>
-        {saveOriginal && text.length > ORIGINAL_LIMIT && <p className="text-[14px] text-muted">This text is {text.length.toLocaleString('en-IN')} characters. The first {ORIGINAL_LIMIT.toLocaleString('en-IN')} will be saved with the brief.</p>}
+        {text.length > ORIGINAL_LIMIT && <p className="text-[14px] text-muted">This text is {text.length.toLocaleString('en-IN')} characters. The first {ORIGINAL_LIMIT.toLocaleString('en-IN')} will be saved with the brief.</p>}
         <div className="flex gap-2">
           <button type="submit" className="btn btn-primary" disabled={saving === 'busy'}>{saving === 'busy' ? 'Saving…' : 'Save'}</button>
           <button type="button" className="btn btn-ghost" onClick={() => setSaving('closed')}>Cancel</button>

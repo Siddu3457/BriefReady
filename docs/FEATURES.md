@@ -61,7 +61,7 @@ Everything below is built and on `main`. Limits are stated next to each feature,
 
 - **User testing with 5+ people**: the kit is ready in [docs/testing](testing/), but no sessions have been recorded yet.
 - Automated browser tests (16, Playwright) exist but are not yet run automatically on every change (no CI workflow).
-- The database keeps at most 3,000 characters of the original request text. Saving a longer conversation with "Also save the original request text" ticked still works: the brief is saved in full, the first 3,000 characters of the original text are kept, and the app says so before and after saving.
+- The database keeps at most 3,000 characters of the original request text. Saving a longer conversation still works: the brief is saved in full, the first 3,000 characters of the original text are kept, and the app says so before and after saving.
 - No contradiction checks within a single message, or for decisions other than budget, deadline, pages and revisions.
 - No languages beyond English, Hindi and Hinglish.
 - The AI rate limit is not an exact, database-backed quota.

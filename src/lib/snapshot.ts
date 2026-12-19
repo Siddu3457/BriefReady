@@ -1,7 +1,7 @@
 import type { Finding } from '../engine/ruleEngine'
 import type { Item } from '../engine/checklist'
 
-// Everything needed to reopen a brief. The original request is kept apart, because saving it is a separate choice.
+// Everything needed to reopen a brief. The original request is kept apart.
 export type Snapshot = {
   v: 1
   found: Finding[]
