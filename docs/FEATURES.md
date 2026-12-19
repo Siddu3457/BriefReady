@@ -38,8 +38,8 @@ Everything below is built and on `main`. Limits are stated next to each feature,
 ## Accounts and saved work (signed in)
 
 - Sign up, sign in, magic link, password reset and **Continue with Google** (Supabase Auth, PKCE). Clear messages for expired links, links opened in another browser and already-registered emails.
-- On the live site Google's consent screen is in **Testing** mode, so only listed test users can use Google; others use email and password.
-- **Save** a brief; the original message is saved only if the user ticks that box.
+- The Google consent screen is published, so any Google account can sign in. The Sign in page also shows a **demo login** (`demo@briefready.app` / `BriefReady-Demo-2026`).
+- **Save** a brief; the original request text is always saved with it (up to 3,000 characters).
 - **My briefs**: list, open, rename, delete; status **Draft / Sent / Approved** in one click.
 - **Clients**: name plus optional email, phone, company and notes; pick a client when saving or move a brief later; one page per client with its briefs. Client details are never sent to the AI.
 - **Delete my account** with all its data.

@@ -155,9 +155,9 @@ Open http://localhost:5173 and paste a request, or press a sample. In a fresh ch
 Other commands:
 
 ```bash
-npm test                  # 239 Vitest tests (unit, regression, accuracy thresholds, api/ai.js drift check), a few seconds
+npm test                  # 338 Vitest tests (unit, regression, accuracy thresholds, api/ai.js drift check), a few seconds
 npx playwright install chromium   # once, for the browser tests
-npm run e2e               # 17 Playwright browser tests; starts its own local servers, no keys or database needed
+npm run e2e               # 53 Playwright browser tests; starts its own local servers, no keys or database needed
 npm run build             # type-check (tsc) and production build into dist/
 npx vite preview          # serve dist/ at http://localhost:4173, with the same /api/ai route
 npm run accuracy          # accuracy on the English tuning set
@@ -293,11 +293,11 @@ Free on both sides. Supabase Auth includes Google at no cost, and a Google Cloud
 2. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**. Under **Authorised redirect URIs** add `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase shows this exact URL on its Google provider page).
 3. In Supabase, open **Authentication → Providers (Sign In / Providers) → Google**, switch it on, and paste the client ID and client secret. Keep the secret there only; it never goes in this app or its `.env`.
 4. In **Authentication → URL Configuration**, keep the Site URL as your deployed address and make sure `http://localhost:5173` and your deployed address are under **Redirect URLs**.
-**On the live site** Google is switched on. Its Google consent screen is still in **Testing** mode, so only Google accounts added as test users in Google Cloud can use it; everyone else should use email and password until the consent screen is published (that needs a home page and privacy policy link on its Branding page).
+**On the live site** Google is switched on. The Google consent screen is published to production (2026-12-17), so any Google account can sign in; a non-test Gmail was confirmed on 2026-12-18. Email and password also work, and the Sign in page offers a demo login.
 
 The app asks Supabase's public settings whether Google is on, and only then shows the button. Google brings the user back to the site's root with `?code=`; the hash route they came from is remembered for the tab.
 
-**What is sent where:** the auth service only ever receives an email address and password, or a Google sign-in. Pasted client text is never sent to it. A brief goes to the `briefs` table only when a signed-in user presses **Save**, and the original message goes too only if they tick that box.
+**What is sent where:** the auth service only ever receives an email address and password, or a Google sign-in. Pasted client text is never sent to it. A brief goes to the `briefs` table only when a signed-in user presses **Save**, and the original request text is always saved with it (up to 3,000 characters).
 
 **Routes** (hash-based): `#/` the tool, `#/about` how it works, `#/settings` AI models, `#/login`, `#/signup`, `#/forgot-password`, `#/reset-password`, `#/check-email`, `#/account`. `#/app` still works and opens the tool.
 
@@ -305,11 +305,11 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 **Signed-in users can:** save a brief from the Brief screen, list, open, rename and delete their briefs under **My briefs**, group briefs by client under **Clients** (name, plus optional email, phone, company and notes; pick a client when saving or move a brief later), mark each brief Draft, Sent or Approved in one click, sign out, and delete their account with all its data. Client details stay in Supabase and are never sent to the AI route.
 
-**Verification status:** we tested locally: the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. We have **not yet** tested sign-up, Google, magic link, password reset, saving, or Row Level Security with two accounts against a real Supabase project. That needs a project the team owns; the SQL file ends with a two-account RLS check. **[Team to fill in: which of these have since been tried on the live site (for example sign-up, Continue with Google, saving a brief), and on what date. Delete this note when done.]**
+**Verification status:** the live Supabase project has the full `docs/supabase.sql` applied (including brief status). The team used the live app signed in this week: sign-in, saving, Clients, My briefs, status, rename, duplicate, search and filter, updating a saved brief, and account deletion. Locally we also tested the sign-in screens, validation, server-unreachable errors, the expired-link and other-browser messages, and guest mode with no keys. Not run: the two-account Row Level Security check at the end of the SQL file as a separate test.
 
 ## Tests
 
-`npm test` runs **239 Vitest tests in 18 files**, and `npm run e2e` runs **17 Playwright browser tests** (both checked on a fresh clone on 17 December 2026). They include:
+`npm test` runs **338 Vitest tests in 26 files**, and `npm run e2e` runs **53 Playwright browser tests** (both run on 19 December 2026). They include:
 
 - accuracy thresholds on the English and Hindi/Hinglish answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed on the English sets);
 - regression tests for each rule bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
