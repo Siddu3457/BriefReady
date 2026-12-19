@@ -115,17 +115,19 @@ export function AiReview({ status, text, found, onAccept, onUndo, fix }: { statu
             <ul className="divide-y divide-line border-y border-line" data-testid="ai-rows">{rows.map(r => {
               const h = handled[r.id]
               return (
-              <li key={r.id} className="flex items-center gap-2 py-2.5 text-[15px]" data-testid="ai-row" data-state={h ?? 'open'}>
-                <b className={`shrink-0 font-semibold ${h === 'dismissed' ? 'text-muted' : 'text-heading'}`}>{r.name}</b>{' '}
-                <span className="ai-chip shrink-0 normal-case tracking-normal max-2xl:sr-only">{r.what}</span>{' '}
-                {/* One line per suggestion: long text is cut with … and shown in full on hover (screen readers read it all) */}
-                <span className={`min-w-0 flex-1 truncate ${h === 'dismissed' ? 'text-muted line-through' : ''}`} title={r.text} data-testid="ai-row-text">“{r.text}”</span>
+              <li key={r.id} className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 py-3 text-[15px]" data-testid="ai-row" data-state={h ?? 'open'}>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                  <b className={`font-semibold ${h === 'dismissed' ? 'text-muted' : 'text-heading'}`}>{r.name}</b>{' '}
+                  <span className="ai-chip normal-case tracking-normal max-2xl:sr-only">{r.what}</span>{' '}
+                </span>
+                {/* The whole suggestion, wrapped onto as many lines as it needs */}
+                <span className={`col-span-2 row-start-2 break-words leading-snug ${h === 'dismissed' ? 'text-muted line-through' : ''}`} data-testid="ai-row-text">“{r.text}”</span>
                 {h
-                  ? <span className="flex shrink-0 items-center gap-2">
+                  ? <span className="flex shrink-0 items-center gap-2 row-start-1 col-start-2">
                     <span className="quiet-label normal-case tracking-normal">{h === 'accepted' ? <><IconTick className="size-3.5 text-accent" />Accepted</> : 'Dismissed'}</span>
                     <button type="button" className="btn btn-sm btn-ghost" onClick={() => { if (h === 'accepted') r.undo(); mark(r.id) }}>Undo<span className="sr-only"> {h === 'accepted' ? 'accept' : 'dismiss'} for {r.name}</span></button>
                   </span>
-                  : <span className="flex shrink-0 items-center gap-1">
+                  : <span className="col-start-2 row-start-1 flex shrink-0 items-center gap-1">
                     <button className="btn btn-sm btn-accent" onClick={() => { r.accept(); mark(r.id, 'accepted') }}>Accept<span className="sr-only"> {r.name}</span></button>
                     <button type="button" aria-label={`Dismiss ${r.name}`} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:text-heading" onClick={() => mark(r.id, 'dismissed')}><IconX className="size-4" /></button>
                   </span>}

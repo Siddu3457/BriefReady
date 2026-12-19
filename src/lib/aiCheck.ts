@@ -44,7 +44,7 @@ export function aiFixesFrom(raw: unknown, current: Finding[]): AiFix[] {
     const f = typeof key === 'string' ? byKey.get(key) : undefined
     // Only for items the rules left open, once each.
     if (!f || f.label === 'confirmed' || out.some(x => x.key === f.key)) continue
-    const opts = [...new Set((Array.isArray(options) ? options : []).map(o => tidy(o, 60)).filter(Boolean))].slice(0, 3)
+    const opts = [...new Set((Array.isArray(options) ? options : []).map(o => tidy(o, 90)).filter(Boolean))].slice(0, 3)
     const q = tidy(ask, 220)
     if (opts.length || q) out.push({ key: f.key, name: f.name, label: f.label, options: opts, ask: q })
   }
