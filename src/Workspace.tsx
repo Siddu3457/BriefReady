@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { plausibleProblem } from './engine/plausible'
+import { pickedText, splitWords, tapWord, type Pick } from './lib/wordPick'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AutoTextarea } from './components/AutoTextarea'
 import { DECISIONS, SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
 import { type Finding, type Label } from './engine/ruleEngine'
@@ -104,6 +106,25 @@ function renderHighlights(text: string, found: Finding[], refs: Map<string, numb
   })
 }
 
+// The client's message as tappable words: one tap picks a word, more taps grow the phrase. Known phrases stay underlined.
+function WordPicker({ text, words, found, picked, onTap }: { text: string; words: { start: number; end: number }[]; found: Finding[]; picked: Pick; onTap: (i: number) => void }) {
+  const spans: [number, number][] = []
+  for (const f of found) for (const q of [f.quote, ...(f.also ?? [])]) { if (!q || f.fromReply) continue; const i = text.indexOf(q); if (i >= 0) spans.push([i, i + q.length]) }
+  const out: ReactNode[] = []
+  let at = 0
+  words.forEach((w, i) => {
+    if (w.start > at) out.push(text.slice(at, w.start))
+    const on = !!picked && i >= picked.a && i <= picked.b
+    const known = spans.some(([a, b]) => w.start >= a && w.end <= b)
+    out.push(<span key={i} role="button" tabIndex={0} aria-pressed={on} onClick={() => onTap(i)}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(i) } }}
+      className={`pick-word${on ? ' on' : ''}${known ? ' known' : ''}`}>{text.slice(w.start, w.end)}</span>)
+    at = w.end
+  })
+  if (at < text.length) out.push(text.slice(at))
+  return <p data-testid="word-picker" className="pick-text my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[2]">{out}</p>
+}
+
 // demo: for visitors who are not signed in. It opens on a sample message, and skips AI and saving.
 export default function Workspace({ active, demo = false }: { active: boolean; demo?: boolean }) {
   const notify = useToast()
@@ -159,6 +180,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
   const messageBox = useRef<HTMLParagraphElement>(null)
+  const [picked, setPicked] = useState<Pick>(null)
+  const [pickErr, setPickErr] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   const checkBtn = useRef<HTMLButtonElement>(null)
   const lastCount = useRef(0)
@@ -433,11 +456,15 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (isLocked(i)) return
     setItems(items.filter(x => x.id !== i.id))
   }
+  const pickWords = useMemo(() => splitWords(text), [text])
   function promote() {
-    const quote = window.getSelection()?.toString().trim() ?? ''
-    if (!quote || !text.includes(quote)) return setNote('First select some words in the client’s message below, then press Confirm selection.')
+    const quote = pickedText(text, pickWords, picked)
+    if (!quote) return setNote('First tap some words in the client’s message below, then press Confirm selection.')
+    const target = found.find(f => f.key === pick)
+    const problem = target ? plausibleProblem(target.key, target.name, quote) : null
+    if (problem) return setPickErr(problem)
     setFound(found.map(f => f.key === pick ? { ...f, label: 'confirmed', quote, fromReply: false, lang: undefined } : f))
-    setNote('')
+    setNote(''); setPickErr(''); setPicked(null)
     notify('Marked as confirmed')
   }
   function update() {
@@ -676,12 +703,13 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       ))}
       <details className="border-t border-line pt-4">
         <summary className="cursor-pointer font-medium text-heading">Did we miss something?</summary>
-        <p className="my-2 text-[15px] text-muted">Select words in the client’s message, choose what they answer, then confirm.</p>
-        {text && <p className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
+        <p className="my-2 text-[15px] text-muted">Tap the words in the client’s message (tap more to add, tap again to remove), choose what they answer, then confirm.</p>
+        {text && <WordPicker text={text} words={pickWords} found={found} picked={picked} onTap={i => { setPickErr(''); setPicked(p => tapWord(p, i)) }} />}
         <div className="flex flex-wrap gap-2">
-          <Select variant="pill" aria-label="What the selected words answer" value={pick} onChange={setPick} options={found.map(f => ({ value: f.key, label: f.name }))} />
+          <Select variant="pill" aria-label="What the selected words answer" value={pick} onChange={v => { setPickErr(''); setPick(v) }} options={found.map(f => ({ value: f.key, label: f.name }))} />
           <button className="btn" onClick={promote}>Confirm selection</button>
         </div>
+        {pickErr && <p role="alert" className="mt-2 text-[15px] font-medium text-heading">{pickErr}</p>}
       </details>
     </>
   }
