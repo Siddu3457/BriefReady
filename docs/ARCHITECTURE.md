@@ -82,7 +82,7 @@ All in [`supabase.sql`](supabase.sql), written to be safe to run again.
 
 | Table / function | Columns and rules |
 |---|---|
-| `briefs` | `id`, `user_id` (defaults to `auth.uid()`, cascades on user delete), `title` (1–120 chars), `brief` (jsonb snapshot), `original_text` (optional, ≤ 3,000 chars, saved only if the user ticks the box), `client_id` (optional), `status` (`draft`/`sent`/`approved`, default `draft`), `created_at` |
+| `briefs` | `id`, `user_id` (defaults to `auth.uid()`, cascades on user delete), `title` (1–120 chars), `brief` (jsonb snapshot), `original_text` (optional, ≤ 3,000 chars, always saved with the brief), `client_id` (optional), `status` (`draft`/`sent`/`approved`, default `draft`), `created_at` |
 | `clients` | `id`, `user_id`, `name` (1–120), optional `email` (format-checked), `phone`, `company`, `notes` (≤ 2,000), `created_at` |
 | `delete_my_account()` | `security definer` function that deletes only `auth.uid()`'s own login; briefs and clients go with it by cascade |
 
