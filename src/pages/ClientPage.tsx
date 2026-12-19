@@ -63,7 +63,7 @@ export default function ClientPage({ id }: { id: string }) {
   }
   async function open(b: BriefSummary) {
     setBusy(b.id)
-    try { const row = await getBrief(b.id); loadWork(row.brief, row.original_text ?? '', 2, { title: row.title, clientId: row.client_id }); navigate('/app') }
+    try { const row = await getBrief(b.id); loadWork(row.brief, row.original_text ?? '', 2, { title: row.title, clientId: row.client_id, id: row.id }); navigate('/app') }
     catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
   }
   async function rename(id: string, raw: string) {

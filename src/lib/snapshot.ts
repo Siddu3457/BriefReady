@@ -15,7 +15,7 @@ export type Snapshot = {
 
 // Which saved brief is open, if any: its title for the printed copy, and its client for the questions message.
 // The client's details are looked up in the browser and never sent to the AI.
-export type Opened = { title: string; clientId: string | null }
+export type Opened = { title: string; clientId: string | null; id?: string }
 
 // The workspace registers itself here so other screens can read or load a brief without prop drilling.
 type Bridge = { snapshot: () => { snap: Snapshot; text: string; input: string; step: number } | null; load: (snap: Snapshot, text: string, step?: number, opened?: Opened | null) => void; example: () => void; startNew: (clientId: string) => void }

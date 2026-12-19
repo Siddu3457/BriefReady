@@ -17,7 +17,7 @@ import Confetti from './components/Confetti'
 import PrintBrief from './components/PrintBrief'
 import Select from './components/Select'
 import { Arrow, ArrowButton, useIdle } from './components/Arrow'
-import SaveBar from './components/SaveBar'
+import SaveBar, { savedAgo } from './components/SaveBar'
 import HeroArt from './components/HeroArt'
 import { publishNav } from './lib/nav'
 import { NextBar, Stepper } from './components/Wayfinding'
@@ -28,7 +28,8 @@ import { navigate, rememberReturn } from './lib/router'
 import { registerWorkspace, takeStash, type Opened, type Snapshot } from './lib/snapshot'
 import { loadDraft, saveDraft } from './lib/draft'
 import { looksLikeText, nothingFound, overLimitNote } from './lib/inputChecks'
-import { ORIGINAL_LIMIT, saveBrief } from './lib/briefs'
+import { ORIGINAL_LIMIT, saveBrief, updateBrief, getBriefStatus, setBriefStatus, type BriefStatus } from './lib/briefs'
+import StatusPicker from './components/StatusPicker'
 import { addClient, emptyClient, getClient, listClients, type Client } from './lib/clients'
 import { authMessage, itemProblem } from './lib/validate'
 import { ITEM_SUGGESTIONS } from './lib/itemWords'
@@ -516,6 +517,43 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setTimeout(() => mark.classList.remove('flash'), 1800)
     setNote(`Showing “${quote}” in the original message.`)
   }
+  // A brief opened from My briefs is saved already: "Update" writes over it, so no second copy is made.
+  const [status, setStatus] = useState<BriefStatus | null>(null)
+  const [updating, setUpdating] = useState(false)
+  const openedId = user ? opened?.id ?? null : null
+  useEffect(() => {
+    setStatus(null)
+    if (!openedId) return
+    let live = true
+    getBriefStatus(openedId).then(s => { if (live) setStatus(s) }).catch(() => {})
+    return () => { live = false }
+  }, [openedId])
+  async function updateOpened() {
+    if (!openedId || savingNow.current) return
+    savingNow.current = true; setUpdating(true)
+    try {
+      const { trimmed } = await updateBrief(openedId, snapshot(), text || null)
+      setSavedAt(Date.now()); setNow(Date.now()); notify('Saved brief updated')
+      if (trimmed) setNote(`Updated. Of the original text, only the first ${ORIGINAL_LIMIT.toLocaleString('en-IN')} characters were kept.`)
+    } catch (e) { setNote(`Not saved. ${authMessage(e)}`) } finally { savingNow.current = false; setUpdating(false) }
+  }
+  async function changeStatus(s: BriefStatus) {
+    if (!openedId) return
+    const was = status; setStatus(s)
+    try { await setBriefStatus(openedId, s) } catch { setStatus(was); setNote('Could not change the status. Check your connection and try again.') }
+  }
+  const savedBanner = openedId && opened ? <div data-testid="saved-brief-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-line bg-tint px-4 py-3">
+    <div className="min-w-0">
+      <a href="#/account" className="link text-[14px]">← Back to My briefs</a>
+      <p className="mt-1 truncate text-[17px] font-semibold text-heading" title={opened.title}>{opened.title}</p>
+      <p role="status" className="text-[14px] text-muted">{savedAt != null ? `Saved ${savedAgo(savedAt, now)}` : 'Saved in My briefs. Changes you make here are not saved until you press Update.'}</p>
+    </div>
+    <div className="flex flex-wrap items-center gap-3">
+      {status && <StatusPicker value={status} title={opened.title} onChange={changeStatus} />}
+      <button type="button" className="btn btn-primary" disabled={updating} aria-busy={updating} onClick={updateOpened}>{updating ? 'Updating…' : 'Update saved brief'}</button>
+    </div>
+  </div> : null
+
   async function save() {
     if (saveClient === 'new' && !newClientName.trim()) { setNote('Enter the new client’s name, or pick “No client”.'); document.getElementById('save-new-client')?.focus(); return }
     if (savingNow.current) return
@@ -831,7 +869,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <button type="button" className="btn btn-ghost" onClick={() => setSaving('closed')}>Cancel</button>
         </div>
       </form>}
-      {saveBar(false)}
+      {openedId ? null : saveBar(false)}
     </>
   }
 
@@ -955,6 +993,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             results, so the two are never confused. On narrower screens it follows the results. */}
         <div className={step === 1 ? 'space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_460px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_540px] 2xl:gap-10' : ''}>
           <section key={step} aria-labelledby="step-title" className="rise min-w-0 space-y-10">
+            {step === 2 && savedBanner}
             {pageTitle(title, sub)}
             {body}
             {statusLine}

@@ -67,7 +67,7 @@ export default function Account() {
 
   async function open(id: string) {
     setBusy(id)
-    try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2, { title: b.title, clientId: b.client_id }); navigate('/app') }
+    try { const b = await getBrief(id); loadWork(b.brief, b.original_text ?? '', 2, { title: b.title, clientId: b.client_id, id: b.id }); navigate('/app') }
     catch (e) { setError(`Could not open that brief. ${authMessage(e)}`) } finally { setBusy('') }
   }
   async function rename(id: string, raw: string) {
