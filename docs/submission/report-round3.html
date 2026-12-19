@@ -136,7 +136,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </table>
 
 <h3>Try it in 30 seconds with the demo login</h3>
-<div class="callout">On the sign-in page (<a href="https://brief-ready-livid-iota.vercel.app/#/login">/#/login</a>) press <b>Use demo login</b>, or type: Email <code>demo@briefready.app</code>, Password <code>BriefReady-Demo-2026</code>. It is a shared demo account: you can open the tools, save briefs and use Clients. The sample page <code>/#/demo</code> needs no account at all, but is not linked from the welcome page.</div>
+<div class="callout">On the sign-in page (<a href="https://brief-ready-livid-iota.vercel.app/#/login">/#/login</a>) press <b>Use demo login</b>, or type: Email <code>demo@briefready.app</code>, Password <code>BriefReady-Demo-2026</code>. It is a shared demo account: you can open the tools, save briefs and use Clients.</div>
 </section>
 
 <!-- ================= 1. TRY IT ================= -->
@@ -144,11 +144,11 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <p class="small muted">Contents: Round 3 at a glance · 1 How to try it · 2 The three improvements named at Round 2 · 3 Complete feature list · 4 Additional work after Round 2 · 5 Architecture and implementation · 6 Reliability and usability · 7 Testing details · 8 Roadmap and future plan · 9 Team, AI disclosure and build window</p>
 <h2>1. How a judge can try it, with nobody explaining</h2>
 <ol>
-  <li><b>Quickest, 1 minute:</b> open the live link, press <b>Sign in</b>, then <b>Use demo login</b> (<code>demo@briefready.app</code> / <code>BriefReady-Demo-2026</code>). Extra: <code>/#/demo</code> is a no-account sample page (not linked from the welcome page); it opens the salon sample already checked; the banner switches to other samples, including a <b>Hinglish message</b> and a <b>WhatsApp thread</b>, and the step bar with the button at the bottom leads through Review, Brief, Ask and Update.</li>
-  <li><b>Full tool:</b> press <b>Sign in</b> and use the <b>demo login</b> shown on that page (or <b>Get started</b> for your own account, or <b>Continue with Google</b>), and you land on the Paste screen. Paste any client message or press a sample: <i>Vague request</i>, <i>Salon website</i>, <i>Podcast logo</i> or <i>WhatsApp thread</i>. Press <b>Check this request</b> (or Ctrl + Enter).</li>
+  <li><b>Quickest, 1 minute:</b> open the live link, press <b>Sign in</b>, then <b>Use demo login</b> (<code>demo@briefready.app</code> / <code>BriefReady-Demo-2026</code>). You land on the Paste screen with samples ready to press.</li>
+  <li><b>Your own message:</b> signed in (demo login, your own account or <b>Continue with Google</b>), paste any client message or press a sample: <i>Vague request</i>, <i>Salon website</i>, <i>Podcast logo</i> or <i>WhatsApp thread</i>. Press <b>Check this request</b> (or Ctrl + Enter).</li>
   <li><b>The three improvements:</b> press <i>WhatsApp thread</i> to see a contradiction (budget changed from ₹30,000 to ₹45,000); paste a Hindi or Hinglish message (for example <i>“Bhai mujhe gym ke liye website chahiye, 2 hafte mein, budget 20k hai”</i>); on Review open <b>See what’s sent</b> to see exactly what the AI will receive, with emails, phones, links and amounts hidden.</li>
 </ol>
-<div class="figs"><figure><img src="round3/20-signin-demo-login.jpg"><figcaption>The sign-in page: the demo login is shown in a box above the form. Google sign-in and email and password are also available.</figcaption></figure><figure><img src="round3/21-demo-review-live.jpg"><figcaption>The no-account sample page (<code>/#/demo</code>) on the live site: opens on a checked sample, with a sample switcher.</figcaption></figure></div>
+<div class="figs" style="grid-template-columns:1fr 1fr"><figure><img src="round3/20-signin-demo-login.jpg"><figcaption>The sign-in page: the demo login is shown in a box above the form. Google sign-in and email and password are also available.</figcaption></figure></div>
 
 
 </section>
@@ -213,7 +213,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td><b>Ask</b></td><td>Up to 8 questions ranked by effect on scope, cost and timeline, quoting the client's vague words; edit, untick, Email or Chat format. <b>Copy reply to client</b> and Open in WhatsApp (a short friendly message, in English or Hinglish).</td></tr>
   <tr><td><b>Update</b></td><td>Paste the client's reply: open points it answers are filled with quotes from the reply; nothing Confirmed is downgraded; before and after table with the new counts.</td></tr>
   <tr><td><b>Export</b></td><td>Copy, download Markdown, and a client-ready PDF (no internal labels, “Draft for review, not a contract”).</td></tr>
-  <tr><td><b>Sign-in</b></td><td>Email and password, magic link, password reset, <b>Continue with Google</b>, and a <b>demo login</b> shown on the sign-in page. A no-account sample page exists at <code>#/demo</code> (not linked from the welcome page).</td></tr>
+  <tr><td><b>Sign-in</b></td><td>Email and password, magic link, password reset, <b>Continue with Google</b>, and a <b>demo login</b> shown on the sign-in page.</td></tr>
   <tr><td><b>Clients</b></td><td>Add, edit and remove clients (name, company, email, phone, notes); search and sort; one page per client listing its briefs and how many are not yet approved; pick a client when saving or move a brief later. Client details are never sent to the AI. Removing a client keeps its briefs.</td></tr>
   <tr><td><b>My briefs</b></td><td>Save a brief to your account (the original request is saved with it). Rename, <b>Duplicate</b>, delete; status <b>Draft / Sent / Approved</b> in one click; <b>search</b> by brief, client or status and a status filter; empty and no-match states. Open a saved brief, edit it and press <b>Update</b> to save the changes (no second Save).</td></tr>
   <tr><td><b>Account</b></td><td>Delete my account and all its data, after typing a confirmation word.</td></tr>
@@ -251,7 +251,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td>Checklist</td><td>Confirmed items are locked to the client's words; own items can be edited and removed; suggestion chips; junk and duplicate items refused.</td></tr>
   <tr><td>Client-ready PDF</td><td>No internal labels, questions listed as “Still to confirm”, original request quoted.</td></tr>
   <tr><td>Reliability pass</td><td>A judge-style test of every main journey found problems (a refresh losing work, a double click skipping a step, endless spinners and others); all fixed and covered by browser tests (section 6; <code>docs/testing/RELIABILITY.md</code>).</td></tr>
-  <tr><td>Usability and look</td><td>Demo opens on a checked sample with a sample switcher, first-visit guide, plain-language statuses, one accessible drop-down component. After trying a bolder style we went back to the minimal indigo look; security headers were kept.</td></tr>
+  <tr><td>Usability and look</td><td>Demo login on the sign-in page, samples on the Paste screen, first-visit guide, plain-language statuses, one accessible drop-down component. After trying a bolder style we went back to the minimal indigo look; security headers were kept.</td></tr>
 </table>
 <div class="figs"><figure><img src="round3/24-my-briefs.jpg"><figcaption>My briefs: search and status filter, Draft / Sent / Approved, client, Open, Duplicate, Rename, Delete. Sample data in a stubbed database for this screenshot.</figcaption></figure>
 <figure><img src="round3/25-clients.jpg"><figcaption>Clients: search, sort, a summary line per client. Sample data in a stubbed database.</figcaption></figure></div>
@@ -386,10 +386,10 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <li>Every AI change can be undone, and AI ideas are marked “AI”, never shown as the client’s words.</li>
   <li>Tapping words replaces dragging a text selection, which is awkward on a phone.</li>
 </ul>
-<div class="figs" style="grid-template-columns: 1fr 1fr 0.45fr">
+<div class="figs">
   <figure><img src="round3/10-ask.jpg"><figcaption>Ask: ranked, editable questions.</figcaption></figure>
   <figure><img src="round3/11-update.jpg"><figcaption>Update: what the client's reply changed, before and after.</figcaption></figure>
-  <figure><img src="round3/13-mobile-demo-live.jpg"><figcaption>Live demo on a 390 px phone, with the sample switcher.</figcaption></figure>
+  
 </div>
 </section>
 
@@ -474,7 +474,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <ul>
   <li><b>Starting code:</b> 11 files, 253 lines generated by Claude (Anthropic) on 10 December 2026; the first commit in the history.</li>
   <li><b>Round 2 and Round 3:</b> Claude Code (Anthropic) wrote most of the implementation code, tests and documentation at the team's direction. The team set direction, wrote the specifications, chose designs and tested the result.</li>
-  <li><b>Round 3 screenshots</b> were taken from the live site (welcome, sign-in, demo) and from the same build running with stubbed AI and database answers where a signed-in account would be needed; captions say which.</li>
+  <li><b>Round 3 screenshots</b> were taken from the live site (welcome and sign-in) and from the same build running with stubbed AI and database answers where a signed-in account would be needed; captions say which.</li>
   <li><b>Test data:</b> the Hindi and Hinglish messages, the messy AI-evaluation set and the conversation samples were written with an AI assistant; one author's labels.</li>
   <li><b>This document</b> was drafted with Claude Code from the repository and the test runs, and reviewed by the team.</li>
   <li><b>Inside the product:</b> the optional AI calls Google Gemini (and optionally Groq or OpenRouter).</li>
