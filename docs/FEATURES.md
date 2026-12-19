@@ -47,7 +47,7 @@ Everything below is built and on `main`. Limits are stated next to each feature,
 
 ## Access, demo and guest mode
 
-- **Try the demo** (`#/demo`): opens on a sample with Confirmed quotes and lets visitors switch samples (including Hinglish and a WhatsApp thread), through Review, Brief, Ask and Update with no account; skips AI and saving. The five-step bar shows on desktop too.
+- **Demo sample page** (`#/demo`, not linked from the welcome page; judges use the demo login on the sign-in page): opens on a sample with Confirmed quotes and lets visitors switch samples (including Hinglish and a WhatsApp thread), through Review, Brief, Ask and Update with no account; skips AI and saving. The five-step bar shows on desktop too.
 - When accounts are set up, the tools and `/api/ai` need a sign-in. When they are not (fresh checkout), the whole app is an open guest tool.
 
 ## Quality, honesty and accessibility

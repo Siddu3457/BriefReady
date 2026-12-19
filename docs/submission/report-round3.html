@@ -92,7 +92,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <p><span class="tag">Final working product</span><span class="tag">Public repository</span><span class="tag">3 named improvements delivered</span><span class="tag">Demo login on the sign-in page</span></p>
 
   <div class="linkbox"><b>Live product</b> <a href="https://brief-ready-livid-iota.vercel.app/">https://brief-ready-livid-iota.vercel.app/</a></div>
-  <div class="linkbox"><b>Try without an account</b> <a href="https://brief-ready-livid-iota.vercel.app/#/demo">https://brief-ready-livid-iota.vercel.app/#/demo</a> (or “Try the demo” on the welcome page)</div>
+  <div class="linkbox"><b>Demo login</b> Open the live link, press <b>Sign in</b>, then <b>Use demo login</b> (<code>demo@briefready.app</code> / <code>BriefReady-Demo-2026</code>)</div>
   <div class="linkbox"><b>Source code</b> <a href="https://github.com/Siddu3457/BriefReady">https://github.com/Siddu3457/BriefReady</a> (README: clone and run)</div>
 
   <div class="stats">
@@ -136,7 +136,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </table>
 
 <h3>Try it in 30 seconds with the demo login</h3>
-<div class="callout">On the sign-in page (<a href="https://brief-ready-livid-iota.vercel.app/#/login">/#/login</a>) press <b>Use demo login</b>, or type: Email <code>demo@briefready.app</code>, Password <code>BriefReady-Demo-2026</code>. It is a shared demo account: you can open the tools, save briefs and use Clients. For no account at all, press <b>Try the demo</b> on the welcome page.</div>
+<div class="callout">On the sign-in page (<a href="https://brief-ready-livid-iota.vercel.app/#/login">/#/login</a>) press <b>Use demo login</b>, or type: Email <code>demo@briefready.app</code>, Password <code>BriefReady-Demo-2026</code>. It is a shared demo account: you can open the tools, save briefs and use Clients. The sample page <code>/#/demo</code> needs no account at all, but is not linked from the welcome page.</div>
 </section>
 
 <!-- ================= 1. TRY IT ================= -->
@@ -144,11 +144,11 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 <p class="small muted">Contents: Round 3 at a glance · 1 How to try it · 2 The three improvements named at Round 2 · 3 Complete feature list · 4 Additional work after Round 2 · 5 Architecture and implementation · 6 Reliability and usability · 7 Testing details · 8 Roadmap and future plan · 9 Team, AI disclosure and build window</p>
 <h2>1. How a judge can try it, with nobody explaining</h2>
 <ol>
-  <li><b>No account, 1 minute:</b> open the live link and press <b>Try the demo</b>. It opens the salon sample already checked; the banner switches to other samples, including a <b>Hinglish message</b> and a <b>WhatsApp thread</b>, and the step bar with the button at the bottom leads through Review, Brief, Ask and Update.</li>
+  <li><b>Quickest, 1 minute:</b> open the live link, press <b>Sign in</b>, then <b>Use demo login</b> (<code>demo@briefready.app</code> / <code>BriefReady-Demo-2026</code>). Extra: <code>/#/demo</code> is a no-account sample page (not linked from the welcome page); it opens the salon sample already checked; the banner switches to other samples, including a <b>Hinglish message</b> and a <b>WhatsApp thread</b>, and the step bar with the button at the bottom leads through Review, Brief, Ask and Update.</li>
   <li><b>Full tool:</b> press <b>Sign in</b> and use the <b>demo login</b> shown on that page (or <b>Get started</b> for your own account, or <b>Continue with Google</b>), and you land on the Paste screen. Paste any client message or press a sample: <i>Vague request</i>, <i>Salon website</i>, <i>Podcast logo</i> or <i>WhatsApp thread</i>. Press <b>Check this request</b> (or Ctrl + Enter).</li>
   <li><b>The three improvements:</b> press <i>WhatsApp thread</i> to see a contradiction (budget changed from ₹30,000 to ₹45,000); paste a Hindi or Hinglish message (for example <i>“Bhai mujhe gym ke liye website chahiye, 2 hafte mein, budget 20k hai”</i>); on Review open <b>See what’s sent</b> to see exactly what the AI will receive, with emails, phones, links and amounts hidden.</li>
 </ol>
-<div class="figs"><figure><img src="round3/20-signin-demo-login.jpg"><figcaption>The sign-in page: the demo login is shown in a box above the form. Google sign-in and email and password are also available.</figcaption></figure><figure><img src="round3/21-demo-review-live.jpg"><figcaption>“Try the demo” on the live site: opens on a checked sample, with a sample switcher.</figcaption></figure></div>
+<div class="figs"><figure><img src="round3/20-signin-demo-login.jpg"><figcaption>The sign-in page: the demo login is shown in a box above the form. Google sign-in and email and password are also available.</figcaption></figure><figure><img src="round3/21-demo-review-live.jpg"><figcaption>The no-account sample page (<code>/#/demo</code>) on the live site: opens on a checked sample, with a sample switcher.</figcaption></figure></div>
 
 
 </section>
@@ -213,7 +213,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <tr><td><b>Ask</b></td><td>Up to 8 questions ranked by effect on scope, cost and timeline, quoting the client's vague words; edit, untick, Email or Chat format. <b>Copy reply to client</b> and Open in WhatsApp (a short friendly message, in English or Hinglish).</td></tr>
   <tr><td><b>Update</b></td><td>Paste the client's reply: open points it answers are filled with quotes from the reply; nothing Confirmed is downgraded; before and after table with the new counts.</td></tr>
   <tr><td><b>Export</b></td><td>Copy, download Markdown, and a client-ready PDF (no internal labels, “Draft for review, not a contract”).</td></tr>
-  <tr><td><b>Sign-in</b></td><td>Email and password, magic link, password reset, <b>Continue with Google</b>, and a <b>demo login</b> shown on the sign-in page. No-account demo at <code>#/demo</code>.</td></tr>
+  <tr><td><b>Sign-in</b></td><td>Email and password, magic link, password reset, <b>Continue with Google</b>, and a <b>demo login</b> shown on the sign-in page. A no-account sample page exists at <code>#/demo</code> (not linked from the welcome page).</td></tr>
   <tr><td><b>Clients</b></td><td>Add, edit and remove clients (name, company, email, phone, notes); search and sort; one page per client listing its briefs and how many are not yet approved; pick a client when saving or move a brief later. Client details are never sent to the AI. Removing a client keeps its briefs.</td></tr>
   <tr><td><b>My briefs</b></td><td>Save a brief to your account (the original request is saved with it). Rename, <b>Duplicate</b>, delete; status <b>Draft / Sent / Approved</b> in one click; <b>search</b> by brief, client or status and a status filter; empty and no-match states. Open a saved brief, edit it and press <b>Update</b> to save the changes (no second Save).</td></tr>
   <tr><td><b>Account</b></td><td>Delete my account and all its data, after typing a confirmation word.</td></tr>
