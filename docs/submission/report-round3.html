@@ -105,7 +105,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
   <table class="glance">
     <tr><th style="width:30%">Marking area</th><th>Where to look</th></tr>
     <tr><td>Completeness</td><td>Feature list below. Loose ends from Round 2 are closed; limits are declared.</td></tr>
-    <tr><td>Reliability</td><td>Bad input, empty states, refresh, double actions, failing AI or database: each tried, fixed and covered by tests. 338 unit and 53 browser tests pass.</td></tr>
+    <tr><td>Reliability</td><td>Bad input, empty states, refresh, double actions, failing AI or database: each tried, fixed and covered by tests. 338 unit and 54 browser tests pass.</td></tr>
     <tr><td>Usability</td><td>Demo login on the sign-in page, samples on the first screen, one question per step, Undo on every AI change.</td></tr>
     <tr><td>Documentation and roadmap</td><td>README (clone and run) and <code>docs/</code>; roadmap at the end of this document.</td></tr>
   </table>
@@ -173,7 +173,7 @@ figcaption { font-size: 7.8pt; color: #5b5f66; margin-top: 2pt; }
 </svg>
 
 <h2>Testing</h2>
-<p><b>338 unit tests</b> (26 files) and <b>53 browser end-to-end tests</b> (Playwright) pass, run on 19 December 2026 at commit ea6c1d5; they use stubbed AI and database answers. Accuracy on hand-labelled sets: English held-out 119/120, Hindi and Hinglish held-out 140/150, no invented quotes in any set. A layout test can be timing-sensitive on a busy machine; it passed here. No outside user tests have been run. Details: <code>docs/TESTING.md</code>, <code>docs/testing/RELIABILITY.md</code>.</p>
+<p><b>338 unit tests</b> (26 files) and <b>54 browser end-to-end tests</b> (Playwright) pass, run on 19 December 2026 at commit 5988abf; they use stubbed AI and database answers. Accuracy on hand-labelled sets: English held-out 119/120, Hindi and Hinglish held-out 140/150, no invented quotes in any set. No outside user tests have been run. Details: <code>docs/TESTING.md</code>, <code>docs/testing/RELIABILITY.md</code>.</p>
 
 <h2>Roadmap</h2>
 <svg class="diagram" viewBox="0 0 720 118" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" font-size="10.5">
