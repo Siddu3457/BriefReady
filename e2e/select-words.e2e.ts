@@ -24,3 +24,18 @@ test('tap words to pick a phrase, then confirm it', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirm selection' }).click()
   await expect(page.getByText('Marked as confirmed')).toBeVisible()
 })
+
+test('a pick that cannot answer Deadline is refused with a friendly message', async ({ page }) => {
+  await page.goto('http://localhost:4173/')
+  await page.fill('#request', 'We need a 4 page website for our salon with a booking form and gallery. Budget is ₹30,000.')
+  await page.getByRole('button', { name: 'Check this request' }).click()
+  await page.getByText('Did we miss something?').click()
+  const box = page.getByTestId('word-picker')
+  await box.getByText('gallery', { exact: true }).click()
+  await page.getByRole('combobox', { name: /What the selected words answer/ }).or(page.getByLabel('What the selected words answer')).first().click()
+  await page.getByRole('option', { name: 'Deadline' }).click()
+  await page.getByRole('button', { name: 'Confirm selection' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'doesn’t look like a date' })).toBeVisible()
+  await expect(page.getByText('Marked as confirmed')).toHaveCount(0)
+  await page.screenshot({ path: process.env.SHOT2 ?? 'test-results/deadline-block.png' })
+})

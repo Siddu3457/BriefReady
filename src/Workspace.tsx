@@ -1,3 +1,4 @@
+import { plausibleProblem } from './engine/plausible'
 import { pickedText, splitWords, tapWord, type Pick } from './lib/wordPick'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AutoTextarea } from './components/AutoTextarea'
@@ -180,6 +181,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const first = useRef(true)
   const messageBox = useRef<HTMLParagraphElement>(null)
   const [picked, setPicked] = useState<Pick>(null)
+  const [pickErr, setPickErr] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   const checkBtn = useRef<HTMLButtonElement>(null)
   const lastCount = useRef(0)
@@ -458,8 +460,11 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   function promote() {
     const quote = pickedText(text, pickWords, picked)
     if (!quote) return setNote('First tap some words in the client’s message below, then press Confirm selection.')
+    const target = found.find(f => f.key === pick)
+    const problem = target ? plausibleProblem(target.key, target.name, quote) : null
+    if (problem) return setPickErr(problem)
     setFound(found.map(f => f.key === pick ? { ...f, label: 'confirmed', quote, fromReply: false, lang: undefined } : f))
-    setNote(''); setPicked(null)
+    setNote(''); setPickErr(''); setPicked(null)
     notify('Marked as confirmed')
   }
   function update() {
@@ -699,11 +704,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       <details className="border-t border-line pt-4">
         <summary className="cursor-pointer font-medium text-heading">Did we miss something?</summary>
         <p className="my-2 text-[15px] text-muted">Tap the words in the client’s message (tap more to add, tap again to remove), choose what they answer, then confirm.</p>
-        {text && <WordPicker text={text} words={pickWords} found={found} picked={picked} onTap={i => setPicked(p => tapWord(p, i))} />}
+        {text && <WordPicker text={text} words={pickWords} found={found} picked={picked} onTap={i => { setPickErr(''); setPicked(p => tapWord(p, i)) }} />}
         <div className="flex flex-wrap gap-2">
-          <Select variant="pill" aria-label="What the selected words answer" value={pick} onChange={setPick} options={found.map(f => ({ value: f.key, label: f.name }))} />
+          <Select variant="pill" aria-label="What the selected words answer" value={pick} onChange={v => { setPickErr(''); setPick(v) }} options={found.map(f => ({ value: f.key, label: f.name }))} />
           <button className="btn" onClick={promote}>Confirm selection</button>
         </div>
+        {pickErr && <p role="alert" className="mt-2 text-[15px] font-medium text-heading">{pickErr}</p>}
       </details>
     </>
   }
