@@ -258,6 +258,10 @@ dialog::backdrop { background: rgb(12 23 38 / .5); }
   .flow-art .flow-step, .flow-art .flow-dash { animation: none; opacity: 1; transform: none; }
 }
 
-/* Soft indigo selection in the "Did we miss something?" box, instead of the browser's harsh blue. */
-.pick-text { cursor: text; -webkit-user-select: text; user-select: text; -webkit-touch-callout: none; }
-.pick-text ::selection, .pick-text::selection { background: color-mix(in srgb, var(--color-accent) 22%, transparent); color: inherit; }
+/* "Did we miss something?": tap a word to pick it. Pointer cursor, soft indigo fill, known phrases stay underlined. */
+.pick-text { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.pick-word { cursor: pointer; border-radius: 4px; padding: 1px 0; transition: background-color 80ms; }
+.pick-word:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.pick-word.on, .pick-word.on:hover { background: color-mix(in srgb, var(--color-accent) 24%, transparent); }
+.pick-word.known { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: var(--color-accent); }
+.pick-word:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
