@@ -625,11 +625,17 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
           <span className="text-[13px] text-muted sm:mr-0.5">Try a sample:</span>
           {[ALL_SAMPLES.slice(0, 3), ALL_SAMPLES.slice(3)].map((row, r) => (
             <div key={r} className="flex flex-wrap justify-center gap-1.5 sm:contents">
-              {row.map(([n, s]) => <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} className={`btn btn-sm gap-1 !px-2.5 text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>)}
+              {row.map(([n, s]) => {
+                const btn = <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} aria-describedby={s === SAMPLE_THREAD ? 'thread-hint' : undefined} className={`btn btn-sm gap-1 !px-2.5 text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>
+                if (s !== SAMPLE_THREAD) return btn
+                // Hint appears on hover, keyboard focus or tap; it stays in the page for screen readers.
+                return <span key={n} className="group relative inline-flex">{btn}
+                  <span id="thread-hint" data-testid="thread-hint" role="tooltip" className="pointer-events-none invisible absolute bottom-full right-0 z-20 mb-2 w-[260px] max-w-[calc(100vw-2rem)] rounded-[12px] border border-line bg-surface p-3 text-left text-[13px] leading-snug text-muted opacity-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,.25)] transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 sm:left-1/2 sm:right-auto sm:-translate-x-1/2">Paste a whole WhatsApp or email thread: we spot changes and conflicts, like a budget that changed.</span>
+                </span>
+              })}
             </div>
           ))}
         </div>
-        <p data-testid="thread-hint" className="mt-3 max-w-[520px] text-center text-[13px] text-muted">Paste a whole WhatsApp or email thread: we spot changes and conflicts, like a budget that changed. Try the “WhatsApp conversation” sample.</p>
         <div className="mt-4 text-center">{statusLine}</div>
         {guide && <aside aria-labelledby="first-run" className="mt-2 w-full glass rounded-[20px] border border-line p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
