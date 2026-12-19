@@ -46,7 +46,7 @@ const ALL_SAMPLES: [string, string][] = [
   ['Vague request', SAMPLES['Vague request']],
   ['Podcast logo', SAMPLES['Podcast logo']],
   ...(HINGLISH_SAMPLE ? [['Hinglish message', HINGLISH_SAMPLE] as [string, string]] : []),
-  ['WhatsApp thread', SAMPLE_THREAD],
+  ['WhatsApp conversation', SAMPLE_THREAD],
 ]
 const DEMO_FIRST = SAMPLES['Salon website']
 // Forward buttons name the outcome, not the technology.
@@ -629,6 +629,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
             </div>
           ))}
         </div>
+        <p data-testid="thread-hint" className="mt-3 max-w-[520px] text-center text-[13px] text-muted">Paste a whole WhatsApp or email thread: we spot changes and conflicts, like a budget that changed. Try the “WhatsApp conversation” sample.</p>
         <div className="mt-4 text-center">{statusLine}</div>
         {guide && <aside aria-labelledby="first-run" className="mt-2 w-full glass rounded-[20px] border border-line p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
