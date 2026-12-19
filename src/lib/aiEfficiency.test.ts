@@ -132,7 +132,7 @@ describe('AI ideas to fix what is still open', () => {
     expect(fixes[0].key).toBe(open.key)
     expect(fixes[0].options).toHaveLength(3)
     expect(fixes[0].options[0]).toBe('Two rounds')
-    expect(fixes[0].options[1].length).toBeLessThanOrEqual(60)
+    expect(fixes[0].options[1].length).toBeLessThanOrEqual(90)
     expect(fixes[0].ask).toBe('How many rounds of changes?')
     expect(aiFixesFrom(null, found)).toEqual([])
   })

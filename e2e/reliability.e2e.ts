@@ -146,10 +146,11 @@ test('the AI second opinion is one button and a short list to accept, asked once
   const rows = page.getByTestId('ai-row')
   await expect(rows.first()).toContainText('Features Found “online menu”')
   await expect(ai).toContainText('Revisions Idea “2 rounds included”')
-  // Each suggestion sits on one line: name, label, text and Accept share a row.
+  // The whole suggestion text is shown, never cut with an ellipsis, and Accept stays in view.
   for (const row of await rows.all()) {
-    const r = (await row.boundingBox())!, a = (await row.getByRole('button', { name: /^Accept/ }).boundingBox())!
-    expect(r.height).toBeLessThan(a.height + 24)
+    const txt = row.getByTestId('ai-row-text')
+    expect(await txt.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await expect(row.getByRole('button', { name: /^Accept/ })).toBeVisible()
   }
   // Only the decisions the rules left open are sent, never the confirmed ones.
   expect(sent[0].keys).not.toContain('deliverable')
@@ -297,4 +298,19 @@ test('hovering a finding shows a soft rounded highlight inside its card, not a f
   expect(s.radius).toBeGreaterThanOrEqual(10)
   expect(s.opacity).toBeGreaterThan(0)
   expect(s.inside).toBe(true)
+})
+
+test('a long AI suggestion wraps onto several lines instead of being cut off', async ({ page }) => {
+  const long = 'Launch live on your own domain after two rounds of minor tweaks, with all text and photos'
+  await aiOn(page, () => ({ status: 200, json: { left: 29, runs: [{ model: 'gemini:x', ok: true, result: { findings: [
+    { key: 'revisions', label: 'missing', quote: '', options: [long], ask: 'How many rounds of changes would you like included?' },
+  ] } }] } }))
+  await check(page, 'Hi, I need a 5 page website for my bakery with an online menu by March 10.')
+  await page.getByRole('button', { name: 'Get AI second opinion' }).click()
+  const row = page.getByTestId('ai-row').first()
+  await expect(row).toContainText('Launch live on your own domain')
+  const txt = row.getByTestId('ai-row-text')
+  expect(await txt.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect((await txt.boundingBox())!.height).toBeGreaterThan(30)
+  await page.locator('section[aria-labelledby=ai-review-title]').screenshot({ path: process.env.SHOT3 ?? 'test-results/ai-wrap.png' })
 })
