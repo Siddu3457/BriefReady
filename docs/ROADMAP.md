@@ -1,6 +1,6 @@
 # BriefReady: product roadmap and future development plan
 
-BriefReady helps freelancers and small studios turn a vague client request into a brief, a checklist and the questions to send back, without inventing anything the client did not say. This roadmap builds on what is on `main` today (see [FEATURES.md](FEATURES.md)) and is ordered by what most reduces risk for a real user. Timings are targets, not promises. **[Team to fill in: owners and dates once agreed.]**
+BriefReady helps freelancers and small studios turn a vague client request into a brief, a checklist and the questions to send back, without inventing anything the client did not say. This roadmap builds on what is on `main` today (see [FEATURES.md](FEATURES.md)) and is ordered by what most reduces risk for a real user. Timings are targets, not promises; owners and dates are not assigned yet.
 
 ## Now: right after Round 3 (next 2–4 weeks)
 
@@ -32,7 +32,7 @@ Goal: a small, sustainable product.
 3. **Templates per project type** (website, logo, app, video) with the decisions that matter for each.
 4. **Integrations**: import directly from Gmail or WhatsApp Business, and export the checklist to tools such as Trello or Notion.
 5. **Team workspaces** for small agencies, with shared clients and briefs and the same Row Level Security model per organisation.
-6. **Pricing model**: free for individuals with the rule engine; a paid plan for teams, sharing and higher AI limits. **[Team to fill in: business model decision.]**
+6. **Pricing model**: free for individuals with the rule engine; a paid plan for teams, sharing and higher AI limits. Not decided.
 
 ## What we will keep
 

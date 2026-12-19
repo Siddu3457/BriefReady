@@ -621,12 +621,12 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
         </div>
 
         {/* Samples on one line; on a phone, two tidy rows (three, then two) */}
-        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-1.5" role="group" aria-label="Sample messages">
-          <span className="text-[13px] text-muted sm:mr-1">Try a sample:</span>
+        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-1" role="group" aria-label="Sample messages">
+          <span className="text-[13px] text-muted sm:mr-0.5">Try a sample:</span>
           {[ALL_SAMPLES.slice(0, 3), ALL_SAMPLES.slice(3)].map((row, r) => (
             <div key={r} className="flex flex-wrap justify-center gap-1.5 sm:contents">
               {row.map(([n, s]) => {
-                const btn = <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} aria-describedby={s === SAMPLE_THREAD ? 'thread-hint' : undefined} className={`btn btn-sm gap-1 !px-3 text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>
+                const btn = <button key={n} type="button" onClick={() => pickSample(s)} aria-pressed={input === s} aria-describedby={s === SAMPLE_THREAD ? 'thread-hint' : undefined} className={`btn btn-sm gap-1 !px-2.5 text-[13px] ${input === s ? '!border-heading !text-heading' : ''}`}>{n}</button>
                 if (s !== SAMPLE_THREAD) return btn
                 // Hint appears on hover, keyboard focus or tap; it stays in the page for screen readers.
                 return <span key={n} className="group relative inline-flex">{btn}

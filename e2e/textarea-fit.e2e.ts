@@ -17,5 +17,5 @@ test('question boxes grow with long text and cannot be resized smaller', async (
   expect(await fits()).toBe(true)
   expect((await box.boundingBox())!.height).toBeGreaterThan(before)
   await page.setViewportSize({ width: 360, height: 700 })
-  expect(await fits()).toBe(true)
+  await expect.poll(fits).toBe(true) // the box re-measures after the resize, so allow a moment
 })
