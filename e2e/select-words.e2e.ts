@@ -19,6 +19,7 @@ test('tap words to pick a phrase, then confirm it', async ({ page }) => {
   await box.getByText('by', { exact: true }).click()
   await box.getByText('March', { exact: true }).click()
   await expect(box.locator('.pick-word.on')).toHaveText(['by', 'March'])
+  await page.mouse.move(0, 0)
   await page.screenshot({ path: process.env.SHOT ?? 'test-results/pick.png' })
   await page.getByRole('button', { name: 'Confirm selection' }).click()
   await expect(page.getByText('Marked as confirmed')).toBeVisible()
