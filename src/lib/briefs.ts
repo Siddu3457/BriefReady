@@ -78,6 +78,24 @@ export async function saveBrief(title: string, brief: Snapshot, original: string
   return { trimmed: fit.trimmed }
 }
 
+// Saves the open brief over the saved one, instead of adding a second copy. Returns whether the original text was shortened.
+export async function updateBrief(id: string, brief: Snapshot, original: string | null): Promise<{ trimmed: boolean }> {
+  const sb = await getSupabase()
+  const fit = fitOriginal(original)
+  const { error } = await sb.from('briefs').update({ brief, original_text: fit.text }).eq('id', id)
+  if (error) throw error
+  return { trimmed: fit.trimmed }
+}
+
+// The saved brief's status, or null when the database has no status column yet.
+export async function getBriefStatus(id: string): Promise<BriefStatus | null> {
+  const sb = await getSupabase()
+  const { data, error } = await sb.from('briefs').select('status').eq('id', id).single()
+  if (error || !data) return null
+  const v = (data as { status?: unknown }).status
+  return isStatus(v) ? v : v === undefined ? null : 'draft'
+}
+
 export const TITLE_LIMIT = 120
 // Whitespace is collapsed. An empty name is rejected (message), a too-long one is not silently cut (message).
 export function checkTitle(raw: string): { ok: true; title: string } | { ok: false; message: string } {
