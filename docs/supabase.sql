@@ -129,3 +129,17 @@ begin
     alter table public.briefs add constraint briefs_brief_size_check check (octet_length(brief::text) <= 200000) not valid;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------
+-- Public demo account (December 2026). demo@briefready.app / BriefReady-Demo-2026 is shown on the
+-- Sign in page for reviewers. The account itself was created in the dashboard (Auth > Users, email
+-- confirmed) and seeded with one sample client and two briefs. This stops anyone deleting it:
+create or replace function public.delete_my_account() returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Not signed in'; end if;
+  if exists (select 1 from auth.users where id = auth.uid() and email = 'demo@briefready.app') then
+    raise exception 'The shared demo account cannot be deleted';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;

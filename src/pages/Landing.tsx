@@ -39,7 +39,7 @@ export default function Landing({ active = true, publicMode = false }: { active?
             {publicMode
               ? <>
                   <ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/signup')}>Get started free</ArrowButton>
-                  <ArrowButton variant="accent" className="min-h-12 px-7 text-base" onClick={() => navigate('/demo')}>Try the demo</ArrowButton>
+                  <ArrowButton variant="accent" className="min-h-12 px-7 text-base" onClick={() => navigate('/login')}>Sign in</ArrowButton>
                 </>
               : <>
                   <ArrowButton variant="primary" next className="min-h-12 px-7 text-base" onClick={() => navigate('/')}>Start a brief</ArrowButton>

@@ -4,7 +4,7 @@ Paste a client's project request. BriefReady shows what is **Confirmed**, what i
 
 > Team **No Guess Work** (Dinakaran S, Siddhartha) · CodeEncoders · Round 2: The Build · Round 3: the finished product
 
-**Live demo:** https://brief-ready-livid-iota.vercel.app (no account needed: press “Try the demo”)  
+**Live demo:** https://brief-ready-livid-iota.vercel.app (sign in with the demo login shown on the Sign in page: `demo@briefready.app` / `BriefReady-Demo-2026`)  
 **Repository:** https://github.com/Siddu3457/BriefReady
 
 The main analysis runs in the browser with fixed rules. An optional AI second opinion and message polish use Google Gemini through a server-side function, only when you press them. The demo needs no account. On the live site the tools need a free sign-in (email and password, or Google). Nothing a user pastes is sent anywhere or stored, unless they choose to sign in and press **Save**. Accounts are optional: see [Accounts](#accounts-optional).
@@ -15,7 +15,7 @@ The main analysis runs in the browser with fixed rules. An optional AI second op
 
 | | |
 |---|---|
-| ![Welcome page](docs/screenshots/01-welcome.jpg) **Welcome**, with “Try the demo” | ![Sign up](docs/screenshots/02-sign-up.jpg) **Sign up**, with glass bubbles |
+| ![Welcome page](docs/screenshots/01-welcome.jpg) **Welcome** | ![Sign up](docs/screenshots/02-sign-up.jpg) **Sign up**, with glass bubbles |
 | ![Paste](docs/screenshots/03-paste.jpg) **Paste** the client’s message | ![Review](docs/screenshots/04-review.jpg) **Review**, with AI second opinion |
 | ![Brief](docs/screenshots/05-brief.jpg) **Brief**, with quick-pick options | ![Ask](docs/screenshots/06-ask.jpg) **Ask**, ranked questions |
 | ![Update](docs/screenshots/07-update.jpg) **Update**, what the reply changed | |
@@ -253,7 +253,7 @@ The site is a static Vite app plus one small serverless function for the AI rout
    Before the first deploy, also do steps 1 to 3 of [Accounts → Setup](#setup) in Supabase (run the SQL), or sign-in will work but saving will fail.
 4. Click **Deploy**. Changing an environment variable later needs a **Redeploy**, because the two `VITE_` values are baked in at build time.
 5. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to your Vercel address (for example `https://briefready.vercel.app`) and add the same address, plus `http://localhost:5173`, under **Redirect URLs**.
-6. Open the live site. Check that Sign up works, that **Try the demo** works while signed out, and that **Get AI second opinion** works while signed in.
+6. Open the live site. Check that Sign up works, that the **demo login** on the Sign in page works, and that **Get AI second opinion** works while signed in.
 
 How the AI route works on Vercel: `api/ai.js` is a bundled copy of `server/vercel.ts` and `netlify/lib/aiCore.ts`, committed to the repository so the deploy does not depend on build order. If you change `aiCore.ts` or `server/vercel.ts`, run `npm run build:api` and commit the new `api/ai.js`. `vercel.json` gives it up to 60 seconds, because free AI models can be slow. The Netlify version (`netlify/functions/ai.mts`, `netlify.toml`) still works if you prefer Netlify.
 
@@ -271,7 +271,7 @@ Netlify now also sends direct paths such as `/login` to the app instead of a 404
 
 ### Setup
 
-**Sign-in is required to use the tools when accounts are set up, except for a built-in demo.** The welcome page has a **Try the demo** button (`#/demo`) that opens a fixed sample message so a visitor, or a judge, can click through Review, Brief, Ask and Update in seconds without an account. The demo skips AI and saving, and offers sign-up throughout. Visitors who are not signed in see the welcome page and the Sign in and Create account screens. Every tool page (the workspace, AI settings, My briefs) sends them to Sign in, and the workspace does not even load. The AI route (`/api/ai`) also refuses a call that has no valid Supabase sign-in, so the check cannot be bypassed from the browser's address bar. **If the two Supabase variables are not set, accounts are off and the whole app stays open as a guest tool**, which is how it behaves in a fresh checkout. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
+**Sign-in is required to use the tools when accounts are set up, except for a built-in demo.** The Sign in page shows a public demo login (`demo@briefready.app` / `BriefReady-Demo-2026`, with a **Use demo login** button) for a seeded account with a sample client and two briefs; the database refuses to delete it and the app hides its delete button. A guest demo route (`#/demo`) still exists but is no longer linked; it opens a fixed sample message so a visitor, or a judge, can click through Review, Brief, Ask and Update in seconds without an account. The demo skips AI and saving, and offers sign-up throughout. Visitors who are not signed in see the welcome page and the Sign in and Create account screens. Every tool page (the workspace, AI settings, My briefs) sends them to Sign in, and the workspace does not even load. The AI route (`/api/ai`) also refuses a call that has no valid Supabase sign-in, so the check cannot be bypassed from the browser's address bar. **If the two Supabase variables are not set, accounts are off and the whole app stays open as a guest tool**, which is how it behaves in a fresh checkout. Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with PKCE: email and password, Google, or an emailed magic link.
 
 1. Create a Supabase project.
 2. In **SQL Editor**, run [`docs/supabase.sql`](docs/supabase.sql). It creates the `briefs` and `clients` tables, turns on Row Level Security so each user can only read and change their own rows, links each brief to at most one of the same user's clients, and adds `delete_my_account()`. The file is safe to run again on a database that already has `briefs`. Until the Clients part has been run, the app works as before and the Clients screen says a database update is needed. Until the Brief status part has been run, the Draft / Sent / Approved buttons stay hidden.
