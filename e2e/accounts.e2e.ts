@@ -83,7 +83,6 @@ test('a long conversation saves with its original text cut to 3,000 characters, 
   await page.getByRole('button', { name: 'Check this request' }).click()
   await page.getByRole('button', { name: /Build my brief/ }).click()
   await page.getByRole('button', { name: /Save/ }).first().click()
-  await page.getByLabel('Also save the original request text').check()
   await expect(page.getByText('The first 3,000 will be saved with the brief.')).toBeVisible()
   await page.locator('#save-title').press('Enter')
   await expect(page.locator('#status').first()).toContainText('only the first 3,000 characters were kept')
