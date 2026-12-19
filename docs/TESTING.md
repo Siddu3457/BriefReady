@@ -56,7 +56,7 @@ See [ACCESSIBILITY.md](ACCESSIBILITY.md): axe-core with no violations on the aud
 
 ## 6. Browser end-to-end tests (Playwright)
 
-**53 tests in 8 files, all passing** (`npm run e2e`, about 50 seconds; run on 19 December 2026). A layout test (`textarea-fit`) has been timing-sensitive on a busy machine; it passed in this run. `playwright.config.ts` starts two local dev servers: one in guest mode, and one pointed at a fake Supabase address that the tests answer themselves, so nothing touches a real database or AI provider.
+**54 tests in 9 files, all passing** (`npm run e2e`, about 50 seconds; run on 19 December 2026). `playwright.config.ts` starts two local dev servers: one in guest mode, and one pointed at a fake Supabase address that the tests answer themselves, so nothing touches a real database or AI provider.
 
 - `e2e/reliability.e2e.ts`: the main journey; empty and wordless input; Devanagari text; a refresh mid-journey and on the Paste screen keeps the work; double clicks on Next and Back move one step; the same reply twice; a non-chat or empty file is refused; a long chat is cut to the limit and says so; AI rate limit, timeout and offline errors show a message and the button comes back; a whole conversation goes to the AI in one request even when sent twice quickly.
 - `e2e/accounts.e2e.ts`: saving twice; a conversation over 3,000 characters saves with its original text cut to 3,000 and a message; My briefs and Clients that fail to load show the error and Try again; a database that never answers ends with a message, not an endless spinner.

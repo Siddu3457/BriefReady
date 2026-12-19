@@ -157,7 +157,7 @@ Other commands:
 ```bash
 npm test                  # 338 Vitest tests (unit, regression, accuracy thresholds, api/ai.js drift check), a few seconds
 npx playwright install chromium   # once, for the browser tests
-npm run e2e               # 53 Playwright browser tests; starts its own local servers, no keys or database needed
+npm run e2e               # 54 Playwright browser tests; starts its own local servers, no keys or database needed
 npm run build             # type-check (tsc) and production build into dist/
 npx vite preview          # serve dist/ at http://localhost:4173, with the same /api/ai route
 npm run accuracy          # accuracy on the English tuning set
@@ -309,7 +309,7 @@ The app asks Supabase's public settings whether Google is on, and only then show
 
 ## Tests
 
-`npm test` runs **338 Vitest tests in 26 files**, and `npm run e2e` runs **53 Playwright browser tests** (both run on 19 December 2026). They include:
+`npm test` runs **338 Vitest tests in 26 files**, and `npm run e2e` runs **54 Playwright browser tests** (both run on 19 December 2026). They include:
 
 - accuracy thresholds on the English and Hindi/Hinglish answer keys (0 invented quotes, ≥ 80% gaps caught, ≥ 90% exact labels, 0 gaps called Confirmed on the English sets);
 - regression tests for each rule bug we found ("Maybe 2" read as a date, "complete" read as a definition of done, a "mobile app" read as mobile-friendly, and others);
