@@ -1,3 +1,4 @@
+import { snapRange } from './lib/snapSelection'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AutoTextarea } from './components/AutoTextarea'
 import { DECISIONS, SAMPLES, SAMPLE_REPLY } from './data/decisionsAndRules'
@@ -159,6 +160,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
   const messageBox = useRef<HTMLParagraphElement>(null)
+  const pickBox = useRef<HTMLParagraphElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const checkBtn = useRef<HTMLButtonElement>(null)
   const lastCount = useRef(0)
@@ -433,6 +435,14 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     if (isLocked(i)) return
     setItems(items.filter(x => x.id !== i.id))
   }
+  // Selecting inside the picker box always ends on whole words, never mid-word.
+  function snapSelection() {
+    const sel = window.getSelection(); const box = pickBox.current
+    if (!sel || sel.isCollapsed || !sel.rangeCount || !box) return
+    const r = sel.getRangeAt(0)
+    if (!box.contains(r.startContainer) || !box.contains(r.endContainer)) return
+    snapRange(r); sel.removeAllRanges(); sel.addRange(r)
+  }
   function promote() {
     const quote = window.getSelection()?.toString().trim() ?? ''
     if (!quote || !text.includes(quote)) return setNote('First select some words in the client’s message below, then press Confirm selection.')
@@ -677,7 +687,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
       <details className="border-t border-line pt-4">
         <summary className="cursor-pointer font-medium text-heading">Did we miss something?</summary>
         <p className="my-2 text-[15px] text-muted">Select words in the client’s message, choose what they answer, then confirm.</p>
-        {text && <p className="my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
+        {text && <p ref={pickBox} onMouseUp={snapSelection} onTouchEnd={() => setTimeout(snapSelection, 50)} onKeyUp={snapSelection} className="pick-text my-4 max-h-72 overflow-y-auto whitespace-pre-wrap border border-line bg-surface p-4 text-[17px] leading-[1.9]">{renderHighlights(text, found, new Map(), () => {})}</p>}
         <div className="flex flex-wrap gap-2">
           <Select variant="pill" aria-label="What the selected words answer" value={pick} onChange={setPick} options={found.map(f => ({ value: f.key, label: f.name }))} />
           <button className="btn" onClick={promote}>Confirm selection</button>
