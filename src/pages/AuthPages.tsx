@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Arrow, ArrowButton } from '../components/Arrow'
 import { IconEye, IconEyeOff, IconGoogle, IconMail, IconMissing, IconTick } from '../components/Icons'
+import { DEMO_EMAIL, DEMO_PASSWORD } from '../lib/demoAccount'
 import { useAuth, sendMagicLink, sendPasswordReset, signInWithGoogle, signInWithPassword, signUp, updatePassword } from '../lib/auth'
 import { navigate, takeAuthNotice, takeReturn, type Route } from '../lib/router'
 import { stashWork } from '../lib/snapshot'
@@ -135,6 +136,12 @@ export function LoginPage() {
   return (
     <AuthCard title="Sign in" sub="Welcome back. Sign in to use BriefReady and open your saved briefs.">
       <FormError text={error} />
+      <div className="mb-4 rounded-[12px] border border-line bg-raised p-3.5 text-[14px]" data-testid="demo-login">
+        <p className="font-semibold text-heading">Just want to look around? Use the demo login</p>
+        <p className="mt-1 text-muted">Email: <code className="select-all font-mono">{DEMO_EMAIL}</code></p>
+        <p className="text-muted">Password: <code className="select-all font-mono">{DEMO_PASSWORD}</code></p>
+        <button type="button" className="btn mt-2.5 w-full" onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); setError(''); setTouched({ email: false, password: false }) }}>Use demo login</button>
+      </div>
       <GoogleSignIn onError={setError} />
       <form noValidate onSubmit={submit} className="space-y-4">
         <EmailField value={email} onChange={setEmail} error={eErr} onBlur={() => setTouched(t => ({ ...t, email: true }))} />
@@ -256,7 +263,7 @@ export function CheckEmailPage({ route }: { route: Route }) {
       <p className="text-muted">{text}</p>
       <p className="mt-3 text-[15px] text-muted">Nothing there? Check your spam or promotions folder, or wait a minute and try again.</p>
       <div className="mt-6 flex flex-col gap-2">
-        <ArrowButton variant="primary" onClick={() => navigate(kind === 'signup' ? '/demo' : '/')}>{kind === 'signup' ? 'Try the demo while you wait' : 'Back to BriefReady'}</ArrowButton>
+        <ArrowButton variant="primary" onClick={() => navigate('/')}>Back to BriefReady</ArrowButton>
         <a href={kind === 'signup' ? '#/signup' : '#/login'} className="btn btn-ghost">Use a different email</a>
       </div>
     </AuthCard>

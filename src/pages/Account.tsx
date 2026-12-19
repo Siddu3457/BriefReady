@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowButton } from '../components/Arrow'
 import { IconCopy, IconPencil, IconTrash, IconX } from '../components/Icons'
+import { isDemoEmail } from '../lib/demoAccount'
 import { useAuth, deleteAccount, confirmWordOk, DELETE_WORD } from '../lib/auth'
 import Select from '../components/Select'
 import RenameForm from '../components/RenameForm'
@@ -184,7 +185,7 @@ export default function Account() {
           </>}
     </section>
 
-    <section aria-labelledby="danger" className="rounded-[16px] border border-line p-5 sm:p-6">
+    {!isDemoEmail(user.email) && <section aria-labelledby="danger" className="rounded-[16px] border border-line p-5 sm:p-6">
       <h2 id="danger" className="text-lg font-semibold">Delete my account and all data</h2>
       <p className="mt-1 text-[15px] text-muted">Removes your sign-in, every saved brief and every client from our database. This can’t be undone.</p>
       {leaving
@@ -201,6 +202,6 @@ export default function Account() {
             </div>
           </form>
         : <button className="btn mt-3" onClick={() => setLeaving(true)}>Delete my account…</button>}
-    </section>
+    </section>}
   </div>)
 }
