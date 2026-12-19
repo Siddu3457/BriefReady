@@ -183,6 +183,15 @@ test('the AI second opinion is one button and a short list to accept, asked once
   await expect(page.getByRole('group', { name: 'AI options for Revisions' })).toBeVisible()
   await page.getByRole('button', { name: 'Offer these to the client for Revisions' }).click()
   await expect(page.locator('#q-revisions')).toHaveValue(/For example: 2 rounds included or 3 rounds included\.$/)
+  // Undo puts the question back as it was.
+  await page.getByRole('button', { name: 'Undo AI wording for Revisions' }).click()
+  await expect(page.locator('#q-revisions')).not.toHaveValue(/For example/)
+  await expect(page.getByTestId('undo-question')).toHaveCount(0)
+  // Clicking an AI answer chip adds it to the brief and shows Undo; Undo removes it.
+  await page.getByRole('group', { name: 'AI options for Revisions' }).getByRole('button', { name: '3 rounds included' }).click()
+  await expect(page.getByTestId('undo-pick')).toContainText('Added to your brief')
+  await page.getByRole('button', { name: 'Undo adding the AI answer for Revisions' }).click()
+  await expect(page.getByTestId('undo-pick')).toHaveCount(0)
   expect(sent).toHaveLength(1)
 })
 
