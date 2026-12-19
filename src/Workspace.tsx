@@ -170,6 +170,8 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const [aiFix, setAiFix] = useState<Record<string, AiFix>>({})
   // What each brief field held before an AI idea was accepted into it (null: nothing typed yet), so Undo can put it back.
   const [pickPrev, setPickPrev] = useState<Record<string, string | null>>({})
+  // What an Ask-step question said before AI wording / options were put into it (null: it was the default), so Undo can put it back.
+  const [qPrev, setQPrev] = useState<Record<string, { text: string | null; off: boolean | undefined }>>({})
   // Set when the pasted text is a conversation (WhatsApp, email thread); null for a single message.
   const [thread, setThread] = useState<ThreadResult | null>(null)
   const nextId = useRef(0)
@@ -300,8 +302,21 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
   const applyAiQuestion = (key: string, q: string) => {
     const name = found.find(x => x.key === key)?.name ?? 'Question'
     if (!rank.has(key)) { copy(q, `${name} question`); return }
-    setQEdits(e => ({ ...e, [key]: q })); setQOff(o => ({ ...o, [key]: false }))
+    setQuestionText(key, q)
     notify(`${name} question updated on the Ask step`)
+  }
+  // Put new text into an Ask-step question, remembering what it held so Undo works (only the first change is remembered).
+  const setQuestionText = (key: string, q: string) => {
+    setQPrev(p => (key in p ? p : { ...p, [key]: { text: qEdits[key] ?? null, off: qOff[key] } }))
+    setQEdits(e => ({ ...e, [key]: q })); setQOff(o => ({ ...o, [key]: false }))
+  }
+  const undoQuestion = (key: string) => {
+    const prev = qPrev[key]
+    if (!prev) return
+    setQEdits(e => { const n = { ...e }; if (prev.text === null) delete n[key]; else n[key] = prev.text; return n })
+    setQOff(o => { const n = { ...o }; if (prev.off === undefined) delete n[key]; else n[key] = prev.off; return n })
+    setQPrev(p => { const n = { ...p }; delete n[key]; return n })
+    notify(`${found.find(x => x.key === key)?.name ?? 'Question'} put back as it was`)
   }
   // Undo an accepted AI idea: the brief field goes back to what it held before.
   function undoPick(key: string) {
@@ -311,7 +326,7 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
     setPickPrev(p => { const n = { ...p }; delete n[key]; return n })
     notify(`${found.find(x => x.key === key)?.name ?? 'Field'} put back as it was`)
   }
-  const aiActions = { onFixes: (list: AiFix[]) => { setAiFix(Object.fromEntries(list.map(x => [x.key, x]))); setPickPrev({}) }, onPick: (key: string, o: string) => pickAiOption(key, o, true), onUndoPick: undoPick }
+  const aiActions = { onFixes: (list: AiFix[]) => { setAiFix(Object.fromEntries(list.map(x => [x.key, x]))); setPickPrev({}); setQPrev({}) }, onPick: (key: string, o: string) => pickAiOption(key, o, true), onUndoPick: undoPick }
   // Offer the AI's options to the client inside the question: “… For example: 2 rounds, 3 rounds or 4 rounds.”
   const withOptions = (q: string, opts: string[]) => `${q.trim()} For example: ${opts.length > 1 ? `${opts.slice(0, -1).join(', ')} or ${opts[opts.length - 1]}` : opts[0]}.`
 
@@ -841,8 +856,10 @@ export default function Workspace({ active, demo = false }: { active: boolean; d
                 return <button key={o} type="button" aria-pressed={on} title="Fill in this answer yourself" onClick={() => pickAiOption(q.key, o)}
                   className={`chip-hov inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-dashed px-3 transition-colors ${on ? 'border-heading bg-tint font-medium text-heading' : 'border-accent/60 text-ink hover:border-accent'}`}>{on && <IconTick className="size-3.5" />}{o}</button>
               })}
-              {aiFix[q.key].options.length > 1 && !qText(q).includes('For example:') && <button type="button" className="link text-[14px]" onClick={() => { setQEdits(e => ({ ...e, [q.key]: withOptions(qText(q), aiFix[q.key].options) })); setQOff(o => ({ ...o, [q.key]: false })) }}>Offer these to the client<span className="sr-only"> for {q.name}</span></button>}
+              {aiFix[q.key].options.length > 1 && !qText(q).includes('For example:') && <button type="button" className="link text-[14px]" onClick={() => setQuestionText(q.key, withOptions(qText(q), aiFix[q.key].options))}>Offer these to the client<span className="sr-only"> for {q.name}</span></button>}
               {aiFix[q.key].ask && qText(q) !== aiFix[q.key].ask && <button type="button" className="link text-[14px]" onClick={() => applyAiQuestion(q.key, aiFix[q.key].ask)}>Use AI wording<span className="sr-only"> for {q.name}</span></button>}
+              {q.key in pickPrev && <span className="quiet-label normal-case tracking-normal" data-testid="undo-pick"><IconTick className="size-3.5" />Added to your brief<button type="button" className="link ml-2 min-h-6 text-[14px]" onClick={() => undoPick(q.key)}>Undo<span className="sr-only"> adding the AI answer for {q.name}</span></button></span>}
+              {q.key in qPrev && <span className="quiet-label normal-case tracking-normal" data-testid="undo-question"><IconTick className="size-3.5" />AI wording used<button type="button" className="link ml-2 min-h-6 text-[14px]" onClick={() => undoQuestion(q.key)}>Undo<span className="sr-only"> AI wording for {q.name}</span></button></span>}
             </div>}
             <p className="mt-2 text-[14px] text-muted">Affects {q.impact}</p>
             {byYou(q.key) && <p className="mt-1 text-[14px] text-muted"><span aria-hidden="true">✎ </span>You filled this in yourself (“{edits[q.key]?.trim()}”). {isOff(q.key) ? 'Tick it to ask the client anyway.' : 'You are asking the client anyway.'}</p>}
